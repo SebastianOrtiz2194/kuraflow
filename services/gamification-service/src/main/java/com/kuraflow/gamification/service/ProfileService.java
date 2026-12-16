@@ -27,8 +27,8 @@ public class ProfileService {
     public UserProfileDto getUserProfile(UUID userId) {
         UserStreak streak = streakService.getUserStreakEntity(userId);
         List<UserBadgeDto> badges = getUserBadges(userId);
-        Integer globalRank = leaderboardService.getAllTimeRank(userId);
-        Integer weeklyRank = leaderboardService.getWeeklyRank(userId);
+        Integer globalRank = leaderboardService.getAllTimeRank(userId).orElse(null);
+        Integer weeklyRank = leaderboardService.getWeeklyRank(userId).orElse(null);
 
         return UserProfileDto.builder()
                 .userId(userId)
