@@ -1,8 +1,5 @@
 package com.kuraflow.shared.security;
 
-/**
- * Claim names and values shared by the token issuer (auth-service) and every verifier.
- */
 public final class JwtClaims {
 
     /** Kind of token: {@link #ACCESS_TOKEN} or {@link #REFRESH_TOKEN}. */

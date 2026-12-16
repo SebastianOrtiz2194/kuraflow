@@ -20,7 +20,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @ComponentScan(basePackages = "com.kuraflow.shared.security")
 public class SharedSecurityConfig {
 
-    /** Served without a token by every service. Other actuator endpoints are not public. */
     static final String[] ALWAYS_PUBLIC = {
             "/error",
             "/actuator/health", "/actuator/health/**", "/actuator/info",

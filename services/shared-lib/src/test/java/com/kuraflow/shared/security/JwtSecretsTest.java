@@ -21,7 +21,6 @@ class JwtSecretsTest {
 
     @Test
     void rejectsSecretShorterThan32BytesWithoutEchoingIt() {
-        // The placeholder that .env.example used to ship with.
         assertThatThrownBy(() -> JwtSecrets.hmacKey("your_jwt_secret"))
                 .isInstanceOf(InvalidJwtSecretException.class)
                 .hasMessageContaining("15 bytes")
