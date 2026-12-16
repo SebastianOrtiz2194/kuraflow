@@ -60,59 +60,44 @@ export default function Home() {
 
     async function fetchDashboard() {
       try {
-        // Fetch core user data in parallel
-        const [profile, userInfo, activities, progressList] = await Promise.all([
-          getUserProfile().catch(() => null),
-          getUserInfo().catch(() => null),
-          getActivityHistory().catch(() => []),
-          getUserProgressList().catch(() => []),
+        const [profile, userInfo, activities, progressList, srsDueCards] = await Promise.all([
+          getUserProfile(),
+          getUserInfo(),
+          getActivityHistory(),
+          getUserProgressList(),
+          getSrsDueCards(),
         ]);
 
-        // Try to fetch SRS due cards (may fail if user has no cards)
-        let srsDueCards: SrsDueCard[] = [];
-        try {
-          srsDueCards = await getSrsDueCards();
-        } catch {
-          // SRS cards not available yet — no problem
-        }
-
-        // Fetch content hierarchy based on user's selected learning language preference
         let activeLevel: LevelResponse | null = null;
         let modules: ModuleResponse[] = [];
         let lessons: LessonResponse[] = [];
 
-        try {
-          const savedLangPref = typeof window !== 'undefined' ? localStorage.getItem('kuraflow_learning_language') : null;
-          let targetLangCode = 'ja';
-          if (savedLangPref && savedLangPref.toLowerCase().includes('english')) {
-            targetLangCode = 'en';
-          }
+        const savedLangPref = typeof window !== 'undefined' ? localStorage.getItem('kuraflow_learning_language') : null;
+        let targetLangCode = 'ja';
+        if (savedLangPref && savedLangPref.toLowerCase().includes('english')) {
+          targetLangCode = 'en';
+        }
 
-          const languages = await getLanguages();
-          const activeLang = languages.find(l => l.code === targetLangCode) || languages[0];
-          if (activeLang) {
-            const levels = await getLevels(activeLang.id);
-            if (levels.length > 0) {
-              // Use user's currentLevelId if available, otherwise first level
-              if (userInfo?.currentLevelId) {
-                activeLevel = levels.find(l => l.id === userInfo.currentLevelId) || levels[0];
-              } else {
-                activeLevel = levels[0];
-              }
+        const languages = await getLanguages();
+        const activeLang = languages.find(l => l.code === targetLangCode) || languages[0];
+        if (activeLang) {
+          const levels = await getLevels(activeLang.id);
+          if (levels.length > 0) {
+            if (userInfo?.currentLevelId) {
+              activeLevel = levels.find(l => l.id === userInfo.currentLevelId) || levels[0];
+            } else {
+              activeLevel = levels[0];
+            }
 
-              if (activeLevel) {
-                modules = await getModules(activeLevel.id);
-                // Load lessons across active modules to form learning queue
-                if (modules.length > 0) {
-                  const lessonPromises = modules.slice(0, 3).map(m => getLessons(m.id).catch(() => []));
-                  const loadedArrays = await Promise.all(lessonPromises);
-                  lessons = loadedArrays.flat();
-                }
+            if (activeLevel) {
+              modules = await getModules(activeLevel.id);
+              if (modules.length > 0) {
+                const lessonPromises = modules.slice(0, 3).map(m => getLessons(m.id));
+                const loadedArrays = await Promise.all(lessonPromises);
+                lessons = loadedArrays.flat();
               }
             }
           }
-        } catch (err) {
-          console.error('Content loading failed:', err);
         }
 
         setData({
@@ -188,7 +173,6 @@ export default function Home() {
   const totalXp = profile?.totalXp ?? 0;
   const totalLessonsCompleted = profile?.totalLessonsCompleted ?? 0;
 
-  // Calculate daily goal dynamically based on user setting in localStorage
   const configuredGoalStr = typeof window !== 'undefined' ? localStorage.getItem('kuraflow_daily_xp_goal') : null;
   const dailyXpGoal = configuredGoalStr ? parseInt(configuredGoalStr, 10) : 50;
 
@@ -201,24 +185,19 @@ export default function Home() {
 
   const dailyProgress = Math.min(Math.round((todayXpEarned / dailyXpGoal) * 100), 100);
 
-  // Get completed lesson IDs for progress tracking
   const completedLessonIds = new Set(
     progressList.filter(p => p.status === 'COMPLETED').map(p => p.lessonId)
   );
 
-  // Sort lessons to show uncompleted lessons first
   const sortedLessons = [...lessons].sort((a, b) => {
     const aDone = completedLessonIds.has(a.id) ? 1 : 0;
     const bDone = completedLessonIds.has(b.id) ? 1 : 0;
     return aDone - bDone;
   });
 
-  // SRS stats
   const srsDueCount = srsDueCards.length;
   const srsNewCount = srsDueCards.filter(c => c.status === 'NEW').length;
-  const srsTotalCount = srsDueCards.length; // total due
 
-  // Module tags for level card
   const moduleEmojis: Record<string, string> = {
     'GRAMMAR': '📝',
     'VOCABULARY': '📚',
@@ -226,16 +205,13 @@ export default function Home() {
     'FLASHCARDS': '🗂️',
   };
 
-  // Calculate level progress (completed lessons / total available)
   const levelLessonCount = lessons.length || 1;
   const levelCompletedCount = lessons.filter(l => completedLessonIds.has(l.id)).length;
   const levelProgress = Math.round((levelCompletedCount / levelLessonCount) * 100);
 
-  // Lesson visual gradients
   const lessonVisuals = ['lesson-visual-vocab', 'lesson-visual-grammar', 'lesson-visual-phrases'];
   const lessonEmojis = ['🍱', '🚉', '💬', '📖', '🎌'];
 
-  // Activity dot colors
   function getActivityDotClass(type: string): string {
     switch (type) {
       case 'LESSON_COMPLETED': return 'dot-success';
@@ -259,7 +235,6 @@ export default function Home() {
   return (
     <MainLayout>
       <div className="dashboard">
-        {/* Hero / Greeting Section */}
         <section className="greeting-section">
           <div className="greeting-content">
             <span className="greeting-wave">👋</span>
@@ -299,9 +274,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Main Cards Grid */}
         <section className="cards-grid">
-          {/* Daily Goal Card */}
           <Card variant="premium">
             <CardContent>
               <div className="card-icon-row">
@@ -331,7 +304,6 @@ export default function Home() {
             </CardFooter>
           </Card>
 
-          {/* Current Level Card */}
           {activeLevel && (
             <Card variant="default" onClick={() => router.push(`/level/${activeLevel.id}`)}>
               <CardContent>
@@ -361,7 +333,6 @@ export default function Home() {
             </Card>
           )}
 
-          {/* SRS Review Card */}
           <Card variant="glass" onClick={() => router.push('/flashcards')}>
             <CardContent>
               <div className="card-icon-row">
@@ -386,11 +357,6 @@ export default function Home() {
                   <span className="srs-number">{srsNewCount}</span>
                   <span className="srs-label">New</span>
                 </div>
-                <div className="srs-divider" />
-                <div className="srs-stat">
-                  <span className="srs-number">{srsTotalCount}</span>
-                  <span className="srs-label">Total</span>
-                </div>
               </div>
             </CardContent>
             <CardFooter>
@@ -399,7 +365,6 @@ export default function Home() {
           </Card>
         </section>
 
-        {/* Continue Learning Section */}
         {sortedLessons.length > 0 && (
           <section className="continue-section">
             <div className="section-header">
@@ -443,7 +408,6 @@ export default function Home() {
           </section>
         )}
 
-        {/* Recent Activity */}
         <section className="activity-section">
           <h2 className="section-title">Recent Activity</h2>
           <div className="activity-timeline">
