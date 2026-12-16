@@ -1,4 +1,5 @@
 .layout-container {
+  --mobile-nav-height: 64px;
   display: flex;
   min-height: 100vh;
 }
@@ -12,7 +13,7 @@
 
 .content-area {
   flex: 1;
-  padding-bottom: 80px; /* Space for mobile nav */
+  padding-bottom: calc(var(--mobile-nav-height) + var(--spacing-4));
 }
 
 @media (min-width: 769px) {
