@@ -35,18 +35,15 @@ export const Header: React.FC = () => {
   const { currentStreak, profile } = useUser();
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
-  // Search State
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [activeFilter, setActiveFilter] = useState<'all' | 'lessons' | 'flashcards'>('all');
   const [catalog, setCatalog] = useState<SearchResultItem[]>([]);
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
 
-  // Popover States
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isStreakOpen, setIsStreakOpen] = useState(false);
 
-  // Notifications state
   const [notifications, setNotifications] = useState<NotificationItem[]>([
     {
       id: 'n1',
@@ -82,7 +79,6 @@ export const Header: React.FC = () => {
   const streakRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Theme synchronization
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
     if (savedTheme) {
@@ -101,12 +97,10 @@ export const Header: React.FC = () => {
     localStorage.setItem('theme', newTheme);
   };
 
-  // Load search catalog
   useEffect(() => {
     fetchSearchIndex().then((items) => setCatalog(items));
   }, []);
 
-  // Close dropdowns on outside click
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
@@ -124,10 +118,8 @@ export const Header: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Filtered search results
   const filteredResults = searchCatalog(catalog, searchQuery, activeFilter);
 
-  // Keyboard shortcut: CMD+K or CTRL+K to focus search
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -192,7 +184,6 @@ export const Header: React.FC = () => {
 
   return (
     <header className="header glass">
-      {/* Search Input & Dropdown */}
       <div className="header-search-container" ref={searchContainerRef}>
         <div className="header-search">
           <span className="search-icon">
@@ -226,10 +217,8 @@ export const Header: React.FC = () => {
           )}
         </div>
 
-        {/* Search Results Dropdown */}
         {isSearchOpen && (
           <div className="search-dropdown glass-card shadow-lg">
-            {/* Filter Tabs */}
             <div className="search-filters">
               <button
                 className={`search-filter-pill ${activeFilter === 'all' ? 'active' : ''}`}
@@ -253,7 +242,6 @@ export const Header: React.FC = () => {
               </button>
             </div>
 
-            {/* Results List */}
             <div className="search-results-list">
               {searchQuery.trim() === '' ? (
                 <div className="search-suggestions">
@@ -324,9 +312,7 @@ export const Header: React.FC = () => {
         )}
       </div>
 
-      {/* Header Top-Right Action Controls */}
       <div className="header-actions">
-        {/* Notifications Popover */}
         <div className="header-popover-wrapper" ref={notifRef}>
           <button
             className="icon-btn"
@@ -398,7 +384,6 @@ export const Header: React.FC = () => {
           )}
         </div>
 
-        {/* Theme Switcher Toggle */}
         <button
           className="icon-btn theme-toggle"
           onClick={toggleTheme}
@@ -410,7 +395,6 @@ export const Header: React.FC = () => {
           </span>
         </button>
 
-        {/* Dynamic Streak Counter & Popover */}
         <div className="header-popover-wrapper" ref={streakRef}>
           <button
             className="streak-counter-btn"
