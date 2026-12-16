@@ -22,7 +22,6 @@
   transform: scale(0.97);
 }
 
-/* Variants */
 .btn-primary {
   background-color: var(--primary);
   color: var(--primary-foreground);
@@ -72,7 +71,6 @@
   opacity: 0.9;
 }
 
-/* Sizes */
 .btn-sm {
   padding: var(--spacing-1) var(--spacing-3);
   font-size: 0.875rem;
@@ -93,7 +91,6 @@
   border-radius: var(--radius-full);
 }
 
-/* Loading State */
 .btn.is-loading .btn-content {
   opacity: 0;
 }

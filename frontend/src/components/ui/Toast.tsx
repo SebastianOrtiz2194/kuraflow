@@ -30,7 +30,6 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const id = Math.random().toString(36).substring(2, 9);
     setToasts((prev) => [...prev, { ...message, id }]);
     
-    // Auto-remove after 5 seconds
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 5000);
@@ -51,7 +50,6 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const localSeen = localStorage.getItem(seenBadgesKey);
       
       if (!localSeen) {
-        // First load: initialize seen badges with the existing ones
         const initialIds = badges.map((b) => b.badgeId);
         localStorage.setItem(seenBadgesKey, JSON.stringify(initialIds));
         return;
@@ -79,14 +77,11 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [showToast]);
 
-  // Set up auto triggers
   useEffect(() => {
     checkNewBadges();
 
-    // Check every 15 seconds
     const interval = setInterval(checkNewBadges, 15000);
 
-    // Check when window gains focus
     const handleFocus = () => {
       checkNewBadges();
     };
