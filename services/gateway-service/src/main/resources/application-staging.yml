@@ -22,8 +22,6 @@ spring:
           uri: http://content-service:8083
           predicates:
             - Path=/api/content/**
-          filters:
-            - AuthenticationFilter
         - id: progress-service
           uri: http://progress-service:8084
           predicates:
