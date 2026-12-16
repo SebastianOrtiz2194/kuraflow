@@ -1,8 +1,3 @@
-/**
- * TypeScript interfaces matching the content-service API DTOs.
- * These mirror the Java records in com.kuraflow.content.dto.
- */
-
 export interface LessonContentResponse {
   id: string;
   contentType: 'EXPLANATION' | 'EXAMPLE' | 'QUIZ_MCQ' | 'QUIZ_FILLBLANK' | 'QUIZ_REORDER' | 'AUDIO';
@@ -11,7 +6,6 @@ export interface LessonContentResponse {
   body: ExplanationBody | ExampleBody | MCQBody | FillInTheBlankBody | ReorderBody | Record<string, unknown>;
 }
 
-/** JSONB body shape for QUIZ_MCQ content type */
 export interface MCQBody {
   question: string;
   options: string[];
@@ -19,17 +13,15 @@ export interface MCQBody {
   explanation?: string;
 }
 
-/** JSONB body shape for QUIZ_FILLBLANK content type */
 export interface FillInTheBlankBody {
-  sentence: string; // e.g. "I ___ a student."
+  sentence: string;
   correctAnswer: string;
   explanation?: string;
 }
 
-/** JSONB body shape for QUIZ_REORDER content type */
 export interface ReorderBody {
   shuffledItems: string[];
-  correctItems: string[]; // The items in correct order
+  correctItems: string[];
   explanation?: string;
 }
 
@@ -53,13 +45,11 @@ export interface LessonResponse {
   xpReward: number;
 }
 
-/** JSONB body shape for EXPLANATION content type */
 export interface ExplanationBody {
   html: string;
   tips?: string[];
 }
 
-/** JSONB body shape for EXAMPLE content type */
 export interface ExampleBody {
   japanese: string;
   reading?: string;
@@ -67,12 +57,6 @@ export interface ExampleBody {
   english: string;
   audio_url?: string;
   notes?: string;
-}
-
-/** Furigana annotation pair */
-export interface FuriganaPair {
-  base: string;
-  reading: string;
 }
 
 export interface ModuleResponse {
