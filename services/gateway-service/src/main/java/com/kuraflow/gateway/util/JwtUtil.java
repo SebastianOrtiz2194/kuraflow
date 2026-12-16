@@ -10,14 +10,9 @@ import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 
-/**
- * Verifies access tokens at the edge. Mirrors {@code JwtSecrets}/{@code JwtClaims} in shared-lib,
- * which this reactive service can't depend on (shared-lib brings in the servlet stack).
- */
 @Component
 public class JwtUtil {
 
-    /** HS256 requires a key of at least 256 bits. */
     static final int MIN_SECRET_BYTES = 32;
     static final String TOKEN_TYPE_CLAIM = "typ";
     static final String ACCESS_TOKEN = "access";
@@ -39,12 +34,6 @@ public class JwtUtil {
         this.jwtParser = Jwts.parser().verifyWith(Keys.hmacShaKeyFor(keyBytes)).build();
     }
 
-    /**
-     * Checks the signature and expiry, and that the token is an access token: refresh tokens are
-     * signed with the same key but must not authorize API calls.
-     *
-     * @throws JwtException if the token is invalid, expired, or not an access token
-     */
     public Claims validateAccessToken(String token) {
         Claims claims = jwtParser.parseSignedClaims(token).getPayload();
         if (!ACCESS_TOKEN.equals(claims.get(TOKEN_TYPE_CLAIM, String.class))) {
