@@ -26,11 +26,10 @@ public class StreakReminderScheduler {
     private final UserStreakRepository userStreakRepository;
     private final KafkaTemplate<String, Object> kafkaTemplate;
 
-    // Run at minute 0 past every hour
     @Scheduled(cron = "0 0 * * * *")
     public void sendStreakReminders() {
         log.info("Starting hourly streak reminder check...");
-        int targetHour = 20; // 8 PM
+        int targetHour = 20;
         
         List<UUID> targetUserIds = userServiceClient.getUsersAtLocalHour(targetHour);
         if (targetUserIds.isEmpty()) {
@@ -43,12 +42,7 @@ public class StreakReminderScheduler {
         int count = 0;
         for (UserStreak streak : streaks) {
             if (streak.getCurrentStreak() > 0) {
-                // If it's 8 PM for the user, we consider "today" as the current UTC date adjusted by the user's offset,
-                // but since we only have the targetHour, we can estimate today's LocalDate.
-                // A simpler approach for the prototype: we assume `lastActivity` is stored as LocalDate based on user's timezone.
-                // So "today" for them is LocalDate.now(userTimezone). Since we don't have the user's timezone here,
-                // we can deduce it because we know it's currently 8 PM for them.
-                LocalDate userToday = ZonedDateTime.now(ZoneId.of("UTC")).toLocalDate(); // approximate
+                LocalDate userToday = ZonedDateTime.now(ZoneId.of("UTC")).toLocalDate();
                 
                 if (streak.getLastActivity() == null || streak.getLastActivity().isBefore(userToday)) {
                     StreakReminderEvent event = StreakReminderEvent.builder()
