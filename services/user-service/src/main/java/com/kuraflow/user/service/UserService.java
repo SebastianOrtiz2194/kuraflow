@@ -28,15 +28,13 @@ public class UserService {
     private final UserRepository userRepository;
     private final UserFollowRepository userFollowRepository;
 
-    /** The caller's own profile. Provisions the row from the token's email if it's missing. */
     @Transactional
-    public UserProfileResponse getOwnProfile(UUID userId, String email) {
+    public UserProfileResponse getOrProvisionOwnProfile(UUID userId, String email) {
         User user = userRepository.findById(userId)
                 .orElseGet(() -> autoProvisionUser(userId, email, null));
         return toResponse(user);
     }
 
-    /** Another user's profile as anyone may see it. Never creates rows. */
     @Transactional(readOnly = true)
     public PublicUserProfileResponse getPublicProfile(UUID userId) {
         User user = userRepository.findById(userId)

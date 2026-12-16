@@ -41,8 +41,8 @@ class UserServiceTest {
     private UserService userService;
 
     @Test
-    @DisplayName("getOwnProfile: Returns existing user profile with follower counts")
-    void getOwnProfile_ExistingUser() {
+    @DisplayName("getOrProvisionOwnProfile: Returns existing user profile with follower counts")
+    void getOrProvisionOwnProfile_ExistingUser() {
         UUID userId = UUID.randomUUID();
         User user = User.builder()
                 .id(userId)
@@ -58,7 +58,7 @@ class UserServiceTest {
         when(userFollowRepository.countByFollowedId(userId)).thenReturn(10L);
         when(userFollowRepository.countByFollowerId(userId)).thenReturn(5L);
 
-        UserProfileResponse response = userService.getOwnProfile(userId, "user@kuraflow.com");
+        UserProfileResponse response = userService.getOrProvisionOwnProfile(userId, "user@kuraflow.com");
 
         assertThat(response.getId()).isEqualTo(userId);
         assertThat(response.getEmail()).isEqualTo("user@kuraflow.com");
@@ -67,13 +67,13 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("getOwnProfile: Provisions a missing profile with the email from the token")
-    void getOwnProfile_AutoProvisionsIfMissing() {
+    @DisplayName("getOrProvisionOwnProfile: Provisions a missing profile with the email from the token")
+    void getOrProvisionOwnProfile_AutoProvisionsIfMissing() {
         UUID userId = UUID.randomUUID();
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
         when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
 
-        UserProfileResponse response = userService.getOwnProfile(userId, "real@kuraflow.com");
+        UserProfileResponse response = userService.getOrProvisionOwnProfile(userId, "real@kuraflow.com");
 
         assertThat(response.getId()).isEqualTo(userId);
         assertThat(response.getEmail()).isEqualTo("real@kuraflow.com");
