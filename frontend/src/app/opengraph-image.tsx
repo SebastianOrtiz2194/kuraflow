@@ -19,7 +19,7 @@ export default async function Image() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#0f172a', // Slate 900
+          backgroundColor: '#0f172a',
           padding: '40px',
         }}
       >
@@ -29,7 +29,7 @@ export default async function Image() {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            background: 'linear-gradient(to bottom right, #4f46e5, #ec4899)', // Indigo to Pink
+            background: 'linear-gradient(to bottom right, #4f46e5, #ec4899)',
             borderRadius: '24px',
             padding: '60px',
             boxShadow: '0 20px 40px rgba(0,0,0,0.4)',

@@ -28,7 +28,6 @@ export default function SettingsPage() {
   const router = useRouter();
   const { showToast } = useToast();
 
-  // Settings State
   const [dailyXpGoal, setDailyXpGoal] = useState<number>(50);
   const [streakReminders, setStreakReminders] = useState<boolean>(true);
   const [pushEnabled, setPushEnabled] = useState<boolean>(false);
@@ -36,33 +35,27 @@ export default function SettingsPage() {
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('light');
   const [soundEffects, setSoundEffects] = useState<boolean>(true);
   
-  // Available Languages State
   const [languages, setLanguages] = useState<LanguageResponse[]>([]);
   const [isLoadingLanguages, setIsLoadingLanguages] = useState(false);
 
-  // Modal Open States
   const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
   const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
   const [isSubscribingPush, setIsSubscribingPush] = useState(false);
 
-  // Temp Modal State
   const [tempGoal, setTempGoal] = useState<number>(50);
   const [tempStreak, setTempStreak] = useState<boolean>(true);
   const [tempPush, setTempPush] = useState<boolean>(false);
   const [tempLang, setTempLang] = useState<string>('Japanese (JLPT)');
 
-  // Load saved settings from localStorage
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Load Daily XP Goal
     const savedGoal = localStorage.getItem('kuraflow_daily_xp_goal');
     if (savedGoal) {
       setDailyXpGoal(parseInt(savedGoal, 10));
     }
 
-    // Load Notifications
     const savedStreak = localStorage.getItem('kuraflow_streak_reminders');
     if (savedStreak !== null) {
       setStreakReminders(savedStreak === 'true');
@@ -72,13 +65,11 @@ export default function SettingsPage() {
       setPushEnabled(savedPush === 'true');
     }
 
-    // Load Learning Language
     const savedLang = localStorage.getItem('kuraflow_learning_language');
     if (savedLang) {
       setSelectedLanguage(savedLang);
     }
 
-    // Load Theme
     const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
     if (savedTheme) {
       setTheme(savedTheme);
@@ -86,14 +77,12 @@ export default function SettingsPage() {
       setTheme('dark');
     }
 
-    // Load Sound Effects
     const savedAudio = localStorage.getItem('kuraflow_sound_effects');
     if (savedAudio !== null) {
       setSoundEffects(savedAudio === 'true');
     }
   }, []);
 
-  // Fetch languages when Language Modal opens
   useEffect(() => {
     if (!isLangModalOpen) return;
     async function loadLangs() {
@@ -110,7 +99,6 @@ export default function SettingsPage() {
     loadLangs();
   }, [isLangModalOpen]);
 
-  // Handle Theme Change
   const handleThemeChange = (newTheme: 'light' | 'dark' | 'system') => {
     setTheme(newTheme);
     let activeTheme = newTheme;
@@ -126,7 +114,6 @@ export default function SettingsPage() {
     });
   };
 
-  // Handle Audio Switch
   const handleToggleSound = () => {
     const nextState = !soundEffects;
     setSoundEffects(nextState);
@@ -138,7 +125,6 @@ export default function SettingsPage() {
     });
   };
 
-  // Save Daily XP Goal
   const handleSaveGoal = () => {
     setDailyXpGoal(tempGoal);
     localStorage.setItem('kuraflow_daily_xp_goal', tempGoal.toString());
@@ -150,7 +136,6 @@ export default function SettingsPage() {
     });
   };
 
-  // Enable Web Push Action
   const handleEnablePush = async () => {
     setIsSubscribingPush(true);
     try {
@@ -175,7 +160,6 @@ export default function SettingsPage() {
     }
   };
 
-  // Save Notification Config
   const handleSaveNotifications = () => {
     setStreakReminders(tempStreak);
     setPushEnabled(tempPush);
@@ -189,7 +173,6 @@ export default function SettingsPage() {
     });
   };
 
-  // Save Learning Language
   const handleSaveLanguage = () => {
     setSelectedLanguage(tempLang);
     localStorage.setItem('kuraflow_learning_language', tempLang);
@@ -201,7 +184,6 @@ export default function SettingsPage() {
     });
   };
 
-  // Handle Logout
   const handleLogout = () => {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('token');
@@ -215,7 +197,6 @@ export default function SettingsPage() {
     router.push('/login');
   };
 
-  // Handle Reset Preferences
   const handleResetSettings = () => {
     if (confirm('Are you sure you want to reset your local preferences to defaults?')) {
       localStorage.removeItem('kuraflow_daily_xp_goal');
@@ -245,7 +226,6 @@ export default function SettingsPage() {
         </header>
 
         <div className="settings-section">
-          {/* Daily XP Goal */}
           <div className="setting-item">
             <div className="setting-item-info">
               <span className="setting-icon">🎯</span>
@@ -266,7 +246,6 @@ export default function SettingsPage() {
             </Button>
           </div>
 
-          {/* Notifications */}
           <div className="setting-item">
             <div className="setting-item-info">
               <span className="setting-icon">🔔</span>
@@ -291,7 +270,6 @@ export default function SettingsPage() {
             </Button>
           </div>
 
-          {/* Learning Language */}
           <div className="setting-item">
             <div className="setting-item-info">
               <span className="setting-icon">🌐</span>
@@ -312,7 +290,6 @@ export default function SettingsPage() {
             </Button>
           </div>
 
-          {/* Theme / Appearance */}
           <div className="setting-item">
             <div className="setting-item-info">
               <span className="setting-icon">🎨</span>
@@ -346,7 +323,6 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Audio & Sound Effects */}
           <div className="setting-item">
             <div className="setting-item-info">
               <span className="setting-icon">🔊</span>
@@ -364,7 +340,6 @@ export default function SettingsPage() {
             </Button>
           </div>
 
-          {/* Account Actions */}
           <div className="setting-item danger-zone">
             <div className="setting-item-info">
               <span className="setting-icon">🚪</span>
@@ -384,7 +359,6 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {/* MODAL: Daily XP Goal */}
         {isGoalModalOpen && (
           <div className="settings-modal-overlay" onClick={() => setIsGoalModalOpen(false)}>
             <div className="settings-modal" onClick={(e) => e.stopPropagation()}>
@@ -424,7 +398,6 @@ export default function SettingsPage() {
           </div>
         )}
 
-        {/* MODAL: Notifications */}
         {isNotifModalOpen && (
           <div className="settings-modal-overlay" onClick={() => setIsNotifModalOpen(false)}>
             <div className="settings-modal" onClick={(e) => e.stopPropagation()}>
@@ -475,7 +448,6 @@ export default function SettingsPage() {
           </div>
         )}
 
-        {/* MODAL: Learning Language */}
         {isLangModalOpen && (
           <div className="settings-modal-overlay" onClick={() => setIsLangModalOpen(false)}>
             <div className="settings-modal" onClick={(e) => e.stopPropagation()}>

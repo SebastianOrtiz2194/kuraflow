@@ -38,7 +38,6 @@
   box-shadow: var(--shadow-md);
 }
 
-/* Podium Styles */
 .podium-container {
   display: flex;
   justify-content: center;
@@ -136,7 +135,6 @@
   background: linear-gradient(to bottom, #b45309, #78350f);
 }
 
-/* List Styles */
 .leaderboard-list {
   background: var(--card);
   border-radius: var(--radius-xl);

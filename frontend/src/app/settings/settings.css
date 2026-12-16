@@ -72,7 +72,6 @@
   color: var(--text-secondary, #6b7280);
 }
 
-/* Danger Zone */
 .danger-zone {
   border-color: rgba(239, 68, 68, 0.3);
   background: rgba(254, 242, 242, 0.4);
@@ -83,7 +82,6 @@
   border-color: rgba(239, 68, 68, 0.4);
 }
 
-/* Theme Toggle Group */
 .theme-toggle-group {
   display: flex;
   background: var(--muted, #f3f4f6);
@@ -110,7 +108,6 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
 }
 
-/* Dark Mode Color Overrides */
 [data-theme='dark'] .setting-item {
   background: var(--card-bg, #0f172a);
   border-color: var(--border-color, #1e293b);
@@ -171,7 +168,6 @@
   border-color: var(--primary, #818cf8);
 }
 
-/* Settings Modal */
 .settings-modal-overlay {
   position: fixed;
   inset: 0;
@@ -237,7 +233,6 @@
   background: var(--muted, rgba(249, 250, 251, 0.5));
 }
 
-/* XP Goal Options Grid */
 .goal-options-grid {
   display: flex;
   flex-direction: column;
@@ -283,7 +278,6 @@
   color: var(--text-secondary, #6b7280);
 }
 
-/* Notification Config Items */
 .config-item {
   display: flex;
   justify-content: space-between;
@@ -309,7 +303,6 @@
   cursor: pointer;
 }
 
-/* Language List */
 .lang-options-list {
   display: flex;
   flex-direction: column;

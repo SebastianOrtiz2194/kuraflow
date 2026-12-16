@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     siteName: "KuraFlow",
     images: [
       {
-        url: "/opengraph-image", // Uses our dynamic og image route
+        url: "/opengraph-image",
         width: 1200,
         height: 630,
         alt: "KuraFlow Cover Image",
