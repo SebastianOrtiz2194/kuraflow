@@ -3,6 +3,7 @@ package com.kuraflow.gamification.service;
 import com.kuraflow.gamification.dto.ActivityHeatmapDto;
 import com.kuraflow.gamification.dto.ActivityItemDto;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +20,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class ActivityHistoryService {
+
+    private static final TypeReference<Map<String, Object>> ACTIVITY_JSON = new TypeReference<>() {};
 
     private static final String ACTIVITY_KEY_PREFIX = "activity:";
     private static final String DAILY_MAP_PREFIX = "activity:daily:";
@@ -43,11 +46,9 @@ public class ActivityHistoryService {
             String json = objectMapper.writeValueAsString(item);
             String key = ACTIVITY_KEY_PREFIX + userId;
 
-            // Push to left (newest first), trim to max
             redisTemplate.opsForList().leftPush(key, json);
             redisTemplate.opsForList().trim(key, 0, MAX_ACTIVITIES - 1);
 
-            // Record into daily heatmap hash
             LocalDate date = timestamp.atZone(ZoneId.of("UTC")).toLocalDate();
             String dateKey = date.format(DateTimeFormatter.ISO_LOCAL_DATE);
             String dailyHashKey = DAILY_MAP_PREFIX + userId;
@@ -130,8 +131,7 @@ public class ActivityHistoryService {
 
     private ActivityItemDto parseActivity(String json) {
         try {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> map = objectMapper.readValue(json, Map.class);
+            Map<String, Object> map = objectMapper.readValue(json, ACTIVITY_JSON);
             return ActivityItemDto.builder()
                     .type(map.get("type") != null ? map.get("type").toString() : "unknown")
                     .description(map.get("description") != null ? map.get("description").toString() : "")

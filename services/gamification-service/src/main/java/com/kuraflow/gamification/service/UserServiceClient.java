@@ -72,7 +72,6 @@ public class UserServiceClient {
                 long now = System.currentTimeMillis();
                 for (var entry : response.getBody().entrySet()) {
                     UUID id = entry.getKey();
-                    @SuppressWarnings("unchecked")
                     Map<String, Object> data = entry.getValue();
                     String displayName = data != null && data.get("displayName") != null
                             ? data.get("displayName").toString()
