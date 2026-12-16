@@ -88,7 +88,6 @@ public class UserGamificationEventListener {
     public void handleStreakReminder(StreakReminderEvent event) {
         log.info("Received streak.reminder event for user: {}", event.getUserId());
         try {
-            // Send Web Push Notification
             ObjectNode payload = objectMapper.createObjectNode();
             payload.put("type", "reminder");
             payload.put("title", "Don't lose your streak! ⏳");
@@ -96,7 +95,6 @@ public class UserGamificationEventListener {
             
             pushNotificationService.sendNotification(event.getUserId(), payload.toString());
 
-            // Send Email
             User user = userRepository.findById(event.getUserId()).orElse(null);
             if (user != null && user.getEmail() != null) {
                 emailService.sendStreakReminderEmail(user.getEmail(), user.getDisplayName(), event.getCurrentStreak());

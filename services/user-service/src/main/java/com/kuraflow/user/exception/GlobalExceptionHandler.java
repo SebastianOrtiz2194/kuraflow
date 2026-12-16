@@ -33,7 +33,6 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
 
-    /** Malformed JSON or a path/query value of the wrong type (e.g. a user id that isn't a UUID). */
     @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class})
     public ResponseEntity<ApiErrorResponse> handleUnreadableRequest(Exception ex, HttpServletRequest request) {
         return error(HttpStatus.BAD_REQUEST, "Malformed request", request);
@@ -60,8 +59,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleGeneral(Exception ex, HttpServletRequest request) {
         if (ex instanceof ErrorResponse errorResponse) {
-            // Spring MVC's own client errors (unknown route, wrong HTTP method, missing parameter...)
-            // keep their 4xx status instead of being reported as a server failure.
             return error(errorResponse.getStatusCode(), ex.getMessage(), request);
         }
         log.error("Unhandled exception in user-service for {}: ", request.getRequestURI(), ex);

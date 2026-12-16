@@ -26,7 +26,6 @@ public class UpdateProfileRequest {
     private UUID preferredLanguageId;
     private UUID currentLevelId;
 
-    /** IANA zone id such as {@code Asia/Tokyo}; checked against the JDK's zone list by the service. */
     @Size(max = 50)
     private String timezone;
 }
