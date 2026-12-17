@@ -4,7 +4,7 @@ import com.kuraflow.auth.dto.AuthResponse;
 import com.kuraflow.auth.dto.LoginRequest;
 import com.kuraflow.auth.dto.RegisterRequest;
 import com.kuraflow.auth.entity.UserCredential;
-import com.kuraflow.auth.exception.InvalidTokenException;
+import com.kuraflow.auth.exception.InvalidRefreshTokenException;
 import com.kuraflow.auth.repository.UserCredentialRepository;
 import com.kuraflow.auth.util.JwtUtils;
 import com.kuraflow.auth.util.JwtUtils.RefreshTokenClaims;
@@ -59,7 +59,13 @@ public class AuthService {
 
         userCredentialRepository.save(credential);
 
-        // Publish event for user-service and downstream consumers
+        publishUserRegistered(credential);
+
+        return startSession(new CustomUserDetails(userId, credential.getEmail(), credential.getPasswordHash()));
+    }
+
+    private void publishUserRegistered(UserCredential credential) {
+        UUID userId = credential.getId();
         try {
             UserRegisteredEvent event = UserRegisteredEvent.builder()
                     .userId(userId)
@@ -73,8 +79,6 @@ public class AuthService {
         } catch (Exception e) {
             log.error("Failed to publish UserRegisteredEvent for user: {}", userId, e);
         }
-
-        return startSession(new CustomUserDetails(userId, credential.getEmail(), credential.getPasswordHash()));
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -84,10 +88,6 @@ public class AuthService {
         return startSession(asCustomUser(authentication.getPrincipal()));
     }
 
-    /**
-     * Exchanges a refresh token for a new access token and a new refresh token (rotation).
-     * Presenting a refresh token that was already exchanged revokes the whole session.
-     */
     public AuthResponse refresh(String refreshToken) {
         RefreshTokenClaims claims = jwtUtils.parseRefreshToken(refreshToken);
 
@@ -96,13 +96,13 @@ public class AuthService {
             user = asCustomUser(userDetailsService.loadUserByUsername(claims.email()));
         } catch (UsernameNotFoundException e) {
             refreshTokenStore.revoke(claims.sessionId());
-            throw new InvalidTokenException("Refresh token is invalid or has been revoked");
+            throw new InvalidRefreshTokenException("Refresh token is invalid or has been revoked");
         }
 
         String nextTokenId = UUID.randomUUID().toString();
-        if (!refreshTokenStore.rotate(claims.sessionId(), claims.tokenId(), nextTokenId, jwtUtils.refreshTokenTtl())) {
+        if (!refreshTokenStore.rotateOrRevokeSession(claims.sessionId(), claims.tokenId(), nextTokenId, jwtUtils.refreshTokenTtl())) {
             log.warn("Rejected a reused or revoked refresh token; session {} is revoked", claims.sessionId());
-            throw new InvalidTokenException("Refresh token is invalid or has been revoked");
+            throw new InvalidRefreshTokenException("Refresh token is invalid or has been revoked");
         }
 
         return AuthResponse.builder()
@@ -112,11 +112,10 @@ public class AuthService {
                 .build();
     }
 
-    /** Revokes the session behind a refresh token. Invalid or expired tokens are ignored. */
     public void logout(String refreshToken) {
         try {
             refreshTokenStore.revoke(jwtUtils.parseRefreshToken(refreshToken).sessionId());
-        } catch (InvalidTokenException e) {
+        } catch (InvalidRefreshTokenException e) {
             log.debug("Logout with an invalid or expired refresh token: nothing to revoke");
         }
     }

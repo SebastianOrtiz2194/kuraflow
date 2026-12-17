@@ -45,8 +45,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
     }
 
-    @ExceptionHandler(InvalidTokenException.class)
-    public ResponseEntity<ApiErrorResponse> handleInvalidToken(InvalidTokenException ex, HttpServletRequest request) {
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidRefreshToken(InvalidRefreshTokenException ex, HttpServletRequest request) {
         log.warn("Rejected token on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiErrorResponse error = ApiErrorResponse.builder()
                 .timestamp(OffsetDateTime.now())

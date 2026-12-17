@@ -1,6 +1,6 @@
 package com.kuraflow.auth.util;
 
-import com.kuraflow.auth.exception.InvalidTokenException;
+import com.kuraflow.auth.exception.InvalidRefreshTokenException;
 import com.kuraflow.auth.util.JwtUtils.RefreshTokenClaims;
 import com.kuraflow.shared.security.CustomUserDetails;
 import com.kuraflow.shared.security.InvalidJwtSecretException;
@@ -15,15 +15,20 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.UUID;
 
+import java.time.Duration;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 class JwtUtilsTest {
 
+    private static final Duration HOUR = Duration.ofHours(1);
+    private static final Duration WEEK = Duration.ofDays(7);
+
     private static final String SECRET = "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970";
 
-    private final JwtUtils jwtUtils = new JwtUtils(SECRET, 3600, 604800);
+    private final JwtUtils jwtUtils = new JwtUtils(SECRET, HOUR, WEEK);
 
     @AfterEach
     void clearContext() {
@@ -32,7 +37,7 @@ class JwtUtilsTest {
 
     @Test
     void refusesToStartWithoutASecret() {
-        assertThatThrownBy(() -> new JwtUtils("", 3600, 604800))
+        assertThatThrownBy(() -> new JwtUtils("", HOUR, WEEK))
                 .isInstanceOf(InvalidJwtSecretException.class);
     }
 
@@ -68,18 +73,18 @@ class JwtUtilsTest {
         String accessToken = jwtUtils.generateAccessToken(UUID.randomUUID(), "test@kuraflow.com");
 
         assertThatThrownBy(() -> jwtUtils.parseRefreshToken(accessToken))
-                .isInstanceOf(InvalidTokenException.class);
+                .isInstanceOf(InvalidRefreshTokenException.class);
     }
 
     @Test
     void rejectsExpiredForgedAndMalformedRefreshTokens() {
-        String expired = new JwtUtils(SECRET, 3600, -60).generateRefreshToken("a@kuraflow.com", "s", "t");
-        String forged = new JwtUtils("another-secret-that-is-at-least-32-bytes", 3600, 604800)
+        String expired = new JwtUtils(SECRET, HOUR, Duration.ofSeconds(-60)).generateRefreshToken("a@kuraflow.com", "s", "t");
+        String forged = new JwtUtils("another-secret-that-is-at-least-32-bytes", HOUR, WEEK)
                 .generateRefreshToken("a@kuraflow.com", "s", "t");
 
-        assertThatThrownBy(() -> jwtUtils.parseRefreshToken(expired)).isInstanceOf(InvalidTokenException.class);
-        assertThatThrownBy(() -> jwtUtils.parseRefreshToken(forged)).isInstanceOf(InvalidTokenException.class);
-        assertThatThrownBy(() -> jwtUtils.parseRefreshToken("not-a-jwt")).isInstanceOf(InvalidTokenException.class);
+        assertThatThrownBy(() -> jwtUtils.parseRefreshToken(expired)).isInstanceOf(InvalidRefreshTokenException.class);
+        assertThatThrownBy(() -> jwtUtils.parseRefreshToken(forged)).isInstanceOf(InvalidRefreshTokenException.class);
+        assertThatThrownBy(() -> jwtUtils.parseRefreshToken("not-a-jwt")).isInstanceOf(InvalidRefreshTokenException.class);
     }
 
     private static Authentication authenticateThroughSharedFilter(String token) throws Exception {

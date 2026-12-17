@@ -1,6 +1,6 @@
 package com.kuraflow.auth.util;
 
-import com.kuraflow.auth.exception.InvalidTokenException;
+import com.kuraflow.auth.exception.InvalidRefreshTokenException;
 import com.kuraflow.shared.security.JwtClaims;
 import com.kuraflow.shared.security.JwtSecrets;
 import io.jsonwebtoken.Claims;
@@ -16,14 +16,6 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
 
-/**
- * Issues and parses KuraFlow JWTs.
- * <ul>
- *   <li>Access tokens ({@code typ=access}) carry the user id and authorize API calls.</li>
- *   <li>Refresh tokens ({@code typ=refresh}) carry a session id ({@code sid}) and a token id
- *       ({@code jti}); only the session's current token id is accepted (see {@code RefreshTokenStore}).</li>
- * </ul>
- */
 @Component
 public class JwtUtils {
 
@@ -33,12 +25,12 @@ public class JwtUtils {
     private final Duration refreshTokenTtl;
 
     public JwtUtils(@Value("${jwt.secret:}") String secret,
-                    @Value("${jwt.expiration:3600}") long accessTokenTtlSeconds,
-                    @Value("${jwt.refreshExpiration:604800}") long refreshTokenTtlSeconds) {
+                    @Value("${jwt.access-token-ttl:1h}") Duration accessTokenTtl,
+                    @Value("${jwt.refresh-token-ttl:7d}") Duration refreshTokenTtl) {
         this.signingKey = JwtSecrets.hmacKey(secret);
         this.parser = Jwts.parser().verifyWith(signingKey).build();
-        this.accessTokenTtl = Duration.ofSeconds(accessTokenTtlSeconds);
-        this.refreshTokenTtl = Duration.ofSeconds(refreshTokenTtlSeconds);
+        this.accessTokenTtl = accessTokenTtl;
+        this.refreshTokenTtl = refreshTokenTtl;
     }
 
     public String generateAccessToken(UUID userId, String email) {
@@ -66,12 +58,6 @@ public class JwtUtils {
                 .compact();
     }
 
-    /**
-     * Checks a refresh token's signature, expiry and type. Whether it is still the session's
-     * current token is decided by the {@code RefreshTokenStore}.
-     *
-     * @throws InvalidTokenException if the token is malformed, expired, forged, or not a refresh token
-     */
     public RefreshTokenClaims parseRefreshToken(String token) {
         try {
             Claims claims = parser.parseSignedClaims(token).getPayload();
@@ -79,11 +65,11 @@ public class JwtUtils {
             String sessionId = claims.get(JwtClaims.SESSION_ID, String.class);
             if (!JwtClaims.REFRESH_TOKEN.equals(type) || claims.getSubject() == null
                     || sessionId == null || claims.getId() == null) {
-                throw new InvalidTokenException("Not a refresh token");
+                throw new InvalidRefreshTokenException("Not a refresh token");
             }
             return new RefreshTokenClaims(claims.getSubject(), sessionId, claims.getId());
         } catch (JwtException | IllegalArgumentException e) {
-            throw new InvalidTokenException("Refresh token is invalid or expired", e);
+            throw new InvalidRefreshTokenException("Refresh token is invalid or expired", e);
         }
     }
 

@@ -4,7 +4,7 @@ import com.kuraflow.auth.dto.AuthResponse;
 import com.kuraflow.auth.dto.LoginRequest;
 import com.kuraflow.auth.dto.RegisterRequest;
 import com.kuraflow.auth.entity.UserCredential;
-import com.kuraflow.auth.exception.InvalidTokenException;
+import com.kuraflow.auth.exception.InvalidRefreshTokenException;
 import com.kuraflow.auth.repository.UserCredentialRepository;
 import com.kuraflow.auth.util.JwtUtils;
 import com.kuraflow.auth.util.JwtUtils.RefreshTokenClaims;
@@ -58,7 +58,7 @@ class AuthServiceTest {
     @Mock
     private KafkaTemplate<String, Object> kafkaTemplate;
 
-    private final JwtUtils jwtUtils = new JwtUtils(SECRET, 3600, REFRESH_TTL.toSeconds());
+    private final JwtUtils jwtUtils = new JwtUtils(SECRET, Duration.ofHours(1), REFRESH_TTL);
     private final CustomUserDetails user = new CustomUserDetails(UUID.randomUUID(), "user@kuraflow.com", "hashed");
 
     private AuthService authService;
@@ -133,12 +133,12 @@ class AuthServiceTest {
     void refresh_RotatesTheRefreshToken() {
         String oldToken = jwtUtils.generateRefreshToken("user@kuraflow.com", "session-1", "token-1");
         when(userDetailsService.loadUserByUsername("user@kuraflow.com")).thenReturn(user);
-        when(refreshTokenStore.rotate(eq("session-1"), eq("token-1"), anyString(), eq(REFRESH_TTL))).thenReturn(true);
+        when(refreshTokenStore.rotateOrRevokeSession(eq("session-1"), eq("token-1"), anyString(), eq(REFRESH_TTL))).thenReturn(true);
 
         AuthResponse response = authService.refresh(oldToken);
 
         ArgumentCaptor<String> nextTokenId = ArgumentCaptor.forClass(String.class);
-        verify(refreshTokenStore).rotate(eq("session-1"), eq("token-1"), nextTokenId.capture(), eq(REFRESH_TTL));
+        verify(refreshTokenStore).rotateOrRevokeSession(eq("session-1"), eq("token-1"), nextTokenId.capture(), eq(REFRESH_TTL));
         RefreshTokenClaims rotated = jwtUtils.parseRefreshToken(response.getRefreshToken());
         assertThat(rotated.sessionId()).isEqualTo("session-1");
         assertThat(rotated.tokenId()).isEqualTo(nextTokenId.getValue()).isNotEqualTo("token-1");
@@ -150,7 +150,7 @@ class AuthServiceTest {
     void refresh_RejectsAccessTokens() {
         String accessToken = jwtUtils.generateAccessToken(user.getId(), user.getEmail());
 
-        assertThatThrownBy(() -> authService.refresh(accessToken)).isInstanceOf(InvalidTokenException.class);
+        assertThatThrownBy(() -> authService.refresh(accessToken)).isInstanceOf(InvalidRefreshTokenException.class);
         verifyNoInteractions(refreshTokenStore, userDetailsService);
     }
 
@@ -159,10 +159,10 @@ class AuthServiceTest {
     void refresh_ReusedTokenIsRejected() {
         String reused = jwtUtils.generateRefreshToken("user@kuraflow.com", "session-1", "token-1");
         when(userDetailsService.loadUserByUsername("user@kuraflow.com")).thenReturn(user);
-        when(refreshTokenStore.rotate(eq("session-1"), eq("token-1"), anyString(), eq(REFRESH_TTL))).thenReturn(false);
+        when(refreshTokenStore.rotateOrRevokeSession(eq("session-1"), eq("token-1"), anyString(), eq(REFRESH_TTL))).thenReturn(false);
 
         assertThatThrownBy(() -> authService.refresh(reused))
-                .isInstanceOf(InvalidTokenException.class)
+                .isInstanceOf(InvalidRefreshTokenException.class)
                 .hasMessageContaining("revoked");
     }
 
@@ -173,9 +173,9 @@ class AuthServiceTest {
         when(userDetailsService.loadUserByUsername("gone@kuraflow.com"))
                 .thenThrow(new UsernameNotFoundException("gone"));
 
-        assertThatThrownBy(() -> authService.refresh(token)).isInstanceOf(InvalidTokenException.class);
+        assertThatThrownBy(() -> authService.refresh(token)).isInstanceOf(InvalidRefreshTokenException.class);
         verify(refreshTokenStore).revoke("session-1");
-        verify(refreshTokenStore, never()).rotate(anyString(), anyString(), anyString(), any());
+        verify(refreshTokenStore, never()).rotateOrRevokeSession(anyString(), anyString(), anyString(), any());
     }
 
     @Test

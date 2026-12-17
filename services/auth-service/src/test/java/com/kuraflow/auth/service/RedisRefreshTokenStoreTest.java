@@ -14,10 +14,6 @@ import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Runs the rotation script against a real Redis: the compare-and-set lives in Lua, so mocks can't
- * cover it.
- */
 @Testcontainers(disabledWithoutDocker = true)
 class RedisRefreshTokenStoreTest {
 
@@ -49,19 +45,18 @@ class RedisRefreshTokenStoreTest {
     void rotatesTheCurrentToken() {
         store.create("s1", "t1", TTL);
 
-        assertThat(store.rotate("s1", "t1", "t2", TTL)).isTrue();
-        assertThat(store.rotate("s1", "t2", "t3", TTL)).isTrue();
+        assertThat(store.rotateOrRevokeSession("s1", "t1", "t2", TTL)).isTrue();
+        assertThat(store.rotateOrRevokeSession("s1", "t2", "t3", TTL)).isTrue();
         assertThat(redis.getExpire(RedisRefreshTokenStore.KEY_PREFIX + "s1")).isPositive();
     }
 
     @Test
     void reusingAnOldTokenRevokesTheWholeSession() {
         store.create("s2", "t1", TTL);
-        assertThat(store.rotate("s2", "t1", "t2", TTL)).isTrue();
+        assertThat(store.rotateOrRevokeSession("s2", "t1", "t2", TTL)).isTrue();
 
-        // An attacker replays t1: rejected, and the legitimate holder of t2 is logged out too.
-        assertThat(store.rotate("s2", "t1", "t3", TTL)).isFalse();
-        assertThat(store.rotate("s2", "t2", "t4", TTL)).isFalse();
+        assertThat(store.rotateOrRevokeSession("s2", "t1", "t3", TTL)).isFalse();
+        assertThat(store.rotateOrRevokeSession("s2", "t2", "t4", TTL)).isFalse();
     }
 
     @Test
@@ -69,7 +64,7 @@ class RedisRefreshTokenStoreTest {
         store.create("s3", "t1", TTL);
         store.revoke("s3");
 
-        assertThat(store.rotate("s3", "t1", "t2", TTL)).isFalse();
-        assertThat(store.rotate("never-created", "t1", "t2", TTL)).isFalse();
+        assertThat(store.rotateOrRevokeSession("s3", "t1", "t2", TTL)).isFalse();
+        assertThat(store.rotateOrRevokeSession("never-created", "t1", "t2", TTL)).isFalse();
     }
 }
