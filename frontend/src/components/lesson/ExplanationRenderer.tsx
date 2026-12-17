@@ -5,18 +5,10 @@ import { ExplanationBody } from '@/lib/types';
 import './ExplanationRenderer.css';
 
 interface ExplanationRendererProps {
-  /** Title of the explanation section */
   title: string | null;
-  /** The EXPLANATION body from lesson_content JSONB */
   body: ExplanationBody;
 }
 
-/**
- * Renders EXPLANATION content type from the lesson content API.
- * Handles:
- * - Rich HTML content (grammar explanations, formatted text)
- * - Optional tips list with visual callout styling
- */
 export function ExplanationRenderer({ title, body }: ExplanationRendererProps) {
   return (
     <div className="explanation-renderer">

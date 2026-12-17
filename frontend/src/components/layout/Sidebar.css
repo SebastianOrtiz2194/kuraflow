@@ -194,7 +194,6 @@
   margin-left: auto;
 }
 
-/* User Popover Dropdown */
 .user-menu-popover {
   position: absolute;
   bottom: 85px;
@@ -375,7 +374,6 @@
   font-size: 1rem;
 }
 
-/* Pro Plan Modal Styles */
 .plan-modal-overlay {
   position: fixed;
   inset: 0;

@@ -34,7 +34,6 @@ export function FillInTheBlankQuiz({ body, onCorrect, onResult }: FillInTheBlank
     }
   };
 
-  // Split the sentence by "___" to render the input in between
   const parts = body.sentence.split('___');
 
   return (

@@ -24,7 +24,6 @@
   transform: scale(1);
 }
 
-/* Score ring */
 .complete-score-ring-wrapper {
   position: relative;
   width: 120px;
@@ -64,7 +63,6 @@
   margin-top: 0.5rem;
 }
 
-/* Typography */
 .complete-title {
   font-size: 2rem;
   font-weight: 800;
@@ -81,7 +79,6 @@
   margin-bottom: 2rem;
 }
 
-/* Stats row */
 .complete-stats {
   display: flex;
   align-items: center;
@@ -129,7 +126,6 @@
   background: var(--border);
 }
 
-/* Message */
 .complete-message {
   display: flex;
   align-items: center;
@@ -151,7 +147,6 @@
   margin: 0;
 }
 
-/* Actions */
 .complete-actions {
   display: flex;
   flex-direction: column;
@@ -167,7 +162,6 @@
   justify-content: center;
 }
 
-/* Background particles */
 .complete-particles {
   position: absolute;
   inset: 0;
@@ -211,7 +205,6 @@
   }
 }
 
-/* Responsive */
 @media (max-width: 480px) {
   .complete-stats {
     flex-direction: column;

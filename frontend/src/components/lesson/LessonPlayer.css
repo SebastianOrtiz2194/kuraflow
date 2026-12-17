@@ -5,7 +5,6 @@
   background: var(--background);
 }
 
-/* Header / Progress bar */
 .lesson-player-header {
   display: flex;
   align-items: center;
@@ -53,7 +52,6 @@
   text-align: right;
 }
 
-/* Lesson metadata bar */
 .lesson-meta-bar {
   display: flex;
   align-items: center;
@@ -95,14 +93,12 @@
   font-weight: 600;
 }
 
-/* Score bar */
 .lesson-score-bar-wrapper {
   padding: 0.5rem 2rem;
   background: var(--card);
   border-bottom: 1px solid var(--border);
 }
 
-/* Content area */
 .lesson-content-area {
   flex: 1;
   max-width: 720px;
@@ -123,7 +119,6 @@
   }
 }
 
-/* Navigation footer */
 .lesson-nav-footer {
   display: flex;
   justify-content: space-between;
@@ -165,7 +160,6 @@
   75% { transform: translateX(4px); }
 }
 
-/* Unsupported content fallback */
 .unsupported-content {
   padding: 2rem;
   background: var(--muted);
@@ -174,7 +168,6 @@
   color: var(--muted-foreground);
 }
 
-/* Responsive */
 @media (max-width: 768px) {
   .lesson-meta-bar {
     flex-direction: column;
