@@ -26,7 +26,6 @@
   box-shadow: none;
 }
 
-/* Play Button */
 .audio-play-btn {
   display: flex;
   align-items: center;
@@ -65,7 +64,6 @@
   height: 12px;
 }
 
-/* Label */
 .audio-label {
   font-size: 0.875rem;
   font-weight: 500;
@@ -73,7 +71,6 @@
   white-space: nowrap;
 }
 
-/* Progress Track */
 .audio-progress-track {
   flex: 1;
   height: 4px;
@@ -90,7 +87,6 @@
   transition: width 0.1s linear;
 }
 
-/* Animated Waveform */
 .audio-waveform {
   display: flex;
   align-items: center;
@@ -123,7 +119,6 @@
   100% { height: 18px; }
 }
 
-/* Error Indicator */
 .audio-error-indicator {
   display: flex;
   align-items: center;

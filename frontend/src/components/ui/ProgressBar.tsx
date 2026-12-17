@@ -2,7 +2,7 @@ import React from 'react';
 import './ProgressBar.css';
 
 interface ProgressBarProps {
-  value: number; // 0 to 100
+  value: number;
   max?: number;
   showLabel?: boolean;
   className?: string;
