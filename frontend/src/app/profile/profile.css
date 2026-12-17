@@ -39,7 +39,6 @@
   opacity: 0.9;
 }
 
-/* Stats Grid */
 .profile-stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -66,7 +65,6 @@
   letter-spacing: 0.05em;
 }
 
-/* Badges Section */
 .badges-section {
   margin-bottom: var(--spacing-12);
 }
@@ -120,7 +118,6 @@
   color: var(--muted-foreground);
 }
 
-/* History Section */
 .history-section {
   max-width: 800px;
 }

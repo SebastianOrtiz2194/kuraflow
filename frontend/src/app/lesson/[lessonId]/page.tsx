@@ -31,7 +31,6 @@ export default function LessonDetailPage() {
   const [error, setError] = useState('');
   const [isCompleting, setIsCompleting] = useState(false);
 
-  // Interactive Quiz States
   const [mcqChoices, setMcqChoices] = useState<Record<number, number>>({});
   const [reorderSelections, setReorderSelections] = useState<Record<number, string[]>>({});
   const [fillBlankInputs, setFillBlankInputs] = useState<Record<number, string>>({});
@@ -94,11 +93,9 @@ export default function LessonDetailPage() {
   const current = contents[currentStep] || contents[0];
   const total = contents.length;
 
-  // MCQ Selection Handler
   const handleSelectMcq = (stepIndex: number, optionIndex: number, body: MCQBody) => {
     let targetCorrectIndex = -1;
 
-    // Standardize correct index check (can be body.correctIndex or body.correct)
     const rawCorrect = (body as unknown as Record<string, unknown>).correctIndex ?? (body as unknown as Record<string, unknown>).correct;
     if (typeof rawCorrect === 'number') {
       targetCorrectIndex = rawCorrect;
@@ -117,7 +114,6 @@ export default function LessonDetailPage() {
     }
   };
 
-  // Reorder Word Select / Remove Handler
   const handleToggleReorderWord = (stepIndex: number, word: string, targetWords: string[]) => {
     if (checkedSteps[stepIndex]) return;
 
@@ -132,7 +128,6 @@ export default function LessonDetailPage() {
 
     setReorderSelections((prev) => ({ ...prev, [stepIndex]: updatedWords }));
 
-    // Auto-check if all words have been arranged
     if (updatedWords.length === targetWords.length) {
       const isCorrect = updatedWords.every((w, i) => w === targetWords[i]);
       setCheckedSteps((prev) => ({ ...prev, [stepIndex]: true }));
@@ -146,7 +141,6 @@ export default function LessonDetailPage() {
     }
   };
 
-  // Fill in the Blank Handler
   const handleCheckFillBlank = (stepIndex: number, answer: string) => {
     const userInput = fillBlankInputs[stepIndex] || '';
     const isCorrect = userInput.trim().toLowerCase() === answer.trim().toLowerCase();
@@ -159,11 +153,9 @@ export default function LessonDetailPage() {
     }
   };
 
-  // Handle Completing the Lesson
   const handleCompleteLesson = async () => {
     setIsCompleting(true);
     try {
-      // Calculate quiz accuracy score
       const quizSteps = contents.filter((c) => c.contentType.startsWith('QUIZ_'));
       let score = 100;
       if (quizSteps.length > 0) {
@@ -173,13 +165,11 @@ export default function LessonDetailPage() {
 
       const xpEarned = lesson.xpReward || 20;
 
-      // Save progress to progress-service
       await saveLessonProgress(lessonId, {
         score: score,
         xpEarned: xpEarned,
       });
 
-      // Check for any newly earned badges
       await checkNewBadges();
 
       showToast({
@@ -308,7 +298,6 @@ export default function LessonDetailPage() {
             {item.title && <h3>{item.title}</h3>}
             <p className="quiz-question">Arrange the words to form a sentence:</p>
 
-            {/* Sentence Builder Box */}
             <div
               className={`reorder-builder-box ${
                 isChecked ? (isCorrect ? 'is-correct' : 'is-incorrect') : ''
@@ -329,7 +318,6 @@ export default function LessonDetailPage() {
               )}
             </div>
 
-            {/* Available Word Pool */}
             <div className="quiz-options">
               {poolWords.map((word: string, i: number) => {
                 const isUsed = selectedWords.includes(word);

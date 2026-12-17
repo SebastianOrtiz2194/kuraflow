@@ -19,7 +19,6 @@
   margin-top: 0.25rem;
 }
 
-/* ---------- Language Tabs ---------- */
 .language-tabs {
   display: flex;
   gap: var(--spacing-2);
@@ -49,7 +48,6 @@
   color: #fff;
 }
 
-/* ---------- Levels ---------- */
 .levels-section {
   display: flex;
   flex-direction: column;
@@ -115,7 +113,6 @@
   color: rgba(255, 255, 255, 0.9);
 }
 
-/* ---------- Modules ---------- */
 .modules-section {
   display: flex;
   flex-direction: column;
@@ -169,7 +166,6 @@
   line-height: 1.4;
 }
 
-/* ---------- Decks ---------- */
 .flashcards-decks-section {
   display: flex;
   flex-direction: column;
@@ -202,7 +198,6 @@
   margin-bottom: 0.75rem;
 }
 
-/* ---------- Review Session ---------- */
 .review-session {
   max-width: 600px;
   margin: 0 auto;
@@ -250,7 +245,6 @@
   gap: 0.75rem;
 }
 
-/* ---------- Skeleton / Loading ---------- */
 .skeleton-item {
   background: linear-gradient(90deg, var(--border) 25%, var(--card) 50%, var(--border) 75%);
   background-size: 200% 100%;

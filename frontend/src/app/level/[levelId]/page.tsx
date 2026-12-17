@@ -34,40 +34,28 @@ export default function LevelOverviewPage({ params }: { params: Promise<{ levelI
     async function loadLevelData() {
       try {
         setLoading(true);
-        // Load modules & progress list in parallel
         const [modulesData, progressList] = await Promise.all([
-          getModules(levelId).catch(() => []),
-          getUserProgressList().catch(() => []),
+          getModules(levelId),
+          getUserProgressList(),
         ]);
 
         const completedLessonIds = new Set(
           progressList.filter(p => p.status === 'COMPLETED').map(p => p.lessonId)
         );
 
-        // Try to fetch level info for clean title
-        try {
-          const languages = await getLanguages();
-          for (const lang of languages) {
-            const levels = await getLevels(lang.id);
-            const match = levels.find(l => l.id === levelId || l.code.toLowerCase() === levelId.toLowerCase());
-            if (match) {
-              setLevelInfo(match);
-              break;
-            }
+        const languages = await getLanguages();
+        for (const lang of languages) {
+          const levels = await getLevels(lang.id);
+          const match = levels.find(l => l.id === levelId || l.code.toLowerCase() === levelId.toLowerCase());
+          if (match) {
+            setLevelInfo(match);
+            break;
           }
-        } catch {
-          // Level info fallback
         }
 
-        // Fetch lessons for each module
         const modulesWithDetails: ModuleWithLessons[] = await Promise.all(
           modulesData.map(async (mod) => {
-            let lessons: LessonResponse[] = [];
-            try {
-              lessons = await getLessons(mod.id);
-            } catch {
-              lessons = [];
-            }
+            const lessons = await getLessons(mod.id);
             const completedCount = lessons.filter(l => completedLessonIds.has(l.id)).length;
             const uncompleted = lessons.find(l => !completedLessonIds.has(l.id));
 
@@ -124,7 +112,6 @@ export default function LevelOverviewPage({ params }: { params: Promise<{ levelI
     );
   }
 
-  // Calculate overall level stats
   const totalModuleCount = moduleList.length;
   const completedModuleCount = moduleList.filter(m => m.totalCount > 0 && m.completedCount === m.totalCount).length;
   const totalLessonsInLevel = moduleList.reduce((acc, m) => acc + m.totalCount, 0);

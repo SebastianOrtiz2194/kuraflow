@@ -42,7 +42,6 @@ export default function RegisterPage() {
           if (data.refreshToken) {
             localStorage.setItem('refreshToken', data.refreshToken);
           }
-          // Set a basic cookie for middleware
           document.cookie = `accessToken=${token}; path=/; max-age=86400; SameSite=Lax`;
           router.push('/dashboard');
         } else {
