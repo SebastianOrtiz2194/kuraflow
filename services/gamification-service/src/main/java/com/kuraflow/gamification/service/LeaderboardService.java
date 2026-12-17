@@ -16,12 +16,16 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
 @Service
 public class LeaderboardService {
+
+    private static final int WEEKLY_RETENTION_WEEKS = 4;
+    private static final int CLEANUP_LOOKBACK_WEEKS = 10;
 
     private final StringRedisTemplate redisTemplate;
     private final UserServiceClient userServiceClient;
@@ -42,49 +46,31 @@ public class LeaderboardService {
         this.pageSize = pageSize;
     }
 
-    /**
-     * Adds XP for a user to both the weekly and all-time leaderboards.
-     */
     public void addXp(UUID userId, int xpEarned) {
         String userIdStr = userId.toString();
         
-        // All-time leaderboard
         redisTemplate.opsForZSet().incrementScore(alltimeKey, userIdStr, xpEarned);
         
-        // Weekly leaderboard (key includes the current week's Monday date)
         String weeklyKey = getCurrentWeeklyKey();
         redisTemplate.opsForZSet().incrementScore(weeklyKey, userIdStr, xpEarned);
         
         log.debug("Added {} XP for user {} to leaderboards", xpEarned, userId);
     }
 
-    /**
-     * Synchronizes a user's total XP with the all-time leaderboard.
-     * Used when a user's XP is set directly (e.g., badge rewards).
-     */
     public void syncTotalXp(UUID userId, int totalXp) {
         String userIdStr = userId.toString();
         redisTemplate.opsForZSet().add(alltimeKey, userIdStr, totalXp);
         log.debug("Synced total XP {} for user {} on all-time leaderboard", totalXp, userId);
     }
 
-    /**
-     * Gets the all-time leaderboard (top N users).
-     */
     public LeaderboardResponse getAllTimeLeaderboard(UUID requestingUserId) {
         return getLeaderboard(alltimeKey, "alltime", requestingUserId);
     }
 
-    /**
-     * Gets the weekly leaderboard (top N users for this week).
-     */
     public LeaderboardResponse getWeeklyLeaderboard(UUID requestingUserId) {
         return getLeaderboard(getCurrentWeeklyKey(), "weekly", requestingUserId);
     }
 
-    /**
-     * Gets the friends leaderboard for the requesting user.
-     */
     public LeaderboardResponse getFriendsLeaderboard(UUID requestingUserId, String timeframe) {
         if (requestingUserId == null) {
             return LeaderboardResponse.builder()
@@ -118,19 +104,15 @@ public class LeaderboardService {
             }
         }
 
-        // Sort descending by score
         entries.sort((a, b) -> Long.compare(b.getScore(), a.getScore()));
 
-        // Assign ranks
         int rank = 1;
         for (LeaderboardEntryDto entry : entries) {
             entry.setRank(rank++);
         }
 
-        // Batch fetch profiles
         userServiceClient.batchFetchProfiles(targetIds);
 
-        // Populate display names and avatars, and find current user
         LeaderboardEntryDto currentUser = null;
         for (LeaderboardEntryDto entry : entries) {
             entry.setDisplayName(userServiceClient.getDisplayName(entry.getUserId()));
@@ -148,29 +130,23 @@ public class LeaderboardService {
                 .build();
     }
 
-    /**
-     * Gets the rank of a specific user in the all-time leaderboard.
-     * Returns null if the user is not on the board.
-     */
-    public Integer getAllTimeRank(UUID userId) {
-        Long rank = redisTemplate.opsForZSet().reverseRank(alltimeKey, userId.toString());
-        return rank != null ? rank.intValue() + 1 : null;
+    public Optional<Integer> getAllTimeRank(UUID userId) {
+        return rankIn(alltimeKey, userId);
     }
 
-    /**
-     * Gets the rank of a specific user in the weekly leaderboard.
-     */
-    public Integer getWeeklyRank(UUID userId) {
-        Long rank = redisTemplate.opsForZSet().reverseRank(getCurrentWeeklyKey(), userId.toString());
-        return rank != null ? rank.intValue() + 1 : null;
+    public Optional<Integer> getWeeklyRank(UUID userId) {
+        return rankIn(getCurrentWeeklyKey(), userId);
+    }
+
+    private Optional<Integer> rankIn(String key, UUID userId) {
+        return Optional.ofNullable(redisTemplate.opsForZSet().reverseRank(key, userId.toString()))
+                .map(zeroBasedRank -> zeroBasedRank.intValue() + 1);
     }
 
     private LeaderboardResponse getLeaderboard(String key, String type, UUID requestingUserId) {
-        // Get top entries (descending by score)
         Set<ZSetOperations.TypedTuple<String>> topEntries = 
                 redisTemplate.opsForZSet().reverseRangeWithScores(key, 0, pageSize - 1);
 
-        // Collect all user IDs for batch profile fetch
         Set<UUID> userIdsToFetch = new HashSet<>();
 
         List<LeaderboardEntryDto> entries = new ArrayList<>();
@@ -183,27 +159,23 @@ public class LeaderboardService {
                 entries.add(LeaderboardEntryDto.builder()
                         .rank(rank++)
                         .userId(userId)
-                        .displayName(null) // will be filled after batch fetch
+                        .displayName(null)
                         .score(entry.getScore() != null ? entry.getScore().longValue() : 0L)
                         .build());
             }
         }
 
-        // Get requesting user's entry
         if (requestingUserId != null) {
             userIdsToFetch.add(requestingUserId);
         }
 
-        // Batch fetch all display names and avatars
         userServiceClient.batchFetchProfiles(userIdsToFetch);
 
-        // Populate display names and avatars
         for (LeaderboardEntryDto entry : entries) {
             entry.setDisplayName(userServiceClient.getDisplayName(entry.getUserId()));
             entry.setAvatarUrl(userServiceClient.getAvatarUrl(entry.getUserId()));
         }
 
-        // Get requesting user's entry
         LeaderboardEntryDto currentUser = null;
         if (requestingUserId != null) {
             String userIdStr = requestingUserId.toString();
@@ -231,29 +203,20 @@ public class LeaderboardService {
                 .build();
     }
 
-    /**
-     * Generates the Redis key for the current week's leaderboard.
-     * Format: leaderboard:weekly:2026-W20
-     */
     private String getCurrentWeeklyKey() {
         LocalDate monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         String weekId = monday.format(DateTimeFormatter.ISO_LOCAL_DATE);
         return weeklyKeyPrefix + ":" + weekId;
     }
 
-    /**
-     * Weekly leaderboard cleanup. Runs every Monday at 00:01 UTC.
-     * Deletes leaderboard keys older than 4 weeks.
-     */
     @Scheduled(cron = "0 1 0 * * MON", zone = "UTC")
     public void cleanupOldWeeklyLeaderboards() {
         log.info("Cleaning up old weekly leaderboards...");
-        LocalDate fourWeeksAgo = LocalDate.now().minusWeeks(4)
+        LocalDate newestExpiredWeek = LocalDate.now().minusWeeks(WEEKLY_RETENTION_WEEKS)
                 .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        
-        // Delete up to 10 old keys (safety limit)
-        for (int i = 0; i < 10; i++) {
-            LocalDate weekToDelete = fourWeeksAgo.minusWeeks(i);
+
+        for (int i = 0; i < CLEANUP_LOOKBACK_WEEKS; i++) {
+            LocalDate weekToDelete = newestExpiredWeek.minusWeeks(i);
             String oldKey = weeklyKeyPrefix + ":" + weekToDelete.format(DateTimeFormatter.ISO_LOCAL_DATE);
             Boolean deleted = redisTemplate.delete(oldKey);
             if (Boolean.TRUE.equals(deleted)) {

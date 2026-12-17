@@ -94,19 +94,16 @@ public class BadgeService {
                 .badge(badge)
                 .build();
         userBadgeRepository.save(userBadge);
-        
-        // Award XP if defined
+
         if (badge.getXpReward() > 0) {
             streak.setTotalXp(streak.getTotalXp() + badge.getXpReward());
             userStreakRepository.save(streak);
-            
-            // Sync with leaderboard
+
             leaderboardService.syncTotalXp(userId, streak.getTotalXp());
             
             log.info("Awarded {} bonus XP to user {} for badge {}", badge.getXpReward(), userId, badge.getCode());
         }
 
-        // Publish badge.earned event to Kafka
         try {
             BadgeEarnedEvent event = BadgeEarnedEvent.builder()
                     .userId(userId)

@@ -105,7 +105,6 @@ public class StreakService {
         userStreakRepository.save(streak);
         log.info("Updated streak for user {}: current={}, totalXp={}", userId, streak.getCurrentStreak(), streak.getTotalXp());
         
-        // Publish streak.updated event to Kafka
         if (streakChanged) {
             try {
                 StreakUpdatedEvent event = StreakUpdatedEvent.builder()
@@ -121,10 +120,8 @@ public class StreakService {
             }
         }
 
-        // Update leaderboard
         leaderboardService.addXp(userId, xpEarned);
         
-        // Evaluate badges
         String eventType = isLessonCompletion ? "LESSON_COMPLETED" : "ACTIVITY";
         java.util.Map<String, Object> eventData = new java.util.HashMap<>();
         eventData.put("score", score);
