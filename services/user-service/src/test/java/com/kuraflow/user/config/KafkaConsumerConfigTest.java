@@ -17,7 +17,6 @@ import java.util.Properties;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Checks the consumer settings in application.yml, not a copy of them. */
 class KafkaConsumerConfigTest {
 
     @Test
@@ -29,7 +28,6 @@ class KafkaConsumerConfigTest {
 
     @Test
     void refusesTypeHeadersOutsideTheEventPackages() {
-        // A forged __TypeId__ must not make the consumer instantiate arbitrary classes, such as our own entities.
         assertThatThrownBy(() -> deserialize("com.kuraflow.user.entity.User", "{}"))
                 .hasMessageContaining("not in the trusted packages");
     }

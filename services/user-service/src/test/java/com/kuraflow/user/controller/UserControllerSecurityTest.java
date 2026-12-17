@@ -27,10 +27,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * HTTP-level checks through the real shared JWT filter chain: a user can only see or change their
- * own private profile.
- */
 @WebMvcTest(controllers = UserController.class, properties = "jwt.secret=" + UserControllerSecurityTest.SECRET)
 @Import(SharedSecurityConfig.class)
 class UserControllerSecurityTest {
@@ -49,7 +45,7 @@ class UserControllerSecurityTest {
     @Test
     void aUserCannotPatchSomeoneElsesProfile() throws Exception {
         mockMvc.perform(patch("/api/users/{id}", bob)
-                        .header("Authorization", bearer(alice, JwtClaims.ACCESS_TOKEN))
+                        .header("Authorization", aliceBearer(alice, JwtClaims.ACCESS_TOKEN))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"displayName\":\"Hacked\"}"))
                 .andExpect(status().isMethodNotAllowed());
@@ -61,7 +57,7 @@ class UserControllerSecurityTest {
         when(userService.getPublicProfile(bob))
                 .thenReturn(new PublicUserProfileResponse(bob, "Bob", null, null, null, null, 3, 4));
 
-        mockMvc.perform(get("/api/users/{id}", bob).header("Authorization", bearer(alice, JwtClaims.ACCESS_TOKEN)))
+        mockMvc.perform(get("/api/users/{id}", bob).header("Authorization", aliceBearer(alice, JwtClaims.ACCESS_TOKEN)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("Bob"))
                 .andExpect(jsonPath("$.email").doesNotExist());
@@ -71,24 +67,24 @@ class UserControllerSecurityTest {
     void unknownUsersAre404() throws Exception {
         when(userService.getPublicProfile(bob)).thenThrow(new UserNotFoundException(bob));
 
-        mockMvc.perform(get("/api/users/{id}", bob).header("Authorization", bearer(alice, JwtClaims.ACCESS_TOKEN)))
+        mockMvc.perform(get("/api/users/{id}", bob).header("Authorization", aliceBearer(alice, JwtClaims.ACCESS_TOKEN)))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void theEmailLookupEndpointIsGone() throws Exception {
         mockMvc.perform(get("/api/users/email/{email}", "bob@kuraflow.com")
-                        .header("Authorization", bearer(alice, JwtClaims.ACCESS_TOKEN)))
+                        .header("Authorization", aliceBearer(alice, JwtClaims.ACCESS_TOKEN)))
                 .andExpect(status().isNotFound());
         verifyNoInteractions(userService);
     }
 
     @Test
     void ownProfileComesFromTheTokenNotFromTheUrl() throws Exception {
-        when(userService.getOwnProfile(alice, "alice@kuraflow.dev"))
+        when(userService.getOrProvisionOwnProfile(alice, "alice@kuraflow.dev"))
                 .thenReturn(UserProfileResponse.builder().id(alice).email("alice@kuraflow.dev").build());
 
-        mockMvc.perform(get("/api/users/me").header("Authorization", bearer(alice, JwtClaims.ACCESS_TOKEN)))
+        mockMvc.perform(get("/api/users/me").header("Authorization", aliceBearer(alice, JwtClaims.ACCESS_TOKEN)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("alice@kuraflow.dev"));
     }
@@ -96,7 +92,7 @@ class UserControllerSecurityTest {
     @Test
     void requestsWithoutAnAccessTokenAreRejected() throws Exception {
         mockMvc.perform(get("/api/users/me")).andExpect(status().is4xxClientError());
-        mockMvc.perform(get("/api/users/me").header("Authorization", bearer(alice, JwtClaims.REFRESH_TOKEN)))
+        mockMvc.perform(get("/api/users/me").header("Authorization", aliceBearer(alice, JwtClaims.REFRESH_TOKEN)))
                 .andExpect(status().is4xxClientError());
         verifyNoInteractions(userService);
     }
@@ -104,7 +100,7 @@ class UserControllerSecurityTest {
     @Test
     void invalidProfileUpdatesAreRejected() throws Exception {
         mockMvc.perform(patch("/api/users/me")
-                        .header("Authorization", bearer(alice, JwtClaims.ACCESS_TOKEN))
+                        .header("Authorization", aliceBearer(alice, JwtClaims.ACCESS_TOKEN))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"avatarUrl\":\"javascript:alert(1)\",\"displayName\":\"   \"}"))
                 .andExpect(status().isBadRequest())
@@ -115,12 +111,11 @@ class UserControllerSecurityTest {
 
     @Test
     void malformedIdsAre400NotServerErrors() throws Exception {
-        mockMvc.perform(get("/api/users/{id}", "not-a-uuid").header("Authorization", bearer(alice, JwtClaims.ACCESS_TOKEN)))
+        mockMvc.perform(get("/api/users/{id}", "not-a-uuid").header("Authorization", aliceBearer(alice, JwtClaims.ACCESS_TOKEN)))
                 .andExpect(status().isBadRequest());
     }
 
-    /** Every request in this class is made by Alice. */
-    private static String bearer(UUID aliceId, String tokenType) {
+    private static String aliceBearer(UUID aliceId, String tokenType) {
         return "Bearer " + Jwts.builder()
                 .subject("alice@kuraflow.dev")
                 .claim(JwtClaims.TOKEN_TYPE, tokenType)

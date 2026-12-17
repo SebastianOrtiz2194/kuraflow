@@ -46,9 +46,10 @@ spring:
 
 kuraflow:
   security:
-    # Service-to-service endpoints used by gamification-service; the gateway doesn't route them.
     public-paths:
       - /api/system/**
+  mail:
+    from: ${MAIL_FROM:noreply@kuraflow.com}
 
 management:
   health:

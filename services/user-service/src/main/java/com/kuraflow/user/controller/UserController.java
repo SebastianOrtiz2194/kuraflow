@@ -17,10 +17,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Profile endpoints. A user can only read or change their own private profile ({@code /me});
- * other users' profiles are public views without email or account details.
- */
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
@@ -44,7 +40,7 @@ public class UserController {
     @GetMapping("/me")
     @Operation(summary = "Get current authenticated user's profile")
     public ResponseEntity<UserProfileResponse> getMyProfile(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        return ResponseEntity.ok(userService.getOwnProfile(userDetails.getId(), userDetails.getEmail()));
+        return ResponseEntity.ok(userService.getOrProvisionOwnProfile(userDetails.getId(), userDetails.getEmail()));
     }
 
     @PatchMapping("/me")
