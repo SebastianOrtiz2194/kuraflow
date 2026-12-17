@@ -16,21 +16,75 @@ export interface SearchResultItem {
   };
 }
 
-let cachedSearchItems: SearchResultItem[] | null = null;
-let isIndexing = false;
+let searchIndexRequest: Promise<SearchResultItem[]> | null = null;
 
-export async function fetchSearchIndex(): Promise<SearchResultItem[]> {
-  if (cachedSearchItems && cachedSearchItems.length > 0) {
-    return cachedSearchItems;
+const FALLBACK_SEARCH_ITEMS: SearchResultItem[] = [
+  {
+    id: 'lsn-self-intro',
+    type: 'lesson',
+    title: 'Self-Introduction (Jikoshoukai)',
+    description: 'Learn to introduce yourself in Japanese using basic copula and particles.',
+    category: 'N5 • Grammar',
+    badgeText: '12 min',
+    href: '/lesson/a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    meta: { estimatedMinutes: 12, xpReward: 15, levelCode: 'N5' },
+  },
+  {
+    id: 'lsn-questions',
+    type: 'lesson',
+    title: 'Questions with Ka (か)',
+    description: 'Form basic yes/no questions by adding the particle か.',
+    category: 'N5 • Grammar',
+    badgeText: '10 min',
+    href: '/lessons',
+    meta: { estimatedMinutes: 10, xpReward: 10, levelCode: 'N5' },
+  },
+  {
+    id: 'lsn-neg-sentences',
+    type: 'lesson',
+    title: 'Negative Sentences',
+    description: 'Learn to make negative sentences with don\'t and doesn\'t.',
+    category: 'A1 • Grammar',
+    badgeText: '10 min',
+    href: '/lessons',
+    meta: { estimatedMinutes: 10, xpReward: 10, levelCode: 'A1' },
+  },
+  {
+    id: 'deck-essentials',
+    type: 'flashcard',
+    title: 'Everyday Essentials Deck',
+    description: 'Essential vocabulary and daily expressions flashcard deck.',
+    category: 'N5 • Vocabulary',
+    badgeText: '20 cards',
+    href: '/flashcards',
+    meta: { cardCount: 20, levelCode: 'N5' },
+  },
+  {
+    id: 'deck-greetings',
+    type: 'flashcard',
+    title: 'Greetings & Introductions Deck',
+    description: 'Master conversational greetings and basic polite phrases.',
+    category: 'A1 • Vocabulary',
+    badgeText: '15 cards',
+    href: '/flashcards',
+    meta: { cardCount: 15, levelCode: 'A1' },
+  },
+];
+
+export function fetchSearchIndex(): Promise<SearchResultItem[]> {
+  if (!searchIndexRequest) {
+    searchIndexRequest = buildSearchIndex().then((items) => {
+      if (items.length > 0) {
+        return items;
+      }
+      searchIndexRequest = null;
+      return FALLBACK_SEARCH_ITEMS;
+    });
   }
+  return searchIndexRequest;
+}
 
-  if (isIndexing) {
-    // Wait a bit if indexing is in progress
-    await new Promise(resolve => setTimeout(resolve, 300));
-    return cachedSearchItems || [];
-  }
-
-  isIndexing = true;
+async function buildSearchIndex(): Promise<SearchResultItem[]> {
   const items: SearchResultItem[] = [];
 
   try {
@@ -41,7 +95,6 @@ export async function fetchSearchIndex(): Promise<SearchResultItem[]> {
       for (const lvl of levels) {
         const modules = await getModules(lvl.id).catch(() => []);
         for (const mod of modules) {
-          // Add module as search item
           items.push({
             id: `mod-${mod.id}`,
             type: 'module',
@@ -55,7 +108,6 @@ export async function fetchSearchIndex(): Promise<SearchResultItem[]> {
             },
           });
 
-          // Fetch lessons in parallel
           const lessonsPromise = getLessons(mod.id).catch(() => []);
           const decksPromise = getFlashcardDecks(mod.id).catch(() => []);
 
@@ -96,70 +148,8 @@ export async function fetchSearchIndex(): Promise<SearchResultItem[]> {
         }
       }
     }
-
-    if (items.length > 0) {
-      cachedSearchItems = items;
-    }
   } catch (error) {
     console.error('Error building search index:', error);
-  } finally {
-    isIndexing = false;
-  }
-
-  // Fallback defaults if API returns empty
-  if (items.length === 0) {
-    return [
-      {
-        id: 'lsn-self-intro',
-        type: 'lesson',
-        title: 'Self-Introduction (Jikoshoukai)',
-        description: 'Learn to introduce yourself in Japanese using basic copula and particles.',
-        category: 'N5 • Grammar',
-        badgeText: '12 min',
-        href: '/lesson/a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-        meta: { estimatedMinutes: 12, xpReward: 15, levelCode: 'N5' },
-      },
-      {
-        id: 'lsn-questions',
-        type: 'lesson',
-        title: 'Questions with Ka (か)',
-        description: 'Form basic yes/no questions by adding the particle か.',
-        category: 'N5 • Grammar',
-        badgeText: '10 min',
-        href: '/lessons',
-        meta: { estimatedMinutes: 10, xpReward: 10, levelCode: 'N5' },
-      },
-      {
-        id: 'lsn-neg-sentences',
-        type: 'lesson',
-        title: 'Negative Sentences',
-        description: 'Learn to make negative sentences with don\'t and doesn\'t.',
-        category: 'A1 • Grammar',
-        badgeText: '10 min',
-        href: '/lessons',
-        meta: { estimatedMinutes: 10, xpReward: 10, levelCode: 'A1' },
-      },
-      {
-        id: 'deck-essentials',
-        type: 'flashcard',
-        title: 'Everyday Essentials Deck',
-        description: 'Essential vocabulary and daily expressions flashcard deck.',
-        category: 'N5 • Vocabulary',
-        badgeText: '20 cards',
-        href: '/flashcards',
-        meta: { cardCount: 20, levelCode: 'N5' },
-      },
-      {
-        id: 'deck-greetings',
-        type: 'flashcard',
-        title: 'Greetings & Introductions Deck',
-        description: 'Master conversational greetings and basic polite phrases.',
-        category: 'A1 • Vocabulary',
-        badgeText: '15 cards',
-        href: '/flashcards',
-        meta: { cardCount: 15, levelCode: 'A1' },
-      },
-    ];
   }
 
   return items;

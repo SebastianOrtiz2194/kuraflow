@@ -1,7 +1,12 @@
-/**
- * Sound effects synthesizer using browser native Web Audio API.
- * Provides instant, zero-asset audio feedback for quizzes and milestones.
- */
+const NOTE_HZ = {
+  F3: 175,
+  A3: 220,
+  C5: 523.25,
+  E5: 659.25,
+  G5: 783.99,
+  A5: 880,
+  C6: 1046.5,
+} as const;
 
 class SoundSynthesizer {
   private ctx: AudioContext | null = null;
@@ -26,9 +31,6 @@ class SoundSynthesizer {
     return pref !== 'false';
   }
 
-  /**
-   * Play an uplifting chime for correct quiz answers.
-   */
   playCorrect(): void {
     if (!this.isEnabled()) return;
     const ctx = this.getContext();
@@ -36,11 +38,10 @@ class SoundSynthesizer {
 
     const now = ctx.currentTime;
     
-    // Note 1: E5 (659.25 Hz)
     const osc1 = ctx.createOscillator();
     const gain1 = ctx.createGain();
     osc1.type = 'sine';
-    osc1.frequency.setValueAtTime(659.25, now);
+    osc1.frequency.setValueAtTime(NOTE_HZ.E5, now);
     gain1.gain.setValueAtTime(0.15, now);
     gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
     osc1.connect(gain1);
@@ -48,11 +49,10 @@ class SoundSynthesizer {
     osc1.start(now);
     osc1.stop(now + 0.25);
 
-    // Note 2: A5 (880 Hz)
     const osc2 = ctx.createOscillator();
     const gain2 = ctx.createGain();
     osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(880, now + 0.1);
+    osc2.frequency.setValueAtTime(NOTE_HZ.A5, now + 0.1);
     gain2.gain.setValueAtTime(0.2, now + 0.1);
     gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
     osc2.connect(gain2);
@@ -61,9 +61,6 @@ class SoundSynthesizer {
     osc2.stop(now + 0.45);
   }
 
-  /**
-   * Play a gentle low tone for incorrect answers.
-   */
   playIncorrect(): void {
     if (!this.isEnabled()) return;
     const ctx = this.getContext();
@@ -74,8 +71,8 @@ class SoundSynthesizer {
     const gain = ctx.createGain();
 
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(220, now); // A3
-    osc.frequency.linearRampToValueAtTime(175, now + 0.25); // Fall to F3
+    osc.frequency.setValueAtTime(NOTE_HZ.A3, now);
+    osc.frequency.linearRampToValueAtTime(NOTE_HZ.F3, now + 0.25);
     gain.gain.setValueAtTime(0.18, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
 
@@ -85,15 +82,12 @@ class SoundSynthesizer {
     osc.stop(now + 0.3);
   }
 
-  /**
-   * Play an arpeggio celebration for lesson completion or badge unlocks.
-   */
   playCelebration(): void {
     if (!this.isEnabled()) return;
     const ctx = this.getContext();
     if (!ctx) return;
 
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+    const notes = [NOTE_HZ.C5, NOTE_HZ.E5, NOTE_HZ.G5, NOTE_HZ.C6];
     const now = ctx.currentTime;
 
     notes.forEach((freq, idx) => {
@@ -113,9 +107,6 @@ class SoundSynthesizer {
     });
   }
 
-  /**
-   * Subtle soft click on interaction / flip.
-   */
   playFlip(): void {
     if (!this.isEnabled()) return;
     const ctx = this.getContext();
