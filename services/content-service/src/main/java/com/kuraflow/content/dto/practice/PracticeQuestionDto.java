@@ -14,7 +14,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class PracticeQuestionDto {
     private UUID id;
-    private String type; // MULTIPLE_CHOICE, FLASHCARD_PROMPT, TRANSLATION
+    private PracticeQuestionType type;
     private String prompt;
     private List<String> options;
     private String correctAnswer;

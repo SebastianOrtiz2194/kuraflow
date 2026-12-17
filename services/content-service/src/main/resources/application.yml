@@ -42,6 +42,5 @@ kuraflow:
   seed:
     enabled: true
   security:
-    # The learning catalogue is public; everything else needs an access token.
     public-paths:
       - /api/content/**

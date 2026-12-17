@@ -13,7 +13,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class ContentSearchResultDto {
     private UUID id;
-    private String type; // "LESSON", "MODULE", "FLASHCARD"
+    private ContentSearchResultType type;
     private String title;
     private String description;
     private UUID parentId;
