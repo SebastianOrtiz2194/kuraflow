@@ -3,10 +3,6 @@ package com.kuraflow.shared.security;
 import org.springframework.boot.diagnostics.AbstractFailureAnalyzer;
 import org.springframework.boot.diagnostics.FailureAnalysis;
 
-/**
- * Turns {@link InvalidJwtSecretException} into a short "APPLICATION FAILED TO START" report
- * instead of a long bean-creation stack trace.
- */
 class InvalidJwtSecretFailureAnalyzer extends AbstractFailureAnalyzer<InvalidJwtSecretException> {
 
     @Override

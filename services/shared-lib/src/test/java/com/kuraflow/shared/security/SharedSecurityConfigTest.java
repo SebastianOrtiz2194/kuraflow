@@ -20,11 +20,6 @@ import java.util.UUID;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Boots the auto-configured security chain the way a resource service gets it. Only the paths a
- * service declares are public: the old global list made /api/system/** and /api/content/** public
- * in every service.
- */
 @SpringBootTest(
         classes = SharedSecurityConfigTest.TestApp.class,
         properties = {
