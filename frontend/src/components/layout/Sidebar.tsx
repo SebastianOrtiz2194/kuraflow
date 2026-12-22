@@ -50,7 +50,6 @@ export const Sidebar: React.FC = () => {
   const menuRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
 
-  // Close user menu on outside click
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -127,7 +126,6 @@ export const Sidebar: React.FC = () => {
           })}
         </nav>
 
-        {/* Dynamic User Brief Footer */}
         <div className="sidebar-footer" ref={footerRef}>
           <div
             className={`user-brief-btn ${isUserMenuOpen ? 'active' : ''}`}
@@ -171,10 +169,8 @@ export const Sidebar: React.FC = () => {
           </div>
         </div>
 
-        {/* User Interactive Menu Popover */}
         {isUserMenuOpen && (
           <div className="user-menu-popover glass-card shadow-lg" ref={menuRef}>
-            {/* Header info */}
             <div className="user-menu-header">
               <div className="user-menu-avatar-large">
                 {avatarInitials}
@@ -196,7 +192,6 @@ export const Sidebar: React.FC = () => {
 
             <div className="user-menu-divider" />
 
-            {/* Navigation Actions */}
             <div className="user-menu-actions">
               <button
                 className="user-menu-item"
@@ -249,7 +244,6 @@ export const Sidebar: React.FC = () => {
 
             <div className="user-menu-divider" />
 
-            {/* Sign Out Action */}
             <div className="user-menu-footer">
               <button className="user-menu-logout-btn" onClick={handleSignOut}>
                 <LogOut size={16} className="logout-icon" />
@@ -260,7 +254,6 @@ export const Sidebar: React.FC = () => {
         )}
       </aside>
 
-      {/* Plan / Subscription Modal */}
       {isPlanModalOpen && (
         <div className="plan-modal-overlay" onClick={() => setIsPlanModalOpen(false)}>
           <div className="plan-modal glass-card shadow-2xl" onClick={(e) => e.stopPropagation()}>

@@ -6,6 +6,13 @@ import { AudioPlayer } from '@/components/ui/AudioPlayer';
 import { sounds } from '@/lib/soundEffects';
 import './Flashcard.css';
 
+const RATINGS = [
+  { key: '1', label: 'Again', className: 'again', quality: 1, intervalHint: '< 1m' },
+  { key: '2', label: 'Hard', className: 'hard', quality: 3, intervalHint: '~6d' },
+  { key: '3', label: 'Good', className: 'good', quality: 4, intervalHint: '~10d' },
+  { key: '4', label: 'Easy', className: 'easy', quality: 5, intervalHint: '~14d' },
+] as const;
+
 interface FlashcardProps {
   card: FlashcardResponse;
   onReview: (quality: number) => void;
@@ -38,10 +45,8 @@ export function Flashcard({ card, onReview }: FlashcardProps) {
     [onReview]
   );
 
-  // Keyboard navigation: Space to flip, 1-4 to rate
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if user is typing in an input or textarea
       if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) {
         return;
       }
@@ -52,18 +57,10 @@ export function Flashcard({ card, onReview }: FlashcardProps) {
           handleFlip();
         }
       } else {
-        if (e.key === '1') {
+        const rating = RATINGS.find((r) => r.key === e.key);
+        if (rating) {
           e.preventDefault();
-          handleRate(1);
-        } else if (e.key === '2') {
-          e.preventDefault();
-          handleRate(3);
-        } else if (e.key === '3') {
-          e.preventDefault();
-          handleRate(4);
-        } else if (e.key === '4') {
-          e.preventDefault();
-          handleRate(5);
+          handleRate(rating.quality);
         }
       }
     };
@@ -88,7 +85,6 @@ export function Flashcard({ card, onReview }: FlashcardProps) {
         }}
       >
         <div className="flashcard-inner">
-          {/* Card Front */}
           <div className="flashcard-front">
             <div className="flashcard-audio-wrap" onClick={(e) => e.stopPropagation()}>
               <AudioPlayer
@@ -108,7 +104,6 @@ export function Flashcard({ card, onReview }: FlashcardProps) {
             )}
           </div>
 
-          {/* Card Back */}
           <div className="flashcard-back">
             <div className="flashcard-audio-wrap" onClick={(e) => e.stopPropagation()}>
               <AudioPlayer
@@ -131,40 +126,17 @@ export function Flashcard({ card, onReview }: FlashcardProps) {
         </div>
       </div>
 
-      {/* Review Rating Actions */}
       {isFlipped && (
         <div className="flashcard-actions">
-          <button className="btn-rate again" onClick={() => handleRate(1)}>
-            <div className="rate-btn-top">
-              <span className="rate-label">Again</span>
-              <kbd className="rate-kbd">1</kbd>
-            </div>
-            <span className="rate-desc">&lt; 1m</span>
-          </button>
-
-          <button className="btn-rate hard" onClick={() => handleRate(3)}>
-            <div className="rate-btn-top">
-              <span className="rate-label">Hard</span>
-              <kbd className="rate-kbd">2</kbd>
-            </div>
-            <span className="rate-desc">~6d</span>
-          </button>
-
-          <button className="btn-rate good" onClick={() => handleRate(4)}>
-            <div className="rate-btn-top">
-              <span className="rate-label">Good</span>
-              <kbd className="rate-kbd">3</kbd>
-            </div>
-            <span className="rate-desc">~10d</span>
-          </button>
-
-          <button className="btn-rate easy" onClick={() => handleRate(5)}>
-            <div className="rate-btn-top">
-              <span className="rate-label">Easy</span>
-              <kbd className="rate-kbd">4</kbd>
-            </div>
-            <span className="rate-desc">~14d</span>
-          </button>
+          {RATINGS.map((rating) => (
+            <button key={rating.key} className={`btn-rate ${rating.className}`} onClick={() => handleRate(rating.quality)}>
+              <div className="rate-btn-top">
+                <span className="rate-label">{rating.label}</span>
+                <kbd className="rate-kbd">{rating.key}</kbd>
+              </div>
+              <span className="rate-desc">{rating.intervalHint}</span>
+            </button>
+          ))}
         </div>
       )}
     </div>

@@ -18,28 +18,19 @@ import { sounds } from '@/lib/soundEffects';
 import { X } from 'lucide-react';
 import './LessonPlayer.css';
 
+const QUIZ_CONTENT_TYPES: ReadonlySet<string> = new Set(['QUIZ_MCQ', 'QUIZ_FILLBLANK', 'QUIZ_REORDER']);
+
 interface LessonPlayerProps {
   lesson: LessonDetailResponse;
-  /** Callback when user completes the lesson and navigates away */
   onExit?: () => void;
 }
 
-/**
- * Main lesson player component that orchestrates step-by-step navigation
- * through lesson content items. Handles:
- * - Sequential content rendering based on contentType
- * - Step navigation (previous/next)
- * - Progress tracking
- * - Real-time quiz score calculation
- * - Completion screen with actual score
- */
 export function LessonPlayer({ lesson, onExit }: LessonPlayerProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
-  const [canGoNext, setCanGoNext] = useState(true);
+  const [solvedSteps, setSolvedSteps] = useState<ReadonlySet<number>>(new Set());
   const { checkNewBadges } = useToast();
 
-  // Score tracking
   const quizScore = useQuizScore(lesson.xpReward);
   const [showXPToast, setShowXPToast] = useState(false);
   const [xpToastKey, setXpToastKey] = useState(0);
@@ -50,15 +41,14 @@ export function LessonPlayer({ lesson, onExit }: LessonPlayerProps) {
   const totalSteps = lesson.contents.length;
   const progress = totalSteps > 0 ? ((currentStep + 1) / totalSteps) * 100 : 0;
   const currentContent = lesson.contents[currentStep];
+  const canGoNext = !QUIZ_CONTENT_TYPES.has(currentContent.contentType) || solvedSteps.has(currentStep);
 
   const goNext = useCallback(async () => {
     if (currentStep < totalSteps - 1) {
       setCurrentStep((prev) => prev + 1);
-      setCanGoNext(true); 
     } else {
       setIsComplete(true);
       sounds.playCelebration();
-      // Save progress to backend
       const finalScore = quizScore.totalQuizSteps > 0 ? quizScore.score : 100;
       const finalXP = quizScore.totalQuizSteps > 0 ? quizScore.earnedXP : lesson.xpReward;
       
@@ -67,7 +57,6 @@ export function LessonPlayer({ lesson, onExit }: LessonPlayerProps) {
         xpEarned: finalXP,
       });
 
-      // Fetch newly earned badges with a 1-second delay for backend Kafka consumer sync
       setTimeout(() => {
         checkNewBadges();
       }, 1000);
@@ -77,38 +66,34 @@ export function LessonPlayer({ lesson, onExit }: LessonPlayerProps) {
   const goPrev = useCallback(() => {
     if (currentStep > 0) {
       setCurrentStep((prev) => prev - 1);
-      setCanGoNext(true);
     }
   }, [currentStep]);
 
   const handleRestart = useCallback(() => {
     setCurrentStep(0);
     setIsComplete(false);
-    setCanGoNext(true);
+    setSolvedSteps(new Set());
     quizScore.reset();
     setStreak(0);
   }, [quizScore]);
 
   const handleQuizCorrect = useCallback(() => {
-    setCanGoNext(true);
-  }, []);
+    setSolvedSteps((prev) => new Set(prev).add(currentStep));
+  }, [currentStep]);
 
   const handleQuizResult = useCallback((stepIndex: number, contentType: string, isCorrect: boolean) => {
     quizScore.recordAttempt(stepIndex, contentType, isCorrect);
 
     if (isCorrect) {
       sounds.playCorrect();
-      // Trigger XP toast
       setXpToastKey((prev) => prev + 1);
       setShowXPToast(true);
       setTimeout(() => setShowXPToast(false), 2000);
 
-      // Trigger confetti
       setConfettiKey((prev) => prev + 1);
       setShowConfetti(true);
       setTimeout(() => setShowConfetti(false), 2200);
 
-      // Update streak
       setStreak((prev) => prev + 1);
     } else {
       sounds.playIncorrect();
@@ -116,7 +101,6 @@ export function LessonPlayer({ lesson, onExit }: LessonPlayerProps) {
     }
   }, [quizScore]);
 
-  // Render the completion screen
   if (isComplete) {
     return (
       <LessonComplete
@@ -124,7 +108,7 @@ export function LessonPlayer({ lesson, onExit }: LessonPlayerProps) {
         xpEarned={quizScore.totalQuizSteps > 0 ? quizScore.earnedXP : lesson.xpReward}
         totalSteps={totalSteps}
         score={quizScore.totalQuizSteps > 0 ? quizScore.score : 100}
-        perfectAnswers={quizScore.perfectAnswers}
+        firstTryCorrectCount={quizScore.perfectAnswers}
         totalQuizSteps={quizScore.totalQuizSteps}
         onRestart={handleRestart}
         onExit={onExit}
@@ -134,11 +118,9 @@ export function LessonPlayer({ lesson, onExit }: LessonPlayerProps) {
 
   return (
     <div className="lesson-player">
-      {/* Feedback overlays */}
       <XPToast key={`xp-${xpToastKey}`} xpAmount={Math.round(lesson.xpReward / Math.max(quizScore.totalQuizSteps, 1))} visible={showXPToast} />
       <ConfettiBurst key={`conf-${confettiKey}`} active={showConfetti} />
 
-      {/* Top bar: progress + exit */}
       <header className="lesson-player-header">
         <button className="lesson-exit-btn" onClick={onExit} aria-label="Exit lesson">
           <X size={20} />
@@ -157,7 +139,6 @@ export function LessonPlayer({ lesson, onExit }: LessonPlayerProps) {
         </span>
       </header>
 
-      {/* Lesson metadata + score */}
       <div className="lesson-meta-bar">
         <h1 className="lesson-player-title">{lesson.title}</h1>
         <div className="lesson-meta-pills">
@@ -175,7 +156,6 @@ export function LessonPlayer({ lesson, onExit }: LessonPlayerProps) {
         </div>
       </div>
 
-      {/* Score bar (only visible once quizzes start) */}
       {quizScore.totalQuizSteps > 0 && (
         <div className="lesson-score-bar-wrapper">
           <ScoreBar
@@ -186,12 +166,10 @@ export function LessonPlayer({ lesson, onExit }: LessonPlayerProps) {
         </div>
       )}
 
-      {/* Content area */}
       <div className="lesson-content-area" key={currentStep}>
-        {renderContent(currentContent, currentStep, handleQuizCorrect, setCanGoNext, handleQuizResult)}
+        {renderContent(currentContent, currentStep, handleQuizCorrect, handleQuizResult)}
       </div>
 
-      {/* Navigation controls */}
       <footer className="lesson-nav-footer">
         <Button
           variant="outline"
@@ -228,14 +206,10 @@ export function LessonPlayer({ lesson, onExit }: LessonPlayerProps) {
   );
 }
 
-/**
- * Routes each content item to its appropriate renderer based on contentType.
- */
 function renderContent(
   content: LessonDetailResponse['contents'][0], 
   stepIndex: number,
   onCorrect: () => void,
-  setCanGoNext: (can: boolean) => void,
   onResult: (stepIndex: number, contentType: string, isCorrect: boolean) => void
 ) {
   switch (content.contentType) {
@@ -254,8 +228,6 @@ function renderContent(
         />
       );
     case 'QUIZ_MCQ':
-      // Quizzes start locked
-      setTimeout(() => setCanGoNext(false), 0);
       return (
         <MultipleChoiceQuiz
           body={content.body as MCQBody}
@@ -264,7 +236,6 @@ function renderContent(
         />
       );
     case 'QUIZ_FILLBLANK':
-      setTimeout(() => setCanGoNext(false), 0);
       return (
         <FillInTheBlankQuiz
           body={content.body as FillInTheBlankBody}
@@ -273,7 +244,6 @@ function renderContent(
         />
       );
     case 'QUIZ_REORDER':
-      setTimeout(() => setCanGoNext(false), 0);
       return (
         <SentenceReorderingQuiz
           body={content.body as ReorderBody}

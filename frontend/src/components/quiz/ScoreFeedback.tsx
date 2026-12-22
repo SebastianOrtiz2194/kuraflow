@@ -8,10 +8,6 @@ interface XPToastProps {
   visible: boolean;
 }
 
-/**
- * Floating XP toast that appears on correct answers.
- * Animates upward and fades out.
- */
 export function XPToast({ xpAmount, visible }: XPToastProps) {
   const [show, setShow] = useState(false);
 
@@ -37,7 +33,6 @@ interface ConfettiBurstProps {
   active: boolean;
 }
 
-// Pre-computed confetti positions to avoid Math.random() during render
 const CONFETTI_PIECES = Array.from({ length: 20 }, (_, i) => ({
   left: `${10 + ((i * 17 + 7) % 80)}%`,
   animationDelay: `${((i * 13 + 3) % 30) / 100}s`,
@@ -45,9 +40,6 @@ const CONFETTI_PIECES = Array.from({ length: 20 }, (_, i) => ({
   variant: i % 5,
 }));
 
-/**
- * CSS-only confetti burst overlay triggered on correct quiz answers.
- */
 export function ConfettiBurst({ active }: ConfettiBurstProps) {
   const [show, setShow] = useState(false);
 
@@ -80,9 +72,6 @@ interface ScoreBarProps {
   totalQuizSteps: number;
 }
 
-/**
- * Inline animated score bar displayed in the lesson header during quiz steps.
- */
 export function ScoreBar({ score, correctCount, totalQuizSteps }: ScoreBarProps) {
   if (totalQuizSteps === 0) return null;
 
@@ -100,9 +89,6 @@ interface StreakIndicatorProps {
   streak: number;
 }
 
-/**
- * Shows current correct-answer streak with animated fire effect.
- */
 export function StreakIndicator({ streak }: StreakIndicatorProps) {
   if (streak < 2) return null;
 

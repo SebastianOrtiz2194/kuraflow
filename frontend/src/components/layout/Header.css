@@ -12,7 +12,6 @@
   background: var(--card);
 }
 
-/* Glass effect if supported */
 .header.glass {
   background: rgba(15, 23, 42, 0.85);
   backdrop-filter: blur(12px);
@@ -23,7 +22,6 @@
   background: rgba(255, 255, 255, 0.85);
 }
 
-/* Header Search Area */
 .header-search-container {
   position: relative;
   width: 100%;
@@ -81,7 +79,6 @@
   color: var(--foreground);
 }
 
-/* Search Results Dropdown */
 .search-dropdown {
   position: absolute;
   top: calc(100% + 8px);
@@ -218,7 +215,6 @@
   font-weight: 600;
 }
 
-/* Search Suggestions */
 .search-suggestions {
   padding: var(--spacing-2) var(--spacing-2);
 }
@@ -282,7 +278,6 @@
   color: var(--muted-foreground);
 }
 
-/* Header Actions Controls */
 .header-actions {
   display: flex;
   align-items: center;
@@ -324,7 +319,6 @@
   border: 2px solid var(--card);
 }
 
-/* Streak Counter Button */
 .streak-counter-btn {
   display: flex;
   align-items: center;
@@ -349,7 +343,6 @@
   font-size: 1rem;
 }
 
-/* Notifications Dropdown */
 .notif-dropdown {
   position: absolute;
   top: calc(100% + 10px);
@@ -479,7 +472,6 @@
   text-decoration: underline;
 }
 
-/* Streak Popover Dropdown */
 .streak-dropdown {
   position: absolute;
   top: calc(100% + 10px);

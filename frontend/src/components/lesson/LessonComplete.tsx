@@ -4,30 +4,25 @@ import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import './LessonComplete.css';
 
+const RING_RADIUS = 44;
+
 interface LessonCompleteProps {
   lessonTitle: string;
   xpEarned: number;
   totalSteps: number;
-  /** Quiz accuracy score 0-100 */
   score?: number;
-  /** Number of quiz answers correct on first try */
-  perfectAnswers?: number;
-  /** Total number of quiz steps in the lesson */
+  firstTryCorrectCount?: number;
   totalQuizSteps?: number;
   onRestart?: () => void;
   onExit?: () => void;
 }
 
-/**
- * Completion screen shown after the user finishes all lesson steps.
- * Features animated XP counter, score ring, and accuracy stats.
- */
 export function LessonComplete({
   lessonTitle,
   xpEarned,
   totalSteps,
   score = 100,
-  perfectAnswers = 0,
+  firstTryCorrectCount = 0,
   totalQuizSteps = 0,
   onRestart,
   onExit,
@@ -36,13 +31,11 @@ export function LessonComplete({
   const [animatedScore, setAnimatedScore] = useState(0);
   const [showContent, setShowContent] = useState(false);
 
-  // Delay content appearance for entrance animation
   useEffect(() => {
     const timer = setTimeout(() => setShowContent(true), 300);
     return () => clearTimeout(timer);
   }, []);
 
-  // Animate XP counter
   useEffect(() => {
     if (!showContent) return;
 
@@ -62,7 +55,6 @@ export function LessonComplete({
     return () => clearInterval(interval);
   }, [showContent, xpEarned]);
 
-  // Animate score counter
   useEffect(() => {
     if (!showContent) return;
 
@@ -82,7 +74,6 @@ export function LessonComplete({
     return () => clearInterval(interval);
   }, [showContent, score]);
 
-  // Pick a message based on score
   const getMessage = () => {
     if (score >= 90) return { emoji: '🎌', text: 'Outstanding! You nailed this lesson.' };
     if (score >= 70) return { emoji: '💪', text: 'Great effort! Keep pushing forward.' };
@@ -92,11 +83,9 @@ export function LessonComplete({
 
   const message = getMessage();
 
-  // Score ring stroke calculation
-  const circumference = 2 * Math.PI * 44; // radius = 44
+  const circumference = 2 * Math.PI * RING_RADIUS;
   const strokeOffset = circumference - (circumference * animatedScore) / 100;
 
-  // Score color based on performance
   const getScoreColor = () => {
     if (score >= 80) return '#22c55e';
     if (score >= 50) return '#f59e0b';
@@ -106,19 +95,18 @@ export function LessonComplete({
   return (
     <div className="lesson-complete">
       <div className={`lesson-complete-content ${showContent ? 'lesson-complete-content--visible' : ''}`}>
-        {/* Score ring */}
         <div className="complete-score-ring-wrapper">
           <svg className="complete-score-ring" width="120" height="120" viewBox="0 0 100 100">
             <circle
               className="score-ring-bg"
-              cx="50" cy="50" r="44"
+              cx="50" cy="50" r={RING_RADIUS}
               fill="none"
               stroke="rgba(255, 255, 255, 0.08)"
               strokeWidth="6"
             />
             <circle
               className="score-ring-fill"
-              cx="50" cy="50" r="44"
+              cx="50" cy="50" r={RING_RADIUS}
               fill="none"
               stroke={getScoreColor()}
               strokeWidth="6"
@@ -137,7 +125,6 @@ export function LessonComplete({
         <h1 className="complete-title">Lesson Complete!</h1>
         <p className="complete-subtitle">{lessonTitle}</p>
 
-        {/* Stats */}
         <div className="complete-stats">
           <div className="complete-stat">
             <span className="complete-stat-value complete-stat-value--xp">
@@ -154,20 +141,18 @@ export function LessonComplete({
             <>
               <div className="complete-stat-divider" />
               <div className="complete-stat">
-                <span className="complete-stat-value">{perfectAnswers}/{totalQuizSteps}</span>
+                <span className="complete-stat-value">{firstTryCorrectCount}/{totalQuizSteps}</span>
                 <span className="complete-stat-label">Perfect</span>
               </div>
             </>
           )}
         </div>
 
-        {/* Encouraging message */}
         <div className="complete-message">
           <span className="complete-message-emoji">{message.emoji}</span>
           <p>{message.text}</p>
         </div>
 
-        {/* Actions */}
         <div className="complete-actions">
           <Button variant="primary" size="lg" onClick={onExit} className="complete-action-btn">
             Continue Learning
@@ -181,7 +166,6 @@ export function LessonComplete({
         </div>
       </div>
 
-      {/* Background particles */}
       <div className="complete-particles" aria-hidden="true">
         {Array.from({ length: 12 }).map((_, i) => (
           <span key={i} className={`particle particle--${i}`} />
