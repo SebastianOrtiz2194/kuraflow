@@ -8,9 +8,9 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: none # Auth service uses users table from user_schema
+      ddl-auto: none
   flyway:
-    enabled: false # Auth service doesn't manage its own tables (shares with user-service for now)
+    enabled: false
   security:
     oauth2:
       client:
@@ -36,10 +36,8 @@ server:
 
 jwt:
   secret: ${JWT_SECRET:}
-  # Access-token lifetime in seconds.
-  expiration: 3600
-  # Refresh-token lifetime in seconds; each refresh rotates the token and slides the session.
-  refreshExpiration: 604800
+  access-token-ttl: 1h
+  refresh-token-ttl: 7d
 
 app:
   kafka:
