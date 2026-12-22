@@ -1,6 +1,7 @@
 package com.kuraflow.content.service;
 
 import com.kuraflow.content.dto.search.ContentSearchResultDto;
+import com.kuraflow.content.dto.search.ContentSearchResultType;
 import com.kuraflow.content.entity.Flashcard;
 import com.kuraflow.content.entity.FlashcardDeck;
 import com.kuraflow.content.entity.Lesson;
@@ -73,7 +74,7 @@ class ContentSearchServiceTest {
         List<ContentSearchResultDto> results = searchService.search("grammar");
 
         assertThat(results).hasSize(3);
-        assertThat(results.stream().map(ContentSearchResultDto::getType)).contains("LESSON", "MODULE", "FLASHCARD");
+        assertThat(results.stream().map(ContentSearchResultDto::getType)).contains(ContentSearchResultType.LESSON, ContentSearchResultType.MODULE, ContentSearchResultType.FLASHCARD);
     }
 
     @Test

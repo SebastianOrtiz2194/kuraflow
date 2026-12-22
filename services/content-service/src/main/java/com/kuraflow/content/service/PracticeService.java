@@ -1,6 +1,7 @@
 package com.kuraflow.content.service;
 
 import com.kuraflow.content.dto.practice.PracticeQuestionDto;
+import com.kuraflow.content.dto.practice.PracticeQuestionType;
 import com.kuraflow.content.dto.practice.PracticeQuizResponse;
 import com.kuraflow.content.entity.Flashcard;
 import com.kuraflow.content.entity.Lesson;
@@ -20,6 +21,8 @@ import java.util.*;
 @RequiredArgsConstructor
 public class PracticeService {
 
+    private static final int XP_PER_QUESTION = 5;
+
     private final LessonRepository lessonRepository;
     private final LessonContentRepository lessonContentRepository;
     private final FlashcardRepository flashcardRepository;
@@ -27,9 +30,26 @@ public class PracticeService {
     @Transactional(readOnly = true)
     public PracticeQuizResponse generateQuickQuiz(UUID levelId, UUID moduleId, int limit) {
         int maxQuestions = Math.min(Math.max(limit, 5), 25);
-        List<PracticeQuestionDto> questions = new ArrayList<>();
+        List<PracticeQuestionDto> questions = new ArrayList<>(lessonQuizQuestions(levelId, moduleId));
+        if (questions.size() < maxQuestions) {
+            questions.addAll(flashcardQuestions(maxQuestions * 2 - questions.size()));
+        }
 
-        // 1. Gather lesson quiz items
+        Collections.shuffle(questions);
+        List<PracticeQuestionDto> selected = questions.stream().limit(maxQuestions).toList();
+
+        return PracticeQuizResponse.builder()
+                .title("Dynamic Quick Practice")
+                .levelId(levelId)
+                .moduleId(moduleId)
+                .totalQuestions(selected.size())
+                .estimatedMinutes(Math.max(1, selected.size() / 2))
+                .totalXpReward(selected.size() * XP_PER_QUESTION)
+                .questions(selected)
+                .build();
+    }
+
+    private List<PracticeQuestionDto> lessonQuizQuestions(UUID levelId, UUID moduleId) {
         List<Lesson> lessons;
         if (moduleId != null) {
             lessons = lessonRepository.findByModuleId(moduleId);
@@ -39,6 +59,7 @@ public class PracticeService {
             lessons = lessonRepository.findAll();
         }
 
+        List<PracticeQuestionDto> questions = new ArrayList<>();
         for (Lesson lesson : lessons) {
             List<LessonContent> contents = lessonContentRepository.findByLessonIdOrderBySortOrderAsc(lesson.getId());
             for (LessonContent content : contents) {
@@ -50,36 +71,22 @@ public class PracticeService {
                 }
             }
         }
+        return questions;
+    }
 
-        // 2. Supplement with Flashcard-generated questions if needed
-        if (questions.size() < maxQuestions) {
-            List<Flashcard> flashcards = flashcardRepository.findAll();
-            Collections.shuffle(flashcards);
+    private List<PracticeQuestionDto> flashcardQuestions(int maxCount) {
+        List<Flashcard> flashcards = flashcardRepository.findAll();
+        Collections.shuffle(flashcards);
 
-            for (Flashcard card : flashcards) {
-                if (questions.size() >= maxQuestions * 2) break;
-                PracticeQuestionDto cardQuestion = convertFlashcardToQuestion(card, flashcards);
-                if (cardQuestion != null) {
-                    questions.add(cardQuestion);
-                }
+        List<PracticeQuestionDto> questions = new ArrayList<>();
+        for (Flashcard card : flashcards) {
+            if (questions.size() >= maxCount) break;
+            PracticeQuestionDto cardQuestion = convertFlashcardToQuestion(card, flashcards);
+            if (cardQuestion != null) {
+                questions.add(cardQuestion);
             }
         }
-
-        // Shuffle and limit
-        Collections.shuffle(questions);
-        List<PracticeQuestionDto> selected = questions.stream().limit(maxQuestions).toList();
-
-        int totalXp = selected.size() * 5; // 5 XP per practice question
-
-        return PracticeQuizResponse.builder()
-                .title("Dynamic Quick Practice")
-                .levelId(levelId)
-                .moduleId(moduleId)
-                .totalQuestions(selected.size())
-                .estimatedMinutes(Math.max(1, selected.size() / 2))
-                .totalXpReward(totalXp)
-                .questions(selected)
-                .build();
+        return questions;
     }
 
     private PracticeQuestionDto parseQuizContent(LessonContent content) {
@@ -114,13 +121,13 @@ public class PracticeService {
 
         return PracticeQuestionDto.builder()
                 .id(content.getId())
-                .type("MULTIPLE_CHOICE")
+                .type(PracticeQuestionType.MULTIPLE_CHOICE)
                 .prompt(question)
                 .options(options)
                 .correctAnswer(correctAnswer)
                 .explanation(explanation)
                 .sourceId(content.getLesson().getId())
-                .xpReward(5)
+                .xpReward(XP_PER_QUESTION)
                 .build();
     }
 
@@ -151,13 +158,13 @@ public class PracticeService {
 
         return PracticeQuestionDto.builder()
                 .id(targetCard.getId())
-                .type("FLASHCARD_PROMPT")
+                .type(PracticeQuestionType.FLASHCARD_PROMPT)
                 .prompt("What is the meaning of: \"" + prompt + "\"?")
                 .options(options)
                 .correctAnswer(correct)
                 .explanation("Flashcard Review: " + prompt + " = " + correct)
                 .sourceId(targetCard.getDeck().getId())
-                .xpReward(5)
+                .xpReward(XP_PER_QUESTION)
                 .build();
     }
 
