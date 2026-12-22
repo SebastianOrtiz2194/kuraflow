@@ -24,8 +24,6 @@ public class GamificationController {
     private final ActivityHistoryService activityHistoryService;
     private final DailyQuestService dailyQuestService;
 
-    // ==================== Streak Endpoints ====================
-
     @GetMapping("/streak/{userId}")
     @Operation(summary = "Get streak information for a user by ID")
     public ResponseEntity<UserStreakDto> getUserStreak(@PathVariable UUID userId) {
@@ -45,8 +43,6 @@ public class GamificationController {
         return ResponseEntity.ok().build();
     }
 
-    // ==================== Daily Quests Endpoints ====================
-
     @GetMapping("/quests/daily")
     @Operation(summary = "Get today's daily quests and real-time completion progress")
     public ResponseEntity<List<DailyQuestDto>> getDailyQuests(
@@ -61,8 +57,6 @@ public class GamificationController {
             @PathVariable UUID questId) {
         return ResponseEntity.ok(dailyQuestService.claimQuest(userDetails.getId(), questId));
     }
-
-    // ==================== Leaderboard Endpoints ====================
 
     @GetMapping("/leaderboard/alltime")
     @Operation(summary = "Get all-time global XP leaderboard")
@@ -89,8 +83,6 @@ public class GamificationController {
         return ResponseEntity.ok(leaderboardService.getFriendsLeaderboard(userId, timeframe));
     }
 
-    // ==================== Profile Endpoints ====================
-
     @GetMapping("/profile/{userId}")
     @Operation(summary = "Get gamified user profile including badges, ranks, and streak")
     public ResponseEntity<UserProfileDto> getUserProfile(@PathVariable UUID userId) {
@@ -102,8 +94,6 @@ public class GamificationController {
     public ResponseEntity<UserProfileDto> getMyProfile(@org.springframework.security.core.annotation.AuthenticationPrincipal com.kuraflow.shared.security.CustomUserDetails userDetails) {
         return ResponseEntity.ok(profileService.getUserProfile(userDetails.getId()));
     }
-
-    // ==================== Activity History & Heatmap Endpoints ====================
 
     @GetMapping("/profile/me/history")
     @Operation(summary = "Get recent activity history items")

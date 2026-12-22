@@ -40,7 +40,6 @@ public class KafkaEventConsumer {
         activityHistoryService.recordActivity(event.getUserId(), "LESSON_COMPLETED",
                 "Completed lesson", xpEarned, event.getTimestamp() != null ? event.getTimestamp() : Instant.now());
 
-        // Update Daily Quests
         try {
             dailyQuestService.recordProgress(event.getUserId(), "LESSON_COUNT", 1);
             dailyQuestService.recordProgress(event.getUserId(), "XP_EARNED", xpEarned);
@@ -68,7 +67,6 @@ public class KafkaEventConsumer {
         activityHistoryService.recordActivity(event.getUserId(), "REVIEW_COMPLETED",
                 "Completed SRS review", xpEarned, event.getTimestamp() != null ? event.getTimestamp() : Instant.now());
 
-        // Update Daily Quests
         try {
             dailyQuestService.recordProgress(event.getUserId(), "REVIEW_COUNT", 1);
             dailyQuestService.recordProgress(event.getUserId(), "XP_EARNED", xpEarned);

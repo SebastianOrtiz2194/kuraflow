@@ -15,5 +15,5 @@ public class ActivityHeatmapDto {
     private LocalDate date;
     private int count;
     private int xp;
-    private int level; // 0: None, 1: Low, 2: Medium, 3: High, 4: Max
+    private int level;
 }
