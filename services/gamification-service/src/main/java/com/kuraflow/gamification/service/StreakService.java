@@ -33,8 +33,8 @@ public class StreakService {
     }
 
     @Transactional
-    public void processActivity(UUID userId, Instant activityTimestamp, int xpEarned, 
-                               boolean isLessonCompletion, double score) {
+    public void processActivity(UUID userId, Instant activityTimestamp, int xpEarned,
+                                boolean newLessonCompleted, boolean newPerfectScore) {
         UserStreak streak = userStreakRepository.findByUserId(userId)
                 .orElse(UserStreak.builder()
                         .userId(userId)
@@ -48,11 +48,11 @@ public class StreakService {
 
         streak.setTotalXp(streak.getTotalXp() + xpEarned);
         
-        if (isLessonCompletion) {
+        if (newLessonCompleted) {
             streak.setTotalLessonsCompleted(streak.getTotalLessonsCompleted() + 1);
-            if (score >= 100.0) {
-                streak.setTotalPerfectScores(streak.getTotalPerfectScores() + 1);
-            }
+        }
+        if (newPerfectScore) {
+            streak.setTotalPerfectScores(streak.getTotalPerfectScores() + 1);
         }
 
         ZoneId userZone = getUserZoneId(userId);
@@ -122,10 +122,8 @@ public class StreakService {
 
         leaderboardService.addXp(userId, xpEarned);
         
-        String eventType = isLessonCompletion ? "LESSON_COMPLETED" : "ACTIVITY";
-        java.util.Map<String, Object> eventData = new java.util.HashMap<>();
-        eventData.put("score", score);
-        badgeService.evaluateBadges(userId, eventType, eventData);
+        String eventType = newLessonCompleted ? "LESSON_COMPLETED" : "ACTIVITY";
+        badgeService.evaluateBadges(userId, eventType, java.util.Map.of());
     }
 
     @Transactional(readOnly = true)
