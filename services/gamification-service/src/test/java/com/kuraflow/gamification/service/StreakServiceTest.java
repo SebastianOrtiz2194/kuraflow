@@ -53,7 +53,7 @@ class StreakServiceTest {
         when(userStreakRepository.findByUserId(userId)).thenReturn(Optional.empty());
         when(userStreakRepository.save(any(UserStreak.class))).thenAnswer(i -> i.getArgument(0));
 
-        streakService.processActivity(userId, Instant.now(), 20, true, 100.0);
+        streakService.processActivity(userId, Instant.now(), 20, true, true);
 
         verify(userStreakRepository).save(argThat(s ->
                 s.getCurrentStreak() == 1 &&
@@ -66,6 +66,29 @@ class StreakServiceTest {
         verify(leaderboardService).addXp(userId, 20);
         verify(badgeService).evaluateBadges(eq(userId), eq("LESSON_COMPLETED"), any());
         verify(kafkaTemplate).send(eq("streak.updated"), eq(userId.toString()), any());
+    }
+
+    @Test
+    @DisplayName("processActivity: Repeating a lesson keeps the lesson and perfect-score counts")
+    void processActivity_RepeatedLessonKeepsCounts() {
+        UUID userId = UUID.randomUUID();
+        UserStreak existing = UserStreak.builder()
+                .userId(userId)
+                .currentStreak(1)
+                .longestStreak(1)
+                .streakFreezes(0)
+                .lastActivity(LocalDate.now(java.time.ZoneOffset.UTC))
+                .totalXp(65)
+                .totalLessonsCompleted(1)
+                .totalPerfectScores(1)
+                .build();
+        when(userStreakRepository.findByUserId(userId)).thenReturn(Optional.of(existing));
+
+        streakService.processActivity(userId, Instant.now(), 0, false, false);
+
+        assertThat(existing.getTotalXp()).isEqualTo(65);
+        assertThat(existing.getTotalLessonsCompleted()).isEqualTo(1);
+        assertThat(existing.getTotalPerfectScores()).isEqualTo(1);
     }
 
     @Test
@@ -83,7 +106,7 @@ class StreakServiceTest {
         when(userStreakRepository.findByUserId(userId)).thenReturn(Optional.of(existing));
         when(userStreakRepository.save(any(UserStreak.class))).thenAnswer(i -> i.getArgument(0));
 
-        streakService.processActivity(userId, Instant.now(), 15, false, 0.0);
+        streakService.processActivity(userId, Instant.now(), 15, false, false);
 
         verify(userStreakRepository).save(argThat(s ->
                 s.getCurrentStreak() == 4 &&

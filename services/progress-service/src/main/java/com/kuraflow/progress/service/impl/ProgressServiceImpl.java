@@ -1,5 +1,7 @@
 package com.kuraflow.progress.service.impl;
 
+import com.kuraflow.progress.client.LessonCatalog;
+import com.kuraflow.progress.dto.LessonCompletionResponse;
 import com.kuraflow.progress.dto.SaveProgressRequest;
 import com.kuraflow.progress.entity.UserProgress;
 import com.kuraflow.progress.repository.UserProgressRepository;
@@ -7,9 +9,12 @@ import com.kuraflow.progress.service.KafkaEventPublisher;
 import com.kuraflow.progress.service.ProgressService;
 import com.kuraflow.shared.events.LessonCompletedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -18,37 +23,74 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProgressServiceImpl implements ProgressService {
 
+    private static final String COMPLETED = "COMPLETED";
+    private static final BigDecimal PERFECT_SCORE = BigDecimal.valueOf(100);
+
     private final UserProgressRepository userProgressRepository;
+    private final LessonCatalog lessonCatalog;
     private final KafkaEventPublisher kafkaEventPublisher;
+    private final TransactionTemplate transaction;
 
     @Override
-    @Transactional
-    public UserProgress saveLessonProgress(UUID userId, UUID lessonId, SaveProgressRequest request) {
-        UserProgress progress = userProgressRepository.findByUserIdAndLessonId(userId, lessonId)
-                .orElse(UserProgress.builder()
-                        .userId(userId)
-                        .lessonId(lessonId)
-                        .startedAt(OffsetDateTime.now())
-                        .build());
+    public LessonCompletionResponse saveLessonProgress(UUID userId, UUID lessonId, SaveProgressRequest request) {
+        int xpReward = lessonCatalog.xpRewardOf(lessonId);
 
-        progress.setScore(request.getScore());
-        progress.setXpEarned(progress.getXpEarned() + request.getXpEarned());
-        progress.setAttempts(progress.getAttempts() + 1);
-        progress.setStatus("COMPLETED");
-        progress.setCompletedAt(OffsetDateTime.now());
-        progress.setLastAccessed(OffsetDateTime.now());
+        Completion completion;
+        try {
+            completion = recordCompletion(userId, lessonId, request.getScore(), xpReward);
+        } catch (DataIntegrityViolationException sameLessonCompletedConcurrently) {
+            completion = recordCompletion(userId, lessonId, request.getScore(), xpReward);
+        }
 
-        UserProgress savedProgress = userProgressRepository.save(progress);
-
-        kafkaEventPublisher.publishLessonCompleted(LessonCompletedEvent.builder()
-                .userId(userId)
-                .lessonId(lessonId)
-                .score(request.getScore().doubleValue())
-                .timestamp(savedProgress.getCompletedAt().toInstant())
-                .build());
-
-        return savedProgress;
+        kafkaEventPublisher.publishLessonCompleted(completion.event());
+        return completion.response();
     }
+
+    private Completion recordCompletion(UUID userId, UUID lessonId, BigDecimal score, int xpReward) {
+        return transaction.execute(status -> {
+            UserProgress progress = userProgressRepository.findByUserIdAndLessonId(userId, lessonId)
+                    .orElseGet(() -> UserProgress.builder()
+                            .userId(userId)
+                            .lessonId(lessonId)
+                            .startedAt(OffsetDateTime.now())
+                            .build());
+
+            boolean firstCompletion = !COMPLETED.equals(progress.getStatus());
+            boolean firstPerfectScore = isPerfect(score) && !isPerfect(progress.getScore());
+            int xpAwarded = firstCompletion ? xpReward : 0;
+            OffsetDateTime now = OffsetDateTime.now();
+
+            progress.setScore(best(progress.getScore(), score));
+            progress.setXpEarned(progress.getXpEarned() + xpAwarded);
+            progress.setAttempts(progress.getAttempts() + 1);
+            progress.setStatus(COMPLETED);
+            progress.setCompletedAt(now);
+            progress.setLastAccessed(now);
+            userProgressRepository.saveAndFlush(progress);
+
+            return new Completion(
+                    new LessonCompletionResponse(lessonId, progress.getScore(), progress.getAttempts(), xpAwarded),
+                    LessonCompletedEvent.builder()
+                            .userId(userId)
+                            .lessonId(lessonId)
+                            .score(score.doubleValue())
+                            .xpAwarded(xpAwarded)
+                            .firstCompletion(firstCompletion)
+                            .firstPerfectScore(firstPerfectScore)
+                            .timestamp(now.toInstant())
+                            .build());
+        });
+    }
+
+    private static boolean isPerfect(BigDecimal score) {
+        return score != null && score.compareTo(PERFECT_SCORE) >= 0;
+    }
+
+    private static BigDecimal best(BigDecimal previous, BigDecimal score) {
+        return previous == null ? score : previous.max(score);
+    }
+
+    private record Completion(LessonCompletionResponse response, LessonCompletedEvent event) {}
 
     @Override
     @Transactional(readOnly = true)

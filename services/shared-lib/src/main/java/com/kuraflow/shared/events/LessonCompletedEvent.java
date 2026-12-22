@@ -16,5 +16,8 @@ public class LessonCompletedEvent {
     private UUID userId;
     private UUID lessonId;
     private Double score;
+    private int xpAwarded;
+    private boolean firstCompletion;
+    private boolean firstPerfectScore;
     private Instant timestamp;
 }

@@ -63,7 +63,7 @@ Each level contains modules (Grammar, Vocabulary, Phrasal Verbs, Key Sentences, 
 - **Japanese-Specific UI** — Furigana ruby text annotations above kanji, pitch-accent markers, and native audio playback with animated waveforms.
 
 ### Gamification
-- **XP & Leveling** — Earn XP from lessons (10 + score/10) and reviews (5 per card) to climb the ranks.
+- **XP & Leveling** — Earn each lesson's XP reward the first time you complete it, and 5 XP per card review, to climb the ranks.
 - **Streak System** — Timezone-aware daily streaks with streak freezes (purchasable for 100 XP) and scheduled cleanup of expired streaks.
 - **Badge Engine** — Criteria-based badge evaluation (streak milestones, XP thresholds, completion counts, mastery/perfect scores) with bonus XP rewards and toast notifications.
 - **Leaderboards** — Real-time weekly and all-time leaderboards powered by Redis sorted sets, plus a friends-only leaderboard.

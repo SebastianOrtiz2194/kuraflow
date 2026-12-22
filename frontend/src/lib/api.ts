@@ -2,7 +2,13 @@ import { LeaderboardResponse, UserProfile, ActivityItem, FlashcardDeckResponse, 
 
 export interface SaveProgressRequest {
   score: number;
-  xpEarned: number;
+}
+
+export interface LessonCompletion {
+  lessonId: string;
+  bestScore: number;
+  attempts: number;
+  xpAwarded: number;
 }
 
 export interface UserProgressItem {
@@ -46,23 +52,17 @@ export function getAuthHeaders(): Record<string, string> {
   return token ? { 'Authorization': `Bearer ${token}` } : {};
 }
 
-export async function saveLessonProgress(lessonId: string, data: SaveProgressRequest): Promise<void> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/progress/lessons/${lessonId}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeaders(),
-      },
-      body: JSON.stringify(data),
-    });
-
-    if (!response.ok) {
-      console.error('Failed to save progress:', await response.text());
-    }
-  } catch (error) {
-    console.error('Error saving progress:', error);
-  }
+export async function saveLessonProgress(lessonId: string, data: SaveProgressRequest): Promise<LessonCompletion> {
+  const response = await fetch(`${API_BASE_URL}/progress/lessons/${lessonId}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) throw new Error('Failed to save lesson progress');
+  return response.json();
 }
 
 export async function getUserProgressList(): Promise<UserProgressItem[]> {

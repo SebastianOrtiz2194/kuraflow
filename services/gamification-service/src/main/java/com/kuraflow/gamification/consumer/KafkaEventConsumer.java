@@ -35,10 +35,11 @@ public class KafkaEventConsumer {
         log.info("Received lesson completed event: user={}, lesson={}, score={}", 
                 event.getUserId(), event.getLessonId(), event.getScore());
         
-        int xpEarned = 10 + (int) (event.getScore() / 10);
-        streakService.processActivity(event.getUserId(), event.getTimestamp(), xpEarned, true, event.getScore());
+        int xpEarned = event.getXpAwarded();
+        streakService.processActivity(event.getUserId(), event.getTimestamp(), xpEarned,
+                event.isFirstCompletion(), event.isFirstPerfectScore());
         activityHistoryService.recordActivity(event.getUserId(), "LESSON_COMPLETED",
-                "Completed lesson", xpEarned, event.getTimestamp() != null ? event.getTimestamp() : Instant.now());
+                event.isFirstCompletion() ? "Completed lesson" : "Practiced a lesson again", xpEarned, event.getTimestamp() != null ? event.getTimestamp() : Instant.now());
 
         try {
             dailyQuestService.recordProgress(event.getUserId(), "LESSON_COUNT", 1);
@@ -63,7 +64,7 @@ public class KafkaEventConsumer {
                 event.getUserId(), event.getCardId(), event.getQuality());
         
         int xpEarned = 5;
-        streakService.processActivity(event.getUserId(), event.getTimestamp(), xpEarned, false, 0.0);
+        streakService.processActivity(event.getUserId(), event.getTimestamp(), xpEarned, false, false);
         activityHistoryService.recordActivity(event.getUserId(), "REVIEW_COMPLETED",
                 "Completed SRS review", xpEarned, event.getTimestamp() != null ? event.getTimestamp() : Instant.now());
 

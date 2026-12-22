@@ -7,6 +7,7 @@ import { MainLayout } from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { getAuthHeaders, saveLessonProgress } from '@/lib/api';
+import { scoreLesson } from '@/lib/lessonScore';
 import {
   LessonContentResponse,
   LessonDetailResponse,
@@ -156,25 +157,17 @@ export default function LessonDetailPage() {
   const handleCompleteLesson = async () => {
     setIsCompleting(true);
     try {
-      const quizSteps = contents.filter((c) => c.contentType.startsWith('QUIZ_'));
-      let score = 100;
-      if (quizSteps.length > 0) {
-        const correctCount = quizSteps.filter((_, idx) => correctSteps[idx]).length;
-        score = Math.round((correctCount / quizSteps.length) * 100);
-      }
-
-      const xpEarned = lesson.xpReward || 20;
-
-      await saveLessonProgress(lessonId, {
-        score: score,
-        xpEarned: xpEarned,
+      const { xpAwarded } = await saveLessonProgress(lessonId, {
+        score: scoreLesson(contents, correctSteps),
       });
 
       await checkNewBadges();
 
       showToast({
         title: 'Lesson Completed! 🎉',
-        description: `You earned +${xpEarned} XP!`,
+        description: xpAwarded > 0
+          ? `You earned +${xpAwarded} XP!`
+          : 'Good practice! You already earned the XP for this lesson.',
         type: 'success',
       });
 
@@ -182,11 +175,10 @@ export default function LessonDetailPage() {
     } catch (err) {
       console.error('Error completing lesson:', err);
       showToast({
-        title: 'Lesson Completed!',
-        description: `Progress recorded locally.`,
-        type: 'success',
+        title: 'Your progress was not saved',
+        description: 'Check your connection and press Complete Lesson again.',
+        type: 'info',
       });
-      router.push('/lessons');
     } finally {
       setIsCompleting(false);
     }

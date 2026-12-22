@@ -14,8 +14,4 @@ public class SaveProgressRequest {
     @Min(value = 0, message = "Score cannot be less than 0")
     @Max(value = 100, message = "Score cannot be greater than 100")
     private BigDecimal score;
-
-    @NotNull(message = "XP earned is required")
-    @Min(value = 0, message = "XP earned cannot be negative")
-    private Integer xpEarned;
 }

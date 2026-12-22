@@ -50,18 +50,16 @@ export function LessonPlayer({ lesson, onExit }: LessonPlayerProps) {
       setIsComplete(true);
       sounds.playCelebration();
       const finalScore = quizScore.totalQuizSteps > 0 ? quizScore.score : 100;
-      const finalXP = quizScore.totalQuizSteps > 0 ? quizScore.earnedXP : lesson.xpReward;
       
       await saveLessonProgress(lesson.id, {
         score: finalScore,
-        xpEarned: finalXP,
       });
 
       setTimeout(() => {
         checkNewBadges();
       }, 1000);
     }
-  }, [currentStep, totalSteps, lesson.id, lesson.xpReward, quizScore, checkNewBadges]);
+  }, [currentStep, totalSteps, lesson.id, quizScore, checkNewBadges]);
 
   const goPrev = useCallback(() => {
     if (currentStep > 0) {

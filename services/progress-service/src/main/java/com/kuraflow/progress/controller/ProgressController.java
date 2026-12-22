@@ -1,5 +1,6 @@
 package com.kuraflow.progress.controller;
 
+import com.kuraflow.progress.dto.LessonCompletionResponse;
 import com.kuraflow.progress.dto.SaveProgressRequest;
 import com.kuraflow.progress.entity.UserProgress;
 import com.kuraflow.progress.service.ProgressService;
@@ -27,13 +28,12 @@ public class ProgressController {
     }
 
     @PostMapping("/lessons/{lessonId}")
-    public ResponseEntity<UserProgress> saveLessonProgress(
+    public ResponseEntity<LessonCompletionResponse> saveLessonProgress(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable UUID lessonId,
             @Valid @RequestBody SaveProgressRequest request) {
         
-        UserProgress progress = progressService.saveLessonProgress(userDetails.getId(), lessonId, request);
-        return ResponseEntity.ok(progress);
+        return ResponseEntity.ok(progressService.saveLessonProgress(userDetails.getId(), lessonId, request));
     }
 
     @GetMapping("/lessons/{lessonId}")
