@@ -45,7 +45,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (infoData) setUser(infoData);
       if (profileData) setProfile(profileData);
 
-      // Check stored custom plan preference if any
       const savedPro = localStorage.getItem('kuraflow_is_pro');
       if (savedPro !== null) {
         setCustomProState(savedPro === 'true');
@@ -60,7 +59,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     fetchUserData();
 
-    // Listen for storage changes across tabs
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'token' || e.key === 'kuraflow_is_pro') {
         fetchUserData();

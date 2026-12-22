@@ -36,7 +36,6 @@ export async function subscribeToPushNotifications() {
     });
   }
 
-  // Send subscription to backend
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
   
   const p256dh = subscription.getKey('p256dh');
