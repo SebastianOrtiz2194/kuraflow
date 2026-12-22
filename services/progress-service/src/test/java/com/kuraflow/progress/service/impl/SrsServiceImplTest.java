@@ -82,7 +82,7 @@ class SrsServiceImplTest {
         when(srsCardRepository.save(any(SrsCard.class))).thenAnswer(i -> i.getArgument(0));
 
         SrsReviewRequest request = new SrsReviewRequest();
-        request.setQuality(2); // lapse
+        request.setQuality(SrsServiceImpl.MIN_PASSING_QUALITY - 1);
 
         SrsCard result = srsService.reviewCard(userId, cardId, request);
 
@@ -107,7 +107,7 @@ class SrsServiceImplTest {
                 .status("REVIEW")
                 .easeFactor(new BigDecimal("2.40"))
                 .repetitions(2)
-                .nextReview(OffsetDateTime.now().minusHours(2)) // due today
+                .nextReview(OffsetDateTime.now().minusHours(2))
                 .build();
 
         when(srsCardRepository.findByUserId(userId)).thenReturn(List.of(c1, c2));

@@ -31,7 +31,6 @@ public class ProgressServiceImpl implements ProgressService {
                         .startedAt(OffsetDateTime.now())
                         .build());
 
-        // Update stats
         progress.setScore(request.getScore());
         progress.setXpEarned(progress.getXpEarned() + request.getXpEarned());
         progress.setAttempts(progress.getAttempts() + 1);
@@ -41,7 +40,6 @@ public class ProgressServiceImpl implements ProgressService {
 
         UserProgress savedProgress = userProgressRepository.save(progress);
 
-        // Publish event
         kafkaEventPublisher.publishLessonCompleted(LessonCompletedEvent.builder()
                 .userId(userId)
                 .lessonId(lessonId)

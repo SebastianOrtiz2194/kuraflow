@@ -24,6 +24,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class SrsServiceImpl implements SrsService {
 
+    static final int MIN_PASSING_QUALITY = 3;
+
     private final SrsCardRepository srsCardRepository;
     private final KafkaEventPublisher kafkaEventPublisher;
 
@@ -44,7 +46,7 @@ public class SrsServiceImpl implements SrsService {
         BigDecimal easeFactor = card.getEaseFactor();
         int intervalDays = card.getIntervalDays();
 
-        if (quality >= 3) {
+        if (quality >= MIN_PASSING_QUALITY) {
             if (repetitions == 0) {
                 intervalDays = 1;
             } else if (repetitions == 1) {
@@ -80,7 +82,6 @@ public class SrsServiceImpl implements SrsService {
 
         SrsCard savedCard = srsCardRepository.save(card);
 
-        // Publish event
         kafkaEventPublisher.publishReviewCompleted(ReviewCompletedEvent.builder()
                 .userId(userId)
                 .cardId(flashcardId)
