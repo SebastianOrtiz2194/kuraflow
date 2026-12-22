@@ -8,6 +8,7 @@ import com.kuraflow.auth.exception.InvalidRefreshTokenException;
 import com.kuraflow.auth.repository.UserCredentialRepository;
 import com.kuraflow.auth.util.JwtUtils;
 import com.kuraflow.auth.util.JwtUtils.RefreshTokenClaims;
+import com.kuraflow.shared.event.UserRegisteredEvent;
 import com.kuraflow.shared.security.CustomUserDetails;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,14 +17,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Duration;
 import java.util.List;
@@ -56,7 +56,7 @@ class AuthServiceTest {
     @Mock
     private RefreshTokenStore refreshTokenStore;
     @Mock
-    private KafkaTemplate<String, Object> kafkaTemplate;
+    private ApplicationEventPublisher eventPublisher;
 
     private final JwtUtils jwtUtils = new JwtUtils(SECRET, Duration.ofHours(1), REFRESH_TTL);
     private final CustomUserDetails user = new CustomUserDetails(UUID.randomUUID(), "user@kuraflow.com", "hashed");
@@ -66,12 +66,11 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         authService = new AuthService(userCredentialRepository, passwordEncoder, jwtUtils, authenticationManager,
-                userDetailsService, refreshTokenStore, kafkaTemplate);
-        ReflectionTestUtils.setField(authService, "userRegisteredTopic", "user.registered");
+                userDetailsService, refreshTokenStore, eventPublisher);
     }
 
     @Test
-    @DisplayName("Register: saves the credential, emits the Kafka event, and starts a refresh session")
+    @DisplayName("Register: saves the credential, announces the new user, and starts a refresh session")
     void register_Success() {
         RegisterRequest request = new RegisterRequest("test@kuraflow.com", "Password123!", "Test User");
         when(userCredentialRepository.existsByEmail("test@kuraflow.com")).thenReturn(false);
@@ -85,7 +84,7 @@ class AuthServiceTest {
         RefreshTokenClaims refresh = jwtUtils.parseRefreshToken(response.getRefreshToken());
         verify(refreshTokenStore).create(refresh.sessionId(), refresh.tokenId(), REFRESH_TTL);
         verify(userCredentialRepository).save(any(UserCredential.class));
-        verify(kafkaTemplate).send(eq("user.registered"), anyString(), any());
+        verify(eventPublisher).publishEvent(any(UserRegisteredEvent.class));
     }
 
     @Test
@@ -99,8 +98,7 @@ class AuthServiceTest {
                 .hasMessageContaining("Email already in use");
 
         verify(userCredentialRepository, never()).save(any());
-        verify(kafkaTemplate, never()).send(anyString(), anyString(), any());
-        verifyNoInteractions(refreshTokenStore);
+        verifyNoInteractions(eventPublisher, refreshTokenStore);
     }
 
     @Test
