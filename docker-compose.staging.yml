@@ -124,6 +124,7 @@ services:
     environment:
       <<: [*database-env, *jwt-env]
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      APP_CONTENT_SERVICE_BASE_URL: http://content-service:8083
 
   gamification-service:
     build: ./services/gamification-service
