@@ -1,7 +1,3 @@
-/* ==========================================
-   Lessons Page Premium Styles
-   ========================================== */
-
 .lessons-page {
   padding: var(--spacing-6) 0;
   display: flex;
@@ -25,7 +21,6 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ---------- Header & Tabs ---------- */
 .lessons-header {
   display: flex;
   flex-direction: column;
@@ -75,7 +70,6 @@
   box-shadow: 0 4px 12px rgba(var(--primary-rgb, 99, 102, 241), 0.25);
 }
 
-/* ---------- Levels Section ---------- */
 .levels-section {
   display: flex;
   flex-direction: column;
@@ -149,7 +143,6 @@
   color: rgba(255, 255, 255, 0.9);
 }
 
-/* ---------- Modules Section ---------- */
 .modules-section {
   display: flex;
   flex-direction: column;
@@ -222,7 +215,6 @@
   justify-content: flex-end;
 }
 
-/* ---------- Lessons Section ---------- */
 .lesson-list-section {
   display: flex;
   flex-direction: column;
@@ -292,7 +284,6 @@
   background-color: var(--secondary);
 }
 
-/* ---------- Skeleton / Loading States ---------- */
 .skeleton-container {
   display: flex;
   flex-direction: column;

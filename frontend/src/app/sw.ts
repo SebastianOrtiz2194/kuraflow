@@ -24,7 +24,7 @@ const serwist = new Serwist({
         plugins: [
           new ExpirationPlugin({
             maxEntries: 100,
-            maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+            maxAgeSeconds: 60 * 60 * 24 * 30,
           }),
         ],
       }),
@@ -36,7 +36,7 @@ const serwist = new Serwist({
         plugins: [
           new ExpirationPlugin({
             maxEntries: 50,
-            maxAgeSeconds: 60 * 60 * 24 * 7, // 7 days
+            maxAgeSeconds: 60 * 60 * 24 * 7,
           }),
         ],
       }),
@@ -48,7 +48,7 @@ const serwist = new Serwist({
         plugins: [
           new ExpirationPlugin({
             maxEntries: 100,
-            maxAgeSeconds: 60 * 60 * 24, // 24 hours
+            maxAgeSeconds: 60 * 60 * 24,
           }),
         ],
       }),
@@ -64,7 +64,6 @@ self.addEventListener("push", (event) => {
     try {
       const payload = event.data.json();
       
-      // Basic client-side localization
       const lang = self.navigator?.language || "en";
       const isJapanese = lang.startsWith("ja");
       
@@ -97,15 +96,12 @@ self.addEventListener("notificationclick", (event) => {
   
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
-      // Check if there is already a window/tab open with the target URL
       for (let i = 0; i < windowClients.length; i++) {
         const client = windowClients[i];
-        // If so, just focus it.
         if (client.url.includes(urlToOpen) && "focus" in client) {
           return client.focus();
         }
       }
-      // If not, then open the target URL in a new window/tab.
       if (self.clients.openWindow) {
         return self.clients.openWindow(urlToOpen);
       }

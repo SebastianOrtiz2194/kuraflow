@@ -74,7 +74,6 @@ export default function ProfilePage() {
   return (
     <MainLayout>
       <div className="profile-page">
-        {/* Header Section */}
         <section className="profile-header-card">
           <div className="profile-avatar-large">
             {profile.displayName
@@ -109,7 +108,6 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        {/* Stats Grid */}
         <section className="profile-stats-grid">
           <Card className="stat-card">
             <CardContent>
@@ -137,7 +135,6 @@ export default function ProfilePage() {
           </Card>
         </section>
 
-        {/* Badges Showcase */}
         <section className="badges-section">
           <h2 className="section-title">Badges & Achievements 🎖️</h2>
           <div className="badges-grid">
@@ -145,7 +142,6 @@ export default function ProfilePage() {
               profile.badges.map((userBadge) => (
                 <div key={userBadge.badgeId} className="badge-item">
                   <div className="badge-icon">
-                    {/* Placeholder for badge icons - would use the iconUrl in a real app */}
                     <span style={{ fontSize: '2.5rem' }}>
                       {userBadge.code.includes('STREAK') ? '🔥' : 
                        userBadge.code.includes('LESSON') ? '📚' : 
@@ -169,7 +165,6 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        {/* Learning History */}
         <section className="history-section">
           <h2 className="section-title">Recent Learning History 📝</h2>
           <div className="history-list">

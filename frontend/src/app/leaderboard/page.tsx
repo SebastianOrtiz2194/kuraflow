@@ -62,9 +62,7 @@ export default function LeaderboardPage() {
           <div className="empty-state">Loading rankings...</div>
         ) : data && data.entries.length > 0 ? (
           <>
-            {/* Podium */}
             <div className="podium-container">
-              {/* 2nd Place */}
               {topThree[1] && (
                 <div className="podium-item second">
                   <div className="podium-rank">🥈</div>
@@ -81,7 +79,6 @@ export default function LeaderboardPage() {
                 </div>
               )}
 
-              {/* 1st Place */}
               {topThree[0] && (
                 <div className="podium-item first">
                   <div className="podium-rank">🥇</div>
@@ -99,7 +96,6 @@ export default function LeaderboardPage() {
                 </div>
               )}
 
-              {/* 3rd Place */}
               {topThree[2] && (
                 <div className="podium-item third">
                   <div className="podium-rank">🥉</div>
@@ -117,7 +113,6 @@ export default function LeaderboardPage() {
               )}
             </div>
 
-            {/* Others List */}
             <div className="leaderboard-list">
               {others.map((entry) => (
                 <div 
@@ -138,7 +133,6 @@ export default function LeaderboardPage() {
                 </div>
               ))}
               
-              {/* If current user is not in top 50, show them at the bottom */}
               {data.currentUser && data.currentUser.rank > data.entries.length && (
                 <div className="leaderboard-row is-current-user">
                   <div className="rank-cell">#{data.currentUser.rank}</div>

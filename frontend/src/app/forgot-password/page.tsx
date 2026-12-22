@@ -17,7 +17,6 @@ export default function ForgotPasswordPage() {
 
     setIsLoading(true);
     
-    // Mock API call
     setTimeout(() => {
       setIsLoading(false);
       setIsSubmitted(true);

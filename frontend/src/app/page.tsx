@@ -28,11 +28,9 @@ export const metadata: Metadata = {
 export default function LandingPage() {
   return (
     <div className="landing-container">
-      {/* Background Ambient Glows */}
       <div className="landing-glow-top" />
       <div className="landing-glow-bottom" />
 
-      {/* JSON-LD Structured Data */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -53,7 +51,6 @@ export default function LandingPage() {
         }}
       />
 
-      {/* Modern Sticky Navigation */}
       <header className="landing-navbar glass">
         <Link href="/" className="navbar-brand">
           <span style={{ fontSize: '1.5rem' }}>🌊</span>
@@ -87,7 +84,6 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section */}
       <section className="hero-section">
         <div className="hero-pill-badge">
           <Zap size={15} className="text-amber-500 fill-amber-400" />
@@ -135,7 +131,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Interactive Showcase Card */}
       <section id="showcase" className="showcase-section">
         <div className="showcase-card">
           <div className="showcase-header">
@@ -149,7 +144,6 @@ export default function LandingPage() {
           </div>
 
           <div className="showcase-body">
-            {/* Interactive Flashcard / Furigana Card */}
             <div className="showcase-sample-card shadow-md">
               <div className="sample-audio-btn">
                 <AudioPlayer text="たべる" lang="ja-JP" compact />
@@ -170,7 +164,6 @@ export default function LandingPage() {
               </p>
             </div>
 
-            {/* Feature Description */}
             <div className="showcase-details">
               <div className="showcase-feature-row">
                 <CheckCircle2 size={20} className="showcase-feature-icon" />
@@ -200,7 +193,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Bento Grid Features */}
       <section id="features" className="features-section">
         <div className="section-header">
           <span className="section-tag">Core Features</span>
@@ -208,7 +200,6 @@ export default function LandingPage() {
         </div>
 
         <div className="features-bento-grid">
-          {/* Card 1 */}
           <div className="feature-bento-card">
             <div className="feature-icon-wrapper" style={{ background: 'rgba(99, 102, 241, 0.15)', color: 'var(--primary)' }}>
               <Brain size={22} />
@@ -217,7 +208,6 @@ export default function LandingPage() {
             <p>Our SuperMemo-2 scheduling algorithm tracks every recall quality and recalculates intervals for long-term retention.</p>
           </div>
 
-          {/* Card 2 */}
           <div className="feature-bento-card">
             <div className="feature-icon-wrapper" style={{ background: 'rgba(16, 185, 129, 0.15)', color: 'var(--secondary)' }}>
               <Languages size={22} />
@@ -226,7 +216,6 @@ export default function LandingPage() {
             <p>Interactive multiple choice, fill-in-the-blank, and sentence reordering with instant feedback and audio chimes.</p>
           </div>
 
-          {/* Card 3 */}
           <div className="feature-bento-card">
             <div className="feature-icon-wrapper" style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b' }}>
               <Gamepad2 size={22} />
@@ -235,7 +224,6 @@ export default function LandingPage() {
             <p>Earn XP, maintain daily streaks, complete daily quests, and unlock milestone badges with bonus XP multipliers.</p>
           </div>
 
-          {/* Card 4 */}
           <div className="feature-bento-card">
             <div className="feature-icon-wrapper" style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444' }}>
               <Trophy size={22} />
@@ -244,7 +232,6 @@ export default function LandingPage() {
             <p>Climb the ranks on weekly and all-time global leaderboards powered by Redis sorted sets.</p>
           </div>
 
-          {/* Card 5 */}
           <div className="feature-bento-card">
             <div className="feature-icon-wrapper" style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6' }}>
               <WifiOff size={22} />
@@ -253,7 +240,6 @@ export default function LandingPage() {
             <p>Installable on desktop and mobile with Serwist service worker caching for offline practice on the go.</p>
           </div>
 
-          {/* Card 6 */}
           <div className="feature-bento-card">
             <div className="feature-icon-wrapper" style={{ background: 'rgba(168, 85, 247, 0.15)', color: '#a855f7' }}>
               <Sparkles size={22} />
@@ -264,7 +250,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Language Frameworks Comparison */}
       <section id="frameworks" className="frameworks-section">
         <div className="section-header">
           <span className="section-tag">Curriculum</span>
@@ -272,7 +257,6 @@ export default function LandingPage() {
         </div>
 
         <div className="frameworks-grid">
-          {/* Japanese Track */}
           <div className="framework-card">
             <div className="framework-header">
               <div>
@@ -293,7 +277,6 @@ export default function LandingPage() {
             </p>
           </div>
 
-          {/* English Track */}
           <div className="framework-card">
             <div className="framework-header">
               <div>
@@ -318,7 +301,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Call to Action Banner */}
       <section className="cta-banner-section">
         <div className="cta-banner-card">
           <h2>Ready to Begin Your Language Journey?</h2>
@@ -331,7 +313,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Modern Footer */}
       <footer className="landing-footer">
         <div className="footer-content">
           <div className="footer-brand">
