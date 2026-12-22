@@ -12,8 +12,7 @@ import com.kuraflow.shared.event.UserRegisteredEvent;
 import com.kuraflow.shared.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -37,10 +36,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final UserDetailsService userDetailsService;
     private final RefreshTokenStore refreshTokenStore;
-    private final KafkaTemplate<String, Object> kafkaTemplate;
-
-    @Value("${app.kafka.topics.user-registered:user.registered}")
-    private String userRegisteredTopic;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -59,26 +55,15 @@ public class AuthService {
 
         userCredentialRepository.save(credential);
 
-        publishUserRegistered(credential);
+        eventPublisher.publishEvent(UserRegisteredEvent.builder()
+                .userId(userId)
+                .email(credential.getEmail())
+                .displayName(credential.getDisplayName())
+                .authProvider(credential.getAuthProvider())
+                .timestamp(Instant.now())
+                .build());
 
         return startSession(new CustomUserDetails(userId, credential.getEmail(), credential.getPasswordHash()));
-    }
-
-    private void publishUserRegistered(UserCredential credential) {
-        UUID userId = credential.getId();
-        try {
-            UserRegisteredEvent event = UserRegisteredEvent.builder()
-                    .userId(userId)
-                    .email(credential.getEmail())
-                    .displayName(credential.getDisplayName())
-                    .authProvider(credential.getAuthProvider())
-                    .timestamp(Instant.now())
-                    .build();
-            kafkaTemplate.send(userRegisteredTopic, userId.toString(), event);
-            log.info("Published UserRegisteredEvent for user: {}", userId);
-        } catch (Exception e) {
-            log.error("Failed to publish UserRegisteredEvent for user: {}", userId, e);
-        }
     }
 
     public AuthResponse login(LoginRequest request) {
