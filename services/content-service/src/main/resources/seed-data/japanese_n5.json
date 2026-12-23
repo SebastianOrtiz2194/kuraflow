@@ -2059,7 +2059,7 @@
         },
         {
           "title": "N5 Vocabulary Expansion",
-          "description": "45 additional N5 words across animals, nature, time, positions, and adjectives.",
+          "description": "44 additional N5 words across animals, nature, time, positions, and adjectives.",
           "flashcards": [
             {
               "front": {
@@ -2984,23 +2984,6 @@
                 "adjective"
               ],
               "sortOrder": 44
-            },
-            {
-              "front": {},
-              "back": {
-                "example": "",
-                "notes": ""
-              },
-              "tags": [
-                "N5",
-                "vocabulary",
-                "animals",
-                "nature",
-                "time",
-                "position",
-                "adjective"
-              ],
-              "sortOrder": 45
             }
           ]
         }
