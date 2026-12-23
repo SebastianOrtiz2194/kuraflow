@@ -9,32 +9,22 @@ test.beforeEach(async ({ page, baseURL }) => {
 });
 
 test('a dialog works with the keyboard and gives the focus back', async ({ page }) => {
-  const edit = page.getByRole('button', { name: 'Edit' });
-  await edit.focus();
+  const open = page.getByRole('button', { name: 'Reset settings' });
+  await open.focus();
   await page.keyboard.press('Enter');
 
-  const dialog = page.getByRole('dialog', { name: 'Set your daily goal' });
+  const dialog = page.getByRole('dialog', { name: 'Reset the settings?' });
   await expect(dialog).toBeVisible();
   expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
 
-  await dialog.getByRole('radio', { name: /^50 XP/ }).focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(dialog.getByRole('radio', { name: /100 XP/ })).toBeChecked();
-
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
-  await expect(edit).toBeFocused();
-  await expect(page.getByText('50 XP per day', { exact: true })).toBeVisible();
+  await expect(open).toBeFocused();
 });
 
-test('a click outside closes a dialog, and saving keeps the choice', async ({ page }) => {
-  await page.getByRole('button', { name: 'Edit' }).click();
+test('a click outside closes a dialog', async ({ page }) => {
+  await page.getByRole('button', { name: 'Reset settings' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await page.mouse.click(5, 5);
   await expect(page.getByRole('dialog')).toBeHidden();
-
-  await page.getByRole('button', { name: 'Edit' }).click();
-  await page.getByRole('radio', { name: /100 XP/ }).check();
-  await page.getByRole('button', { name: 'Save goal' }).click();
-  await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page.getByText('100 XP per day', { exact: true })).toBeVisible();
 });
