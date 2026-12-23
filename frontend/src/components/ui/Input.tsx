@@ -1,36 +1,24 @@
-import React, { InputHTMLAttributes, forwardRef } from 'react';
+import React, { type InputHTMLAttributes, useId } from 'react';
 import './Input.css';
 
-export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
-  label?: string;
-  error?: string;
-  className?: string;
+interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  /** Under the box, before anything goes wrong. */
+  hint?: string;
+  /** Next to the label, like a link for a lost password. */
+  aside?: React.ReactNode;
 }
 
-export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, className = '', id, ...props }, ref) => {
-    const generatedId = React.useId();
-    const inputId = id || generatedId;
-
-    return (
-      <div className={`input-wrapper ${className}`}>
-        {label && (
-          <label htmlFor={inputId} className="input-label">
-            {label}
-          </label>
-        )}
-        <input
-          id={inputId}
-          ref={ref}
-          className={`input-field ${error ? 'input-error' : ''}`}
-          aria-invalid={!!error}
-          aria-describedby={error ? `${inputId}-error` : undefined}
-          {...props}
-        />
-        {error && <span id={`${inputId}-error`} className="error-message" role="alert">{error}</span>}
+export function Input({ label, hint, aside, ...props }: InputProps) {
+  const id = useId();
+  return (
+    <div className="input">
+      <div className="input-top">
+        <label htmlFor={id}>{label}</label>
+        {aside}
       </div>
-    );
-  }
-);
-
-Input.displayName = 'Input';
+      <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...props} />
+      {hint && <p id={`${id}-hint`}>{hint}</p>}
+    </div>
+  );
+}
