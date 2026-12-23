@@ -43,6 +43,14 @@ services:
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
 
+  # Catches every email the services send. Read them at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: KuraFlow-mailpit
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
 volumes:
   postgres-data:
   redis-data:

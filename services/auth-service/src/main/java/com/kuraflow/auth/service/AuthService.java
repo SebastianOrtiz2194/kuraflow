@@ -85,7 +85,7 @@ public class AuthService {
         }
 
         String nextTokenId = UUID.randomUUID().toString();
-        if (!refreshTokenStore.rotateOrRevokeSession(claims.sessionId(), claims.tokenId(), nextTokenId, jwtUtils.refreshTokenTtl())) {
+        if (!refreshTokenStore.rotateOrRevokeSession(user.getId(), claims.sessionId(), claims.tokenId(), nextTokenId, jwtUtils.refreshTokenTtl())) {
             log.warn("Rejected a reused or revoked refresh token; session {} is revoked", claims.sessionId());
             throw new InvalidRefreshTokenException("Refresh token is invalid or has been revoked");
         }
@@ -108,7 +108,7 @@ public class AuthService {
     private AuthResponse startSession(CustomUserDetails user) {
         String sessionId = UUID.randomUUID().toString();
         String tokenId = UUID.randomUUID().toString();
-        refreshTokenStore.create(sessionId, tokenId, jwtUtils.refreshTokenTtl());
+        refreshTokenStore.create(user.getId(), sessionId, tokenId, jwtUtils.refreshTokenTtl());
 
         return AuthResponse.builder()
                 .accessToken(jwtUtils.generateAccessToken(user.getId(), user.getEmail()))

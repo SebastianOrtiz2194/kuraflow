@@ -11,6 +11,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Duration;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RedisRefreshTokenStoreTest {
 
     private static final Duration TTL = Duration.ofMinutes(10);
+    private static final UUID USER = UUID.randomUUID();
 
     @Container
     @SuppressWarnings("resource")
@@ -43,28 +45,54 @@ class RedisRefreshTokenStoreTest {
 
     @Test
     void rotatesTheCurrentToken() {
-        store.create("s1", "t1", TTL);
+        store.create(USER, "s1", "t1", TTL);
 
-        assertThat(store.rotateOrRevokeSession("s1", "t1", "t2", TTL)).isTrue();
-        assertThat(store.rotateOrRevokeSession("s1", "t2", "t3", TTL)).isTrue();
+        assertThat(store.rotateOrRevokeSession(USER, "s1", "t1", "t2", TTL)).isTrue();
+        assertThat(store.rotateOrRevokeSession(USER, "s1", "t2", "t3", TTL)).isTrue();
         assertThat(redis.getExpire(RedisRefreshTokenStore.KEY_PREFIX + "s1")).isPositive();
     }
 
     @Test
     void reusingAnOldTokenRevokesTheWholeSession() {
-        store.create("s2", "t1", TTL);
-        assertThat(store.rotateOrRevokeSession("s2", "t1", "t2", TTL)).isTrue();
+        store.create(USER, "s2", "t1", TTL);
+        assertThat(store.rotateOrRevokeSession(USER, "s2", "t1", "t2", TTL)).isTrue();
 
-        assertThat(store.rotateOrRevokeSession("s2", "t1", "t3", TTL)).isFalse();
-        assertThat(store.rotateOrRevokeSession("s2", "t2", "t4", TTL)).isFalse();
+        assertThat(store.rotateOrRevokeSession(USER, "s2", "t1", "t3", TTL)).isFalse();
+        assertThat(store.rotateOrRevokeSession(USER, "s2", "t2", "t4", TTL)).isFalse();
     }
 
     @Test
     void revokedOrUnknownSessionsCannotRotate() {
-        store.create("s3", "t1", TTL);
+        store.create(USER, "s3", "t1", TTL);
         store.revoke("s3");
 
-        assertThat(store.rotateOrRevokeSession("s3", "t1", "t2", TTL)).isFalse();
-        assertThat(store.rotateOrRevokeSession("never-created", "t1", "t2", TTL)).isFalse();
+        assertThat(store.rotateOrRevokeSession(USER, "s3", "t1", "t2", TTL)).isFalse();
+        assertThat(store.rotateOrRevokeSession(USER, "never-created", "t1", "t2", TTL)).isFalse();
+    }
+
+    @Test
+    void revokingAUserClosesAllTheirSessionsAndNobodyElses() {
+        UUID hana = UUID.randomUUID();
+        UUID ken = UUID.randomUUID();
+        store.create(hana, "hana-phone", "t1", TTL);
+        store.create(hana, "hana-laptop", "t1", TTL);
+        store.create(ken, "ken-phone", "t1", TTL);
+        assertThat(store.rotateOrRevokeSession(hana, "hana-laptop", "t1", "t2", TTL)).isTrue();
+
+        store.revokeAll(hana);
+
+        assertThat(store.rotateOrRevokeSession(hana, "hana-phone", "t1", "t2", TTL)).isFalse();
+        assertThat(store.rotateOrRevokeSession(hana, "hana-laptop", "t2", "t3", TTL)).isFalse();
+        assertThat(store.rotateOrRevokeSession(ken, "ken-phone", "t1", "t2", TTL)).isTrue();
+    }
+
+    @Test
+    void theListOfSessionsForgetsExpiredOnes() throws InterruptedException {
+        UUID hana = UUID.randomUUID();
+        store.create(hana, "short", "t1", Duration.ofSeconds(1));
+        Thread.sleep(2100);
+        store.create(hana, "long", "t1", TTL);
+
+        assertThat(redis.opsForZSet().range(RedisRefreshTokenStore.USER_PREFIX + hana, 0, -1)).containsExactly("long");
     }
 }

@@ -10,6 +10,15 @@ x-database-env: &database-env
   SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-KuraFlow}
   SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
 
+# Without MAIL_HOST, every email stays in Mailpit: http://localhost:8025
+x-mail-env: &mail-env
+  MAIL_HOST: ${MAIL_HOST:-mailpit}
+  MAIL_PORT: ${MAIL_PORT:-1025}
+  MAIL_USERNAME: ${MAIL_USERNAME:-}
+  MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+  MAIL_SECURE: ${MAIL_SECURE:-false}
+  MAIL_FROM: ${MAIL_FROM:-noreply@kuraflow.com}
+
 x-jwt-env: &jwt-env
   JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env - at least 32 bytes, e.g. openssl rand -base64 48}
 
@@ -70,6 +79,12 @@ services:
       timeout: 10s
       retries: 10
 
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: KuraFlow-staging-mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+
   auth-service:
     build: ./services/auth-service
     container_name: KuraFlow-staging-auth
@@ -81,9 +96,10 @@ services:
       kafka:
         condition: service_healthy
     environment:
-      <<: [*database-env, *jwt-env]
+      <<: [*database-env, *jwt-env, *mail-env]
       SPRING_DATA_REDIS_HOST: redis
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
 
   user-service:
     build: ./services/user-service
@@ -94,9 +110,8 @@ services:
       kafka:
         condition: service_healthy
     environment:
-      <<: [*database-env, *jwt-env]
+      <<: [*database-env, *jwt-env, *mail-env]
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-password}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@kuraflow.com}

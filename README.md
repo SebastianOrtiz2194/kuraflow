@@ -36,7 +36,7 @@ Solid lines are REST calls and dotted lines are Kafka events. The services share
 | Service | Port | What it does | Uses |
 |---|---|---|---|
 | `gateway-service` | 8080 | Routes requests, checks tokens, limits request rates | Redis |
-| `auth-service` | 8081 | Sign-up, sign-in and sessions | PostgreSQL, Redis, Kafka |
+| `auth-service` | 8081 | Sign-up, sign-in, sessions and password reset | PostgreSQL, Redis, Kafka |
 | `user-service` | 8082 | Profiles | PostgreSQL, Kafka |
 | `content-service` | 8083 | Lessons and flashcards, loaded from JSON on first start | PostgreSQL, Redis |
 | `progress-service` | 8084 | Lesson results and review dates | PostgreSQL, Kafka |
@@ -46,6 +46,7 @@ Solid lines are REST calls and dotted lines are Kafka events. The services share
 
 - **Two devices can't both earn a lesson's XP**, even when they finish it at the same moment. The event goes out only after the result is saved. [Code](services/progress-service/src/main/java/com/kuraflow/progress/service/impl/ProgressServiceImpl.java) · [Test](services/progress-service/src/test/java/com/kuraflow/progress/service/impl/ConcurrentCompletionTest.java)
 - **Refresh tokens work only once.** Using an old one again ends the session, through an atomic Redis script. [Code](services/auth-service/src/main/java/com/kuraflow/auth/service/RedisRefreshTokenStore.java)
+- **Password reset links work only once**, for 30 minutes. Redis keeps only a hash of each link, and a new password ends every session of the account. [Code](services/auth-service/src/main/java/com/kuraflow/auth/service/PasswordResetService.java) · [Test](services/auth-service/src/test/java/com/kuraflow/auth/service/RedisPasswordResetStoreTest.java)
 - **Failed events are retried** with growing delays, then moved to a dead-letter topic. [Code](services/gamification-service/src/main/java/com/kuraflow/gamification/consumer/KafkaEventConsumer.java)
 - **Rate limits fit the request:** by address before sign-in, by user after it. The tests run against a real Redis. [Test](services/gateway-service/src/test/java/com/kuraflow/gateway/RateLimitTest.java)
 
@@ -66,7 +67,7 @@ In `.env`, set `DB_PASSWORD` to any password and `JWT_SECRET` to the output of `
 docker compose -f docker-compose.staging.yml up -d --build
 ```
 
-After a minute or two, open <http://localhost:3000> and create an account. To stop, run `docker compose -f docker-compose.staging.yml down`. Add `-v` to delete the data too.
+After a minute or two, open <http://localhost:3000> and create an account. The emails that the app sends, like password resets, wait for you at <http://localhost:8025>. To stop, run `docker compose -f docker-compose.staging.yml down`. Add `-v` to delete the data too.
 
 <details>
 <summary><b>Run it for development</b></summary>
@@ -112,7 +113,10 @@ The content API is documented at <http://localhost:8083/swagger-ui.html>. The se
 | `DB_USERNAME` | No | PostgreSQL user. `KuraFlow` by default |
 | `DB_URL` | No | Database address when you run the services yourself |
 | `TRUSTED_PROXIES` | No | How many reverse proxies stand in front of the gateway. `0` by default. Set it when you add one, so rate limits count each visitor and not the proxy |
-| `MAIL_PASSWORD` | No | SMTP password |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | No | Your email provider. Without them, emails stay in a local inbox at <http://localhost:8025> |
+| `MAIL_SECURE` | With a real provider | `true` signs in to the mail server and encrypts the connection |
+| `MAIL_FROM` | No | The sender of the emails |
+| `FRONTEND_URL` | No | Where the links in emails go. `http://localhost:3000` by default |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No | Web push keys and contact |
 
 The frontend reads `NEXT_PUBLIC_API_URL` from `frontend/.env.local`. The default is `http://localhost:8080/api`.
