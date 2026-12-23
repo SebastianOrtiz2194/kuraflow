@@ -135,7 +135,7 @@ export const Sidebar: React.FC = () => {
             </div>
             <div className="user-menu-details">
               <h4 className="user-menu-name">{displayName}</h4>
-              <span className="user-menu-email">{user?.email || 'user@kuraflow.com'}</span>
+              <span className="user-menu-email">{user?.email}</span>
             </div>
           </div>
 
