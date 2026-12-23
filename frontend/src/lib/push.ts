@@ -1,3 +1,7 @@
+import { API_BASE_URL, apiFetch } from './session';
+
+const NOTIFICATIONS_URL = `${API_BASE_URL}/users/notifications`;
+
 export function urlBase64ToUint8Array(base64String: string) {
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
   const base64 = (base64String + padding)
@@ -36,8 +40,6 @@ export async function subscribeToPushNotifications() {
     });
   }
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
-  
   const p256dh = subscription.getKey('p256dh');
   const auth = subscription.getKey('auth');
 
@@ -45,7 +47,7 @@ export async function subscribeToPushNotifications() {
     throw new Error('Invalid subscription keys');
   }
 
-  const response = await fetch(`${apiUrl}/users/notifications/subscribe`, {
+  const response = await apiFetch(`${NOTIFICATIONS_URL}/subscribe`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -62,4 +64,20 @@ export async function subscribeToPushNotifications() {
   }
 
   return subscription;
+}
+
+/** Stops notifications in this browser. It works offline too: the browser forgets the subscription first. */
+export async function unsubscribeFromPushNotifications() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+
+  const registration = await navigator.serviceWorker.getRegistration();
+  const subscription = await registration?.pushManager.getSubscription();
+  if (!subscription) return;
+
+  await subscription.unsubscribe();
+  await apiFetch(`${NOTIFICATIONS_URL}/unsubscribe`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ endpoint: subscription.endpoint }),
+  });
 }
