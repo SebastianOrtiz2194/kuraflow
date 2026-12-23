@@ -1,0 +1,303 @@
+.landing {
+  --page-pad: clamp(18px, 4vw, 48px);
+}
+
+.landing-header,
+.landing-hero,
+.landing-body,
+.landing-footer {
+  max-width: calc(1080px + 2 * var(--page-pad));
+  margin-inline: auto;
+  padding-inline: var(--page-pad);
+}
+
+.landing-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 22px;
+}
+
+.landing-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: clamp(20px, 6vh, 64px);
+  text-align: center;
+}
+
+.landing-hero h1 {
+  max-width: 18ch;
+  margin-bottom: 16px;
+  font-size: var(--text-card);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.landing-hero p {
+  max-width: 52ch;
+  color: var(--color-soft);
+  font-size: var(--text-lg);
+  text-wrap: pretty;
+}
+
+.landing-start {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 28px 0 8px;
+}
+
+.landing-start .segments {
+  width: 280px;
+}
+
+.landing .btn-lg {
+  min-height: 54px;
+}
+
+.landing .scene {
+  zoom: 1.3;
+}
+
+.landing-body {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(72px, 10vw, 120px);
+  padding-block: clamp(64px, 9vw, 110px);
+}
+
+.landing-body h2 {
+  margin-bottom: 0;
+  font-size: var(--text-3xl);
+}
+
+.landing-body h3 {
+  margin-bottom: 8px;
+  font-size: var(--text-2xl);
+}
+
+.landing-body h3 + p,
+.landing-courses p {
+  color: var(--color-soft);
+  font-size: var(--text-lg);
+}
+
+.landing-part {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 32px clamp(32px, 7vw, 96px);
+  align-items: center;
+  margin-top: 56px;
+}
+
+/* The question */
+.try-exercise {
+  padding: 28px;
+  background: var(--color-card);
+  border: 1.5px solid var(--color-line);
+  border-radius: var(--radius-xl);
+}
+
+.try-exercise > p:first-child {
+  color: var(--color-soft);
+}
+
+.try-question {
+  margin: 4px 0 20px;
+  font-family: var(--font-title);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+}
+
+.try-gap {
+  display: inline-block;
+  width: 1.7em;
+  margin-inline: 0.15em;
+  border-bottom: 3px solid var(--color-control-line);
+}
+
+.try-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.try-options button {
+  min-height: 58px;
+  color: var(--color-ink);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  background: var(--color-page);
+  border: 1.5px solid var(--color-control-line);
+  border-radius: var(--radius-md);
+}
+
+.try-options button:hover {
+  background: var(--color-action-tint);
+}
+
+.try-options .is-right,
+.try-options .is-right:hover {
+  background: var(--color-correct-tint);
+  border-color: var(--color-correct);
+}
+
+.try-options .is-mistake,
+.try-options .is-mistake:hover {
+  background: var(--color-seal-tint);
+  border-color: var(--color-seal);
+}
+
+.try-result {
+  min-height: 3em;
+  margin-top: 16px;
+}
+
+/* The card. Its place is as high as the open card, so the page doesn't jump. */
+.try-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  align-items: center;
+  min-height: 390px;
+}
+
+.try-card .study-card {
+  z-index: 0;
+  width: min(100%, 460px);
+  margin-top: 0;
+}
+
+/* The stamps */
+.try-stamps {
+  display: flex;
+  justify-content: space-between;
+  padding: 22px 18px 16px;
+  background: var(--color-card);
+  border: 1.5px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  list-style: none;
+}
+
+.try-stamps li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  color: var(--color-soft);
+}
+
+.try-stamps .is-today {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.try-stamps svg {
+  width: clamp(38px, 5.4vw, 64px);
+  height: auto;
+}
+
+.try-stamp-new {
+  animation: press 0.45s cubic-bezier(0.5, 0, 0.3, 1) backwards;
+}
+
+/* The courses */
+.landing-courses ul {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 32px clamp(32px, 6vw, 80px);
+  margin-top: 36px;
+  list-style: none;
+}
+
+.landing-courses li {
+  display: flex;
+  gap: 22px;
+}
+
+.landing-courses strong {
+  color: var(--color-ink);
+}
+
+.landing-courses p + p {
+  margin-top: 8px;
+}
+
+.landing-character {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  font-family: var(--font-title);
+  font-size: var(--text-4xl);
+  font-weight: 700;
+  background: linear-gradient(160deg, var(--color-tile-top), var(--color-tile-middle) 50%, var(--color-tile-bottom));
+  border-radius: var(--radius-xl);
+}
+
+.landing-end {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: center;
+  text-align: center;
+}
+
+.landing-footer {
+  padding-block: 24px 32px;
+  color: var(--color-soft);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .landing-hero {
+    padding-top: 12px;
+  }
+
+  .landing-hero h1 {
+    font-size: var(--text-4xl);
+  }
+
+  .landing-start {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    margin-bottom: 0;
+  }
+
+  .landing-start .segments {
+    width: 100%;
+  }
+
+  .landing .scene {
+    zoom: 0.94;
+  }
+
+  .landing-part,
+  .landing-courses ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-part {
+    gap: 20px;
+  }
+
+  .try-exercise {
+    padding: 20px;
+  }
+
+  .try-stamps {
+    padding-inline: 8px;
+  }
+
+  .landing-character {
+    width: 60px;
+    height: 60px;
+    font-size: var(--text-2xl);
+    border-radius: var(--radius-lg);
+  }
+}
