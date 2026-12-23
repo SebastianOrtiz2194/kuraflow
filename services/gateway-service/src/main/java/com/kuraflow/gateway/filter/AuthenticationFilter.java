@@ -1,6 +1,7 @@
 package com.kuraflow.gateway.filter;
 
 import com.kuraflow.gateway.util.JwtUtil;
+import io.jsonwebtoken.Claims;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
 import org.springframework.http.HttpHeaders;
@@ -11,6 +12,9 @@ import reactor.core.publisher.Mono;
 
 @Component
 public class AuthenticationFilter extends AbstractGatewayFilterFactory<AuthenticationFilter.Config> {
+
+    /** Exchange attribute with the user's id, set only after the token has been checked. */
+    public static final String USER_ID_ATTR = AuthenticationFilter.class.getName() + ".userId";
 
     private final JwtUtil jwtUtil;
 
@@ -32,9 +36,10 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
             }
 
             try {
-                String username = jwtUtil.validateAccessToken(authHeader.substring(7)).getSubject();
+                Claims claims = jwtUtil.validateAccessToken(authHeader.substring(7));
+                exchange.getAttributes().put(USER_ID_ATTR, jwtUtil.userId(claims));
                 org.springframework.http.server.reactive.ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
-                        .header("X-Auth-User", username)
+                        .header("X-Auth-User", claims.getSubject())
                         .build();
 
                 exchange = exchange.mutate().request(mutatedRequest).build();
