@@ -4,8 +4,10 @@ import com.kuraflow.gateway.util.JwtUtil;
 import io.jsonwebtoken.Claims;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
+import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
@@ -15,6 +17,11 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
 
     /** Exchange attribute with the user's id, set only after the token has been checked. */
     public static final String USER_ID_ATTR = AuthenticationFilter.class.getName() + ".userId";
+
+    /** Set by auth-service when a learner signs in on the web. */
+    static final String ACCESS_COOKIE = "kf_access";
+
+    private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtUtil jwtUtil;
 
@@ -26,20 +33,20 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
     @Override
     public GatewayFilter apply(Config config) {
         return (exchange, chain) -> {
-            if (!exchange.getRequest().getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
-                return onError(exchange, "Missing authorization header", HttpStatus.UNAUTHORIZED);
-            }
-
-            String authHeader = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return onError(exchange, "Missing bearer token", HttpStatus.UNAUTHORIZED);
+            String token = accessToken(exchange.getRequest());
+            if (token == null) {
+                return onError(exchange, "Missing access token", HttpStatus.UNAUTHORIZED);
             }
 
             try {
-                Claims claims = jwtUtil.validateAccessToken(authHeader.substring(7));
+                Claims claims = jwtUtil.validateAccessToken(token);
                 exchange.getAttributes().put(USER_ID_ATTR, jwtUtil.userId(claims));
-                org.springframework.http.server.reactive.ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
+                ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
                         .header("X-Auth-User", claims.getSubject())
+                        .headers(headers -> {
+                            headers.setBearerAuth(token);
+                            headers.remove(HttpHeaders.COOKIE);
+                        })
                         .build();
 
                 exchange = exchange.mutate().request(mutatedRequest).build();
@@ -49,6 +56,15 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
             }
             return chain.filter(exchange);
         };
+    }
+
+    private static String accessToken(ServerHttpRequest request) {
+        String header = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+        if (header != null) {
+            return header.startsWith(BEARER_PREFIX) ? header.substring(BEARER_PREFIX.length()) : null;
+        }
+        HttpCookie cookie = request.getCookies().getFirst(ACCESS_COOKIE);
+        return cookie == null ? null : cookie.getValue();
     }
 
     private Mono<Void> onError(ServerWebExchange exchange, String err, HttpStatus httpStatus) {
