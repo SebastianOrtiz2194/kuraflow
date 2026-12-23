@@ -60,7 +60,7 @@
   font-weight: 700;
   font-size: 1rem;
   margin-bottom: 0.25rem;
-  color: var(--text-color);
+  color: var(--foreground);
 }
 
 .toast-description {
