@@ -34,7 +34,7 @@ test('search says when it finds nothing', async ({ page }) => {
 
 test('on a phone, the bar shows the open page and the settings are one tap from the profile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/level/n5');
+  await page.goto('/lessons');
   const bar = page.getByRole('navigation', { name: 'Main' });
   await expect(bar.getByRole('link')).toHaveText(['Lessons', /^Flashcards/, 'Dashboard', 'Leaderboard', 'Profile']);
   await expect(bar.getByRole('link', { name: 'Lessons' })).toHaveAttribute('aria-current', 'page');

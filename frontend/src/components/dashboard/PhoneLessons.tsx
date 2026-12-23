@@ -27,7 +27,6 @@ function Row({ href, lessons, state, label, note }: {
 /** What is done, the next lesson and what comes after it, beside the line. */
 export function PhoneLessons({ course, progress }: { course: Course; progress: CourseProgress }) {
   const { level, lessons, done, next } = progress;
-  const levelPage = `/level/${level.id}`;
   const finished = lessons.filter(lesson => done.has(lesson.id));
   const [following, ...later] = lessons.filter(lesson => !done.has(lesson.id) && lesson.id !== next?.id);
 
@@ -40,7 +39,7 @@ export function PhoneLessons({ course, progress }: { course: Course; progress: C
       <ol className="phone-lessons">
         {finished.length > 0 && (
           <Row
-            href={levelPage}
+            href="/lessons"
             lessons={finished.slice(-2)}
             state="done"
             label={finished.length === 1 ? shortTitleOf(finished[0]) : `${finished.length} lessons`}
@@ -62,7 +61,7 @@ export function PhoneLessons({ course, progress }: { course: Course; progress: C
         )}
         {later.length > 0 && (
           <Row
-            href={levelPage}
+            href="/lessons"
             lessons={later.slice(0, 2)}
             state="ahead"
             label={later.length === 1 ? shortTitleOf(later[0]) : `${later.length} more lessons`}
