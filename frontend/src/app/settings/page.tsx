@@ -105,11 +105,11 @@ export default function SettingsPage() {
 
         <fieldset className="settings-group">
           <legend>I’m learning</legend>
-          <div className="choices is-courses">
+          <div className="settings-choices is-courses">
             {Object.values(COURSES).map(({ code, name, character }) => (
-              <label key={code} className="choice">
+              <label key={code} className="settings-choice">
                 <input type="radio" name="course" className="sr-only" checked={course?.code === code} onChange={() => chooseCourse(code)} />
-                <span aria-hidden="true" className="choice-character">{character}</span>
+                <span aria-hidden="true" className="settings-character">{character}</span>
                 <strong>{name}</strong>
               </label>
             ))}
@@ -118,9 +118,9 @@ export default function SettingsPage() {
 
         <fieldset className="settings-group">
           <legend>Daily goal</legend>
-          <div className="choices is-goals">
+          <div className="settings-choices is-goals">
             {GOALS.map(({ xp, text }) => (
-              <label key={xp} className="choice">
+              <label key={xp} className="settings-choice">
                 <input type="radio" name="goal" className="sr-only" checked={goal === xp} onChange={() => savePreference('goal', String(xp))} />
                 <strong>{xp} XP</strong>
                 <span>{text}</span>
