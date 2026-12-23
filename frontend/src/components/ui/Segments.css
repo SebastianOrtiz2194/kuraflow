@@ -1,0 +1,32 @@
+.segments {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--color-menu);
+  border-radius: var(--radius-md);
+}
+
+.segments button {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  color: var(--color-soft);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  background: none;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.segments button:hover {
+  color: var(--color-ink);
+}
+
+.segments [aria-pressed="true"] {
+  color: var(--color-ink);
+  background: var(--color-card);
+  border-color: var(--color-line);
+}
