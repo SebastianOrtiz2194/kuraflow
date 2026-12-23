@@ -83,7 +83,7 @@ export default function DashboardPage() {
             {week}
             <PhoneLessons course={course} progress={progress} />
           </PhoneRoute>
-          <ReviewDeck compact />
+          <ReviewDeck layout="compact" />
           {cards}
         </div>
       </MainLayout>

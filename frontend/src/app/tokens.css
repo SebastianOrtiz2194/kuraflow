@@ -54,6 +54,8 @@
   --text-2xl: 1.5625rem;
   --text-3xl: 2.125rem;
   --text-4xl: 2.5rem;
+  /* One word on a flashcard */
+  --text-card: 3.5rem;
   /* The day in brush letters in the stamp book */
   --text-brush: 8rem;
 

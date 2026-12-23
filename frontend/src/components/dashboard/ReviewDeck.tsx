@@ -6,9 +6,16 @@ import { Cat } from '@/components/brand/Cat';
 import { useUser } from '@/context/UserContext';
 import { getFlashcardsByIds } from '@/lib/api';
 import type { FlashcardResponse } from '@/lib/types';
+import './ReviewDeck.css';
+
+interface ReviewDeckProps {
+  /** Tall for a column, wide for a whole row, and compact without the picture. */
+  layout?: 'tall' | 'wide' | 'compact';
+}
 
 /** The cards that are due, with the first one on top. */
-export function ReviewDeck({ compact = false }: { compact?: boolean }) {
+export function ReviewDeck({ layout = 'tall' }: ReviewDeckProps) {
+  const compact = layout === 'compact';
   const { dueCards } = useUser();
   const [topCard, setTopCard] = useState<FlashcardResponse | null>(null);
   const count = dueCards?.length ?? 0;
@@ -29,7 +36,7 @@ export function ReviewDeck({ compact = false }: { compact?: boolean }) {
 
   const title = count === 0 ? 'No cards to review' : `${count} ${count === 1 ? 'card' : 'cards'} to review`;
   return (
-    <section className={`review-deck ${compact ? 'is-compact' : ''}`}>
+    <section className={`review-deck is-${layout}`}>
       {!compact && (
         <div aria-hidden="true" className="review-deck-stack">
           <div />
@@ -47,7 +54,9 @@ export function ReviewDeck({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       <h2>{title}</h2>
-      <Link href="/flashcards" className="review-deck-action">{count === 0 ? 'Learn new cards' : 'Review cards'}</Link>
+      {count > 0 && <Link href="/flashcards/review" className="review-deck-action">Review cards</Link>}
+      {count === 0 && layout !== 'wide' && <Link href="/flashcards" className="review-deck-action">Learn new cards</Link>}
+      {count === 0 && layout === 'wide' && <p>Pick a deck to learn new ones.</p>}
     </section>
   );
 }
