@@ -1,8 +1,8 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { getSrsDueCards, getUserInfo, getUserProfile } from '@/lib/api';
+import { getSrsDueCards, getUserInfo, getUserProfile, type SrsDueCard } from '@/lib/api';
 import { forgetStoredTokens, isSignedIn, onSignedOutElsewhere, signOut } from '@/lib/session';
 import { unsubscribeFromPushNotifications } from '@/lib/push';
 import type { UserInfo, UserProfile } from '@/lib/types';
@@ -13,7 +13,7 @@ interface UserContextType {
   isLoading: boolean;
   currentStreak: number;
   /** Cards to review now, or null while we don't know. */
-  dueCards: number | null;
+  dueCards: SrsDueCard[] | null;
   displayName: string;
   avatarInitials: string;
   refreshUser: () => Promise<void>;
@@ -26,10 +26,12 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const router = useRouter();
   const [user, setUser] = useState<UserInfo | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [dueCards, setDueCards] = useState<number | null>(null);
+  const [dueCards, setDueCards] = useState<SrsDueCard[] | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  const fetchUserData = useCallback(async () => {
+  const loading = useRef<Promise<void> | null>(null);
+
+  const loadUserData = useCallback(async () => {
     if (!isSignedIn()) {
       setUser(null);
       setProfile(null);
@@ -46,13 +48,21 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (infoData) setUser(infoData);
       if (profileData) setProfile(profileData);
-      if (dueData) setDueCards(dueData.length);
+      if (dueData) setDueCards(dueData);
     } catch (error) {
       console.error('Error loading user session:', error);
     } finally {
       setIsLoading(false);
     }
   }, []);
+
+  /** Pages ask for fresh data when they open. Requests at the same time share one answer. */
+  const fetchUserData = useCallback(() => {
+    loading.current ??= loadUserData().finally(() => {
+      loading.current = null;
+    });
+    return loading.current;
+  }, [loadUserData]);
 
   const leave = useCallback(() => {
     localStorage.removeItem('kuraflow_push_enabled');

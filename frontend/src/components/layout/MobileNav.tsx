@@ -27,9 +27,9 @@ export const MobileNav: React.FC = () => {
           >
             {item.icon === 'cat' ? <Cat size={38} tone="text" /> : <Icon name={item.icon} size={32} />}
             <span className="sr-only">{item.label}</span>
-            {item.href === '/flashcards' && !!dueCards && (
+            {item.href === '/flashcards' && !!dueCards?.length && (
               <span className="phone-bar-count">
-                {dueCards > 99 ? '99+' : dueCards}
+                {dueCards.length > 99 ? '99+' : dueCards.length}
                 <span className="sr-only"> cards to review</span>
               </span>
             )}

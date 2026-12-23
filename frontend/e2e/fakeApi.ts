@@ -48,8 +48,10 @@ const modules = [
 ];
 
 const lessons = [
-  { id: 'wa', moduleId: 'grammar', title: 'は (wa) Particle', description: 'The topic of a sentence', sortOrder: 1, estimatedMinutes: 10, xpReward: 20 },
-  { id: 'wo', moduleId: 'grammar', title: 'を (wo) Particle', description: 'The direct object', sortOrder: 2, estimatedMinutes: 10, xpReward: 20 },
+  { id: 'wa', moduleId: 'grammar', title: 'は (wa) Particle', shortTitle: 'wa', sign: 'は', description: 'The topic of a sentence', sortOrder: 1, estimatedMinutes: 10, xpReward: 20 },
+  { id: 'wo', moduleId: 'grammar', title: 'を (wo) Particle', shortTitle: 'wo', sign: 'を', description: 'The direct object', sortOrder: 2, estimatedMinutes: 10, xpReward: 20 },
+  { id: 'food', moduleId: 'words', title: 'Food & Drink', shortTitle: 'Food', sign: '食', description: 'Words for every meal', sortOrder: 1, estimatedMinutes: 12, xpReward: 15 },
+  { id: 'family', moduleId: 'words', title: 'Family Members', shortTitle: 'Family', sign: '家', description: 'Talk about your family', sortOrder: 2, estimatedMinutes: 12, xpReward: 15 },
 ];
 
 const lesson: LessonDetailResponse = {
@@ -66,6 +68,8 @@ const cards: FlashcardResponse[] = [
   { id: 'card-2', deckId: 'deck-1', front: { text: '家族', reading: 'かぞく' }, back: { text: 'family' }, tags: [] },
 ];
 
+const dueCards = [{ id: 'srs-1', userId: 'user-1', flashcardId: 'card-1', easeFactor: 2.5, intervalDays: 1, repetitions: 1, nextReview: '2026-12-23', lastReviewed: '2026-12-22', status: 'LEARNING' }];
+
 const schedule: CardSchedule[] = cards.map(card => ({
   flashcardId: card.id,
   nextReview: null,
@@ -79,6 +83,20 @@ const ranking = [
   { rank: 4, userId: 'user-4', displayName: 'Tom Reed', avatarUrl: null, score: 90 },
 ];
 
+/** The last days, today included. The learner took the day before yesterday off, and a freeze saved it. */
+function activityDays(days: number) {
+  return Array.from({ length: days }, (_, i) => {
+    const ago = days - 1 - i;
+    const studied = ago < 8 && ago !== 2;
+    return {
+      date: new Date(Date.now() - ago * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+      count: studied ? 2 : 0,
+      xp: studied ? 20 : 0,
+      level: studied ? 2 : 0,
+    };
+  });
+}
+
 const progress = [
   { id: 'p1', userId: 'user-1', lessonId: 'wa', status: 'COMPLETED', score: 100, attempts: 1, xpEarned: 20, startedAt: null, completedAt: '2026-12-22T09:00:00Z', lastAccessed: '2026-12-22T09:00:00Z' },
 ];
@@ -89,20 +107,21 @@ const history = [
 
 const page = (content: unknown[]) => ({ content, totalElements: content.length, totalPages: 1, number: 0, size: 100 });
 
-function answer(path: string): unknown {
+function answer(path: string, query: URLSearchParams): unknown {
   if (path === '/users/me') return user;
   if (path === '/gamification/profile/me') return profile;
   if (path === '/gamification/profile/me/history') return history;
+  if (path === '/gamification/profile/me/heatmap') return activityDays(Number(query.get('days')));
   if (path.startsWith('/gamification/leaderboard/')) {
     return { type: 'weekly', entries: ranking, currentUser: ranking[1], totalParticipants: ranking.length };
   }
   if (path === '/progress') return progress;
-  if (path === '/progress/srs/cards/due') return [];
+  if (path === '/progress/srs/cards/due') return dueCards;
   if (path === '/progress/srs/schedule') return schedule;
   if (path === '/content/languages') return languages;
   if (path === '/content/levels') return page(levels);
   if (path === '/content/modules') return page(modules);
-  if (path === '/content/lessons') return page(lessons);
+  if (path === '/content/lessons') return page(lessons.filter(item => item.moduleId === query.get('moduleId')));
   if (path.startsWith('/content/lessons/')) return lesson;
   if (path === '/content/flashcards/decks') return [{ id: 'deck-1', moduleId: 'words', title: 'First Words', description: 'Family and food', cardCount: 2 }];
   if (path === '/content/flashcards/batch') return cards;
@@ -119,7 +138,8 @@ async function respond(route: Route, origin: string) {
     'access-control-allow-methods': 'GET, POST, PUT, DELETE',
   };
   if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-  const body = answer(new URL(request.url()).pathname.replace(/^\/api/, ''));
+  const { pathname, searchParams } = new URL(request.url());
+  const body = answer(pathname.replace(/^\/api/, ''), searchParams);
   return route.fulfill(body === undefined ? { status: 404, headers, json: {} } : { status: 200, headers, json: body });
 }
 
