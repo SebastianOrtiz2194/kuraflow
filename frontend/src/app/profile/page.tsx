@@ -99,7 +99,7 @@ export default function ProfilePage() {
                 {isSubscribing ? 'Enabling...' : 'Enable Notifications 🔔'}
               </Button>
               {subscriptionStatus && (
-                <span style={{ fontSize: '0.8rem', color: subscriptionStatus.includes('success') ? 'var(--success-text, #10b981)' : 'var(--danger-text, #ef4444)' }}>
+                <span style={{ fontSize: 'var(--text-sm)', color: subscriptionStatus.includes('success') ? 'var(--color-correct)' : 'var(--color-seal)' }}>
                   {subscriptionStatus}
                 </span>
               )}
@@ -141,7 +141,7 @@ export default function ProfilePage() {
               profile.badges.map((userBadge) => (
                 <div key={userBadge.badgeId} className="badge-item">
                   <div className="badge-icon">
-                    <span style={{ fontSize: '2.5rem' }}>
+                    <span style={{ fontSize: 'var(--text-4xl)' }}>
                       {userBadge.code.includes('STREAK') ? '🔥' : 
                        userBadge.code.includes('LESSON') ? '📚' : 
                        userBadge.code.includes('XP') ? '⭐' : '🏅'}

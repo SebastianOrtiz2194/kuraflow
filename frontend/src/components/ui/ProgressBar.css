@@ -9,14 +9,14 @@
 }
 
 .progress-label {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
-  color: var(--muted-foreground);
+  color: var(--color-soft);
 }
 
 .progress-track {
   width: 100%;
-  background-color: var(--muted);
+  background-color: var(--color-menu);
   border-radius: var(--radius-full);
   overflow: hidden;
   position: relative;
@@ -29,15 +29,15 @@
 }
 
 .progress-fill-primary {
-  background: linear-gradient(90deg, var(--primary), #818cf8);
+  background: var(--color-action);
 }
 
 .progress-fill-secondary {
-  background: linear-gradient(90deg, var(--secondary), #34d399);
+  background: var(--color-correct);
 }
 
 .progress-fill-accent {
-  background: linear-gradient(90deg, var(--accent), #fb7185);
+  background: var(--color-seal);
 }
 
 .progress-track-sm {

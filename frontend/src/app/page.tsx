@@ -52,9 +52,9 @@ export default function LandingPage() {
         }}
       />
 
-      <header className="landing-navbar glass">
+      <header className="landing-navbar">
         <Link href="/" className="navbar-brand">
-          <span style={{ fontSize: '1.5rem' }}>🌊</span>
+          <span style={{ fontSize: 'var(--text-2xl)' }}>🌊</span>
           <span>KuraFlow</span>
           <span className="brand-pill">v1.0</span>
         </Link>
@@ -87,7 +87,7 @@ export default function LandingPage() {
 
       <section className="hero-section">
         <div className="hero-pill-badge">
-          <Zap size={15} className="text-amber-500 fill-amber-400" />
+          <Zap size={15} className="text-gold fill-gold" />
           <span>Intelligent Spaced Repetition (SM-2) Engine</span>
         </div>
 
@@ -119,12 +119,12 @@ export default function LandingPage() {
             <span className="hero-stat-value">1,200+</span>
             <span className="hero-stat-label">Seeded Lessons &amp; Cards</span>
           </div>
-          <div style={{ width: 1, height: 32, background: 'var(--border)' }} />
+          <div style={{ width: 1, height: 32, background: 'var(--color-line)' }} />
           <div className="hero-stat-item">
             <span className="hero-stat-value">SM-2</span>
             <span className="hero-stat-label">Optimized Retention</span>
           </div>
-          <div style={{ width: 1, height: 32, background: 'var(--border)' }} />
+          <div style={{ width: 1, height: 32, background: 'var(--color-line)' }} />
           <div className="hero-stat-item">
             <span className="hero-stat-value">100% Free</span>
             <span className="hero-stat-label">Web &amp; Offline PWA</span>
@@ -139,7 +139,7 @@ export default function LandingPage() {
               <Sparkles size={14} />
               <span>Interactive Preview</span>
             </div>
-            <span style={{ fontSize: '0.85rem', color: 'var(--muted-foreground)' }}>
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-soft)' }}>
               Live Furigana &amp; Web Speech Engine
             </span>
           </div>
@@ -160,7 +160,7 @@ export default function LandingPage() {
 
               <div className="sample-translation">to eat (ichidan verb)</div>
 
-              <p style={{ fontSize: '0.85rem', color: 'var(--muted-foreground)', marginTop: '0.75rem' }}>
+              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-soft)', marginTop: '0.75rem' }}>
                 &ldquo;朝ご飯を食べます。&rdquo; (I eat breakfast.)
               </p>
             </div>
@@ -202,7 +202,7 @@ export default function LandingPage() {
 
         <div className="features-bento-grid">
           <div className="feature-bento-card">
-            <div className="feature-icon-wrapper" style={{ background: 'rgba(99, 102, 241, 0.15)', color: 'var(--primary)' }}>
+            <div className="feature-icon-wrapper" style={{ background: 'var(--color-action-tint)', color: 'var(--color-action)' }}>
               <Brain size={22} />
             </div>
             <h3>Adaptive Spaced Repetition</h3>
@@ -210,7 +210,7 @@ export default function LandingPage() {
           </div>
 
           <div className="feature-bento-card">
-            <div className="feature-icon-wrapper" style={{ background: 'rgba(16, 185, 129, 0.15)', color: 'var(--secondary)' }}>
+            <div className="feature-icon-wrapper" style={{ background: 'var(--color-correct-tint)', color: 'var(--color-correct)' }}>
               <Languages size={22} />
             </div>
             <h3>Multi-format Quizzes</h3>
@@ -218,7 +218,7 @@ export default function LandingPage() {
           </div>
 
           <div className="feature-bento-card">
-            <div className="feature-icon-wrapper" style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b' }}>
+            <div className="feature-icon-wrapper" style={{ background: 'var(--color-gold-tint)', color: 'var(--color-gold)' }}>
               <Gamepad2 size={22} />
             </div>
             <h3>Streaks &amp; Gamified Rewards</h3>
@@ -226,7 +226,7 @@ export default function LandingPage() {
           </div>
 
           <div className="feature-bento-card">
-            <div className="feature-icon-wrapper" style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444' }}>
+            <div className="feature-icon-wrapper" style={{ background: 'var(--color-seal-tint)', color: 'var(--color-seal-text)' }}>
               <Trophy size={22} />
             </div>
             <h3>Real-Time Leaderboards</h3>
@@ -234,7 +234,7 @@ export default function LandingPage() {
           </div>
 
           <div className="feature-bento-card">
-            <div className="feature-icon-wrapper" style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6' }}>
+            <div className="feature-icon-wrapper" style={{ background: 'var(--color-action-tint)', color: 'var(--color-action)' }}>
               <WifiOff size={22} />
             </div>
             <h3>Offline PWA &amp; Web Push</h3>
@@ -242,7 +242,7 @@ export default function LandingPage() {
           </div>
 
           <div className="feature-bento-card">
-            <div className="feature-icon-wrapper" style={{ background: 'rgba(168, 85, 247, 0.15)', color: '#a855f7' }}>
+            <div className="feature-icon-wrapper" style={{ background: 'var(--color-action-tint)', color: 'var(--color-action)' }}>
               <Sparkles size={22} />
             </div>
             <h3>Curated CEFR &amp; JLPT Tracks</h3>
@@ -261,8 +261,8 @@ export default function LandingPage() {
           <div className="framework-card">
             <div className="framework-header">
               <div>
-                <h3 style={{ fontSize: '1.5rem', fontWeight: 800 }}>Japanese (日本語)</h3>
-                <p style={{ color: 'var(--muted-foreground)', fontSize: '0.9rem' }}>JLPT Curriculum Track</p>
+                <h3 style={{ fontSize: 'var(--text-2xl)', fontWeight: 800 }}>Japanese (日本語)</h3>
+                <p style={{ color: 'var(--color-soft)', fontSize: 'var(--text-base)' }}>JLPT Curriculum Track</p>
               </div>
               <span className="framework-flag" lang="ja" aria-hidden="true">{courseCharacter('ja')}</span>
             </div>
@@ -273,7 +273,7 @@ export default function LandingPage() {
               <span className="level-chip">N3 (Intermediate)</span>
             </div>
 
-            <p style={{ color: 'var(--muted-foreground)', fontSize: '0.925rem', lineHeight: 1.6 }}>
+            <p style={{ color: 'var(--color-soft)', fontSize: 'var(--text-base)', lineHeight: 1.6 }}>
               Focuses on essential hiragana, katakana, core kanji, polite sentence structures, te-form verb conjugations, and essential daily conversations.
             </p>
           </div>
@@ -281,8 +281,8 @@ export default function LandingPage() {
           <div className="framework-card">
             <div className="framework-header">
               <div>
-                <h3 style={{ fontSize: '1.5rem', fontWeight: 800 }}>English (Global)</h3>
-                <p style={{ color: 'var(--muted-foreground)', fontSize: '0.9rem' }}>CEFR Standard Track</p>
+                <h3 style={{ fontSize: 'var(--text-2xl)', fontWeight: 800 }}>English (Global)</h3>
+                <p style={{ color: 'var(--color-soft)', fontSize: 'var(--text-base)' }}>CEFR Standard Track</p>
               </div>
               <span className="framework-flag" aria-hidden="true">{courseCharacter('en')}</span>
             </div>
@@ -295,7 +295,7 @@ export default function LandingPage() {
               <span className="level-chip">C1 (Advanced)</span>
             </div>
 
-            <p style={{ color: 'var(--muted-foreground)', fontSize: '0.925rem', lineHeight: 1.6 }}>
+            <p style={{ color: 'var(--color-soft)', fontSize: 'var(--text-base)', lineHeight: 1.6 }}>
               Comprehensive coverage of foundational tenses, modal verbs, phrasal verbs, idioms, and situational business and academic English.
             </p>
           </div>

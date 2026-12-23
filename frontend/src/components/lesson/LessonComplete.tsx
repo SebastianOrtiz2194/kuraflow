@@ -87,9 +87,9 @@ export function LessonComplete({
   const strokeOffset = circumference - (circumference * animatedScore) / 100;
 
   const getScoreColor = () => {
-    if (score >= 80) return '#22c55e';
-    if (score >= 50) return '#f59e0b';
-    return '#ef4444';
+    if (score >= 80) return 'var(--color-correct)';
+    if (score >= 50) return 'var(--color-gold)';
+    return 'var(--color-seal)';
   };
 
   return (
@@ -101,7 +101,7 @@ export function LessonComplete({
               className="score-ring-bg"
               cx="50" cy="50" r={RING_RADIUS}
               fill="none"
-              stroke="rgba(255, 255, 255, 0.08)"
+              stroke="var(--color-line)"
               strokeWidth="6"
             />
             <circle

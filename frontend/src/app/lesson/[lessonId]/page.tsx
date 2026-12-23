@@ -61,7 +61,7 @@ export default function LessonDetailPage() {
     return (
       <MainLayout>
         <div className="lesson-page">
-          <p style={{ color: 'var(--danger)' }}>Error: {error}</p>
+          <p style={{ color: 'var(--color-seal-text)' }}>Error: {error}</p>
           <Link href="/lessons">
             <Button variant="outline">Back to Lessons</Button>
           </Link>

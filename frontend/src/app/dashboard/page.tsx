@@ -255,21 +255,21 @@ export default function Home() {
           <div className="quick-stats">
             <div className="stat-pill">
               <span className="stat-emoji">
-                <Flame size={20} className="text-amber-500 fill-amber-500" />
+                <Flame size={20} className="text-gold fill-gold" />
               </span>
               <span className="stat-number">{currentStreak}</span>
               <span className="stat-label">Day Streak</span>
             </div>
             <div className="stat-pill">
               <span className="stat-emoji">
-                <Zap size={20} className="text-indigo-500 fill-indigo-400" />
+                <Zap size={20} className="text-action fill-action" />
               </span>
               <span className="stat-number">{totalXp.toLocaleString()}</span>
               <span className="stat-label">Total XP</span>
             </div>
             <div className="stat-pill">
               <span className="stat-emoji">
-                <BookOpen size={20} className="text-emerald-500" />
+                <BookOpen size={20} className="text-correct" />
               </span>
               <span className="stat-number">{totalLessonsCompleted}</span>
               <span className="stat-label">Lessons Done</span>

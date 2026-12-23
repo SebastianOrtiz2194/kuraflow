@@ -18,7 +18,7 @@ export const MobileNav: React.FC = () => {
   const pathname = usePathname();
 
   return (
-    <nav className="mobile-nav glass">
+    <nav className="mobile-nav" aria-label="Main">
       {navItems.map((item) => {
         const isActive = pathname === item.href;
         const Icon = item.icon;
@@ -27,6 +27,7 @@ export const MobileNav: React.FC = () => {
             key={item.href} 
             href={item.href}
             className={`mobile-nav-link ${isActive ? 'is-active' : ''}`}
+            aria-current={isActive ? 'page' : undefined}
           >
             <span className="mobile-nav-icon">
               <Icon size={20} />

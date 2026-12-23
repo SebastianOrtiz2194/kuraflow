@@ -84,12 +84,12 @@ export default function LeaderboardPage() {
                   <div className="podium-rank">🥇</div>
                   <div className="podium-avatar-wrapper">
                     <span className="podium-crown">👑</span>
-                    <div className="podium-avatar" style={{ width: '100px', height: '100px', fontSize: '2rem' }}>
+                    <div className="podium-avatar" style={{ width: '100px', height: '100px', fontSize: 'var(--text-3xl)' }}>
                       {topThree[0].displayName.substring(0, 2).toUpperCase()}
                     </div>
                   </div>
                   <div className="podium-info">
-                    <span className="podium-name" style={{ fontSize: '1.1rem' }}>{topThree[0].displayName}</span>
+                    <span className="podium-name" style={{ fontSize: 'var(--text-lg)' }}>{topThree[0].displayName}</span>
                     <span className="podium-score" style={{ fontWeight: 'bold' }}>{topThree[0].score.toLocaleString()} XP</span>
                   </div>
                   <div className="podium-bar">1</div>
