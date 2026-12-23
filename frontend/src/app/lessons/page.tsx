@@ -5,11 +5,9 @@ import Link from 'next/link';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { getAuthHeaders } from '@/lib/api';
+import { API_BASE_URL, apiFetch } from '@/lib/session';
 import { Clock, Zap } from 'lucide-react';
 import './lessons.css';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
 interface Language {
   id: string;
@@ -63,7 +61,7 @@ export default function LessonsPage() {
   const loadingLessons = !!selectedModuleId && lessonsLoadedFor !== selectedModuleId;
 
   useEffect(() => {
-    fetch(`${API_BASE}/content/languages`, { headers: { ...getAuthHeaders() } })
+    apiFetch(`${API_BASE_URL}/content/languages`)
       .then(r => {
         if (!r.ok) throw new Error(`Failed to load languages (${r.status})`);
         return r.json();
@@ -85,7 +83,7 @@ export default function LessonsPage() {
     const langId = selectedLang?.id;
     if (!langId) return;
     let cancelled = false;
-    fetch(`${API_BASE}/content/levels?languageId=${langId}`, { headers: { ...getAuthHeaders() } })
+    apiFetch(`${API_BASE_URL}/content/levels?languageId=${langId}`)
       .then(r => {
         if (!r.ok) throw new Error(`Failed to load levels (${r.status})`);
         return r.json();
@@ -111,7 +109,7 @@ export default function LessonsPage() {
   useEffect(() => {
     if (!selectedLevelId) return;
     let cancelled = false;
-    fetch(`${API_BASE}/content/modules?levelId=${selectedLevelId}`, { headers: { ...getAuthHeaders() } })
+    apiFetch(`${API_BASE_URL}/content/modules?levelId=${selectedLevelId}`)
       .then(r => {
         if (!r.ok) throw new Error(`Failed to load modules (${r.status})`);
         return r.json();
@@ -135,7 +133,7 @@ export default function LessonsPage() {
   useEffect(() => {
     if (!selectedModuleId) return;
     let cancelled = false;
-    fetch(`${API_BASE}/content/lessons?moduleId=${selectedModuleId}`, { headers: { ...getAuthHeaders() } })
+    apiFetch(`${API_BASE_URL}/content/lessons?moduleId=${selectedModuleId}`)
       .then(r => {
         if (!r.ok) throw new Error(`Failed to load lessons (${r.status})`);
         return r.json();

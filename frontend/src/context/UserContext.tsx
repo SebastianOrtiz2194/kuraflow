@@ -2,7 +2,8 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { getUserInfo, getUserProfile, getAuthToken } from '@/lib/api';
+import { getUserInfo, getUserProfile } from '@/lib/api';
+import { forgetStoredTokens, isSignedIn, onSignedOutElsewhere, signOut } from '@/lib/session';
 import type { UserInfo, UserProfile } from '@/lib/types';
 
 interface UserContextType {
@@ -15,7 +16,7 @@ interface UserContextType {
   avatarInitials: string;
   refreshUser: () => Promise<void>;
   setProPlan: (isPro: boolean) => void;
-  logout: () => void;
+  logout: () => Promise<boolean>;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -28,8 +29,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [customProState, setCustomProState] = useState<boolean | null>(null);
 
   const fetchUserData = useCallback(async () => {
-    const token = getAuthToken();
-    if (!token) {
+    if (!isSignedIn()) {
       setUser(null);
       setProfile(null);
       setIsLoading(false);
@@ -56,11 +56,21 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const leave = useCallback(() => {
+    localStorage.removeItem('kuraflow_is_pro');
+    setUser(null);
+    setProfile(null);
+    router.push('/login');
+  }, [router]);
+
+  useEffect(() => onSignedOutElsewhere(leave), [leave]);
+
   useEffect(() => {
+    forgetStoredTokens();
     fetchUserData();
 
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'token' || e.key === 'kuraflow_is_pro') {
+      if (e.key === 'kuraflow_is_pro') {
         fetchUserData();
       }
     };
@@ -89,16 +99,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const logout = () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('token');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('kuraflow_is_pro');
-      document.cookie = 'accessToken=; path=/; max-age=0; SameSite=Lax';
-    }
-    setUser(null);
-    setProfile(null);
-    router.push('/login');
+  const logout = async () => {
+    const signedOut = await signOut();
+    if (signedOut) leave();
+    return signedOut;
   };
 
   const currentStreak = profile?.currentStreak ?? 0;

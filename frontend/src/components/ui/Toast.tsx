@@ -4,6 +4,7 @@ import React, { useState, createContext, useContext, useEffect, useCallback } fr
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { getUserProfile } from '@/lib/api';
+import { isSignedIn } from '@/lib/session';
 import './Toast.css';
 
 interface ToastMessage {
@@ -41,9 +42,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const checkNewBadges = useCallback(async () => {
     try {
-      if (typeof window === 'undefined') return;
-      const token = localStorage.getItem('token');
-      if (!token) return;
+      if (!isSignedIn()) return;
       const profile = await getUserProfile();
       const badges = profile.badges || [];
       const seenBadgesKey = `kuraflow_seen_badges_${profile.userId || 'default'}`;

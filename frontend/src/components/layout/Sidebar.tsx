@@ -78,14 +78,12 @@ export const Sidebar: React.FC = () => {
     setIsPlanModalOpen(false);
   };
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
     setIsUserMenuOpen(false);
-    showToast({
-      title: 'Signed Out',
-      description: 'You have been signed out successfully.',
-      type: 'info',
-    });
-    logout();
+    const signedOut = await logout();
+    showToast(signedOut
+      ? { title: 'Signed Out', description: 'You have been signed out successfully.', type: 'info' }
+      : { title: "Couldn't sign out", description: 'Check your connection and try again.', type: 'info' });
   };
 
   return (

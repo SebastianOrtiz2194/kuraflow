@@ -6,6 +6,13 @@ import { useRouter } from 'next/navigation';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { pageAfterSignIn, signIn } from '@/lib/session';
+
+const ERRORS = {
+  rejected: 'The email or the password is not right.',
+  'too-many': 'Too many attempts. Please wait a minute and try again.',
+  error: "We couldn't sign you in. Please try again.",
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -25,37 +32,14 @@ export default function LoginPage() {
 
     setIsLoading(true);
     
-    try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
-      const response = await fetch(`${apiUrl}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        const token = data.accessToken || data.token;
-        if (token) {
-          localStorage.setItem('token', token);
-          if (data.refreshToken) localStorage.setItem('refreshToken', data.refreshToken);
-          document.cookie = `accessToken=${token}; path=/; max-age=86400; SameSite=Lax`;
-          router.push('/dashboard');
-        } else {
-          setError('Login successful but no token received');
-        }
-      } else if (response.status === 429) {
-        setError('Too many attempts. Please wait a minute and try again.');
-      } else {
-        const errorText = await response.text();
-        setError(`Login failed: ${errorText}`);
-      }
-    } catch (err) {
-      console.error(err);
-      setError('An error occurred during login');
-    } finally {
-      setIsLoading(false);
+    const result = await signIn(email, password);
+    if (result === 'ok') {
+      router.push(pageAfterSignIn(window.location.search, window.location.origin));
+      return;
     }
+
+    setIsLoading(false);
+    setError(ERRORS[result]);
   };
 
   return (
@@ -91,7 +75,7 @@ export default function LoginPage() {
           />
         </div>
 
-        {error && <div style={{ color: 'var(--danger-color)', fontSize: '0.875rem', textAlign: 'center' }}>{error}</div>}
+        {error && <div role="alert" style={{ color: 'var(--danger-color)', fontSize: '0.875rem', textAlign: 'center' }}>{error}</div>}
 
         <Button type="submit" variant="primary" size="lg" disabled={isLoading} style={{ marginTop: '0.5rem' }}>
           {isLoading ? 'Signing in...' : 'Sign In'}

@@ -12,12 +12,6 @@ function watchHash(onChange: () => void) {
   return () => window.removeEventListener('hashchange', onChange);
 }
 
-function signOutHere() {
-  localStorage.removeItem('token');
-  localStorage.removeItem('refreshToken');
-  document.cookie = 'accessToken=; path=/; max-age=0; SameSite=Lax';
-}
-
 export default function ResetPasswordPage() {
   const hash = useSyncExternalStore(watchHash, () => window.location.hash, () => null);
   const token = hash === null ? null : resetTokenFromHash(hash);
@@ -36,7 +30,6 @@ export default function ResetPasswordPage() {
     setIsLoading(false);
 
     if (result === 'ok') {
-      signOutHere();
       setIsDone(true);
       window.history.replaceState(null, '', window.location.pathname);
     } else if (result === 'invalid-link') {
@@ -50,7 +43,7 @@ export default function ResetPasswordPage() {
 
   if (isDone) {
     return (
-      <AuthLayout title="Password Changed" subtitle="Sign in with your new password. Your other devices will be signed out within an hour.">
+      <AuthLayout title="Password Changed" subtitle="Sign in with your new password. Your other devices will be signed out within 15 minutes.">
         <div className="auth-form-footer">
           <Link href="/login" className="auth-link">Go to login</Link>
         </div>

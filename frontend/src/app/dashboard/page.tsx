@@ -10,7 +10,6 @@ import { Badge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Flame, Zap, BookOpen } from 'lucide-react';
 import {
-  getAuthToken,
   getUserProfile,
   getUserInfo,
   getActivityHistory,
@@ -22,6 +21,7 @@ import {
   getLessons,
 } from '@/lib/api';
 import type { UserProfile, UserInfo, ActivityItem, LessonResponse, ModuleResponse, LevelResponse } from '@/lib/types';
+import { isSignedIn } from '@/lib/session';
 import type { UserProgressItem, SrsDueCard } from '@/lib/api';
 import './dashboard.css';
 
@@ -52,8 +52,7 @@ export default function Home() {
   });
 
   useEffect(() => {
-    const token = getAuthToken();
-    if (!token) {
+    if (!isSignedIn()) {
       router.push('/login');
       return;
     }
