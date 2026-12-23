@@ -3,11 +3,13 @@
 import React, { useState, useEffect } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/Button';
+import { Dialog } from '@/components/ui/Dialog';
 import { useToast } from '@/components/ui/Toast';
 import { useUser } from '@/context/UserContext';
 import { getLanguages } from '@/lib/api';
 import { courseCharacter } from '@/lib/courses';
 import { subscribeToPushNotifications, unsubscribeFromPushNotifications } from '@/lib/push';
+import { chooseTheme, ThemeChoice, useTheme } from '@/lib/theme';
 import { LanguageResponse } from '@/lib/types';
 import './settings.css';
 
@@ -15,14 +17,18 @@ interface XPGoalOption {
   value: number;
   label: string;
   desc: string;
-  emoji: string;
 }
 
 const GOAL_OPTIONS: XPGoalOption[] = [
-  { value: 20, label: '20 XP / day', desc: 'Casual (approx. 5 mins/day)', emoji: '🌱' },
-  { value: 50, label: '50 XP / day', desc: 'Regular (approx. 15 mins/day)', emoji: '⚡' },
-  { value: 100, label: '100 XP / day', desc: 'Serious (approx. 30 mins/day)', emoji: '🔥' },
-  { value: 150, label: '150 XP / day', desc: 'Intense (approx. 45+ mins/day)', emoji: '🚀' },
+  { value: 20, label: '20 XP / day', desc: 'Casual (approx. 5 mins/day)' },
+  { value: 50, label: '50 XP / day', desc: 'Regular (approx. 15 mins/day)' },
+  { value: 100, label: '100 XP / day', desc: 'Serious (approx. 30 mins/day)' },
+  { value: 150, label: '150 XP / day', desc: 'Intense (approx. 45+ mins/day)' },
+];
+
+const FALLBACK_LANGUAGES = [
+  { id: 'ja', name: 'Japanese', code: 'ja' },
+  { id: 'en', name: 'English', code: 'en' },
 ];
 
 export default function SettingsPage() {
@@ -33,7 +39,7 @@ export default function SettingsPage() {
   const [streakReminders, setStreakReminders] = useState<boolean>(true);
   const [pushEnabled, setPushEnabled] = useState<boolean>(false);
   const [selectedLanguage, setSelectedLanguage] = useState<string>('Japanese (JLPT)');
-  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('light');
+  const { choice: theme } = useTheme();
   const [soundEffects, setSoundEffects] = useState<boolean>(true);
   
   const [languages, setLanguages] = useState<LanguageResponse[]>([]);
@@ -71,13 +77,6 @@ export default function SettingsPage() {
       setSelectedLanguage(savedLang);
     }
 
-    const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
-    if (savedTheme) {
-      setTheme(savedTheme);
-    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      setTheme('dark');
-    }
-
     const savedAudio = localStorage.getItem('kuraflow_sound_effects');
     if (savedAudio !== null) {
       setSoundEffects(savedAudio === 'true');
@@ -100,17 +99,11 @@ export default function SettingsPage() {
     loadLangs();
   }, [isLangModalOpen]);
 
-  const handleThemeChange = (newTheme: 'light' | 'dark' | 'system') => {
-    setTheme(newTheme);
-    let activeTheme = newTheme;
-    if (newTheme === 'system') {
-      activeTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    document.documentElement.setAttribute('data-theme', activeTheme);
-    localStorage.setItem('theme', activeTheme);
+  const handleThemeChange = (choice: ThemeChoice) => {
+    chooseTheme(choice);
     showToast({
       title: 'Theme Updated',
-      description: `Switched to ${newTheme} mode`,
+      description: choice === 'system' ? 'The theme now follows your device.' : `Switched to ${choice} mode.`,
       type: 'info',
     });
   };
@@ -295,6 +288,7 @@ export default function SettingsPage() {
             <div className="theme-toggle-group">
               <button
                 className={`theme-btn ${theme === 'light' ? 'active' : ''}`}
+                aria-pressed={theme === 'light'}
                 onClick={() => handleThemeChange('light')}
                 title="Light Theme"
               >
@@ -302,6 +296,7 @@ export default function SettingsPage() {
               </button>
               <button
                 className={`theme-btn ${theme === 'dark' ? 'active' : ''}`}
+                aria-pressed={theme === 'dark'}
                 onClick={() => handleThemeChange('dark')}
                 title="Dark Theme"
               >
@@ -309,6 +304,7 @@ export default function SettingsPage() {
               </button>
               <button
                 className={`theme-btn ${theme === 'system' ? 'active' : ''}`}
+                aria-pressed={theme === 'system'}
                 onClick={() => handleThemeChange('system')}
                 title="System Preference"
               >
@@ -354,144 +350,110 @@ export default function SettingsPage() {
         </div>
 
         {isGoalModalOpen && (
-          <div className="settings-modal-overlay" onClick={() => setIsGoalModalOpen(false)}>
-            <div className="settings-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="settings-modal-header">
-                <h2>Set Your Daily XP Goal 🎯</h2>
-                <button className="modal-close-btn" onClick={() => setIsGoalModalOpen(false)}>
-                  &times;
-                </button>
-              </div>
-              <div className="settings-modal-body">
-                <p className="modal-subtitle">Select a target that fits your daily schedule and pace:</p>
-                <div className="goal-options-grid">
-                  {GOAL_OPTIONS.map((opt) => (
-                    <div
-                      key={opt.value}
-                      className={`goal-option-card ${tempGoal === opt.value ? 'selected' : ''}`}
-                      onClick={() => setTempGoal(opt.value)}
-                    >
-                      <span className="goal-emoji">{opt.emoji}</span>
-                      <div className="goal-details">
-                        <span className="goal-label">{opt.label}</span>
-                        <span className="goal-desc">{opt.desc}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="settings-modal-footer">
-                <Button variant="ghost" onClick={() => setIsGoalModalOpen(false)}>
-                  Cancel
-                </Button>
-                <Button variant="primary" onClick={handleSaveGoal}>
-                  Save Goal
-                </Button>
-              </div>
-            </div>
-          </div>
+          <Dialog
+            title="Set your daily goal"
+            onClose={() => setIsGoalModalOpen(false)}
+            footer={
+              <>
+                <Button variant="ghost" onClick={() => setIsGoalModalOpen(false)}>Cancel</Button>
+                <Button onClick={handleSaveGoal}>Save goal</Button>
+              </>
+            }
+          >
+            <fieldset className="option-list">
+              <legend className="option-legend">How much do you want to study each day?</legend>
+              {GOAL_OPTIONS.map((option) => (
+                <label key={option.value} className="option">
+                  <input
+                    type="radio"
+                    name="daily-goal"
+                    checked={tempGoal === option.value}
+                    onChange={() => setTempGoal(option.value)}
+                  />
+                  <span>
+                    <span className="option-label">{option.label}</span>
+                    <span className="option-desc">{option.desc}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          </Dialog>
         )}
 
         {isNotifModalOpen && (
-          <div className="settings-modal-overlay" onClick={() => setIsNotifModalOpen(false)}>
-            <div className="settings-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="settings-modal-header">
-                <h2>Configure Notifications 🔔</h2>
-                <button className="modal-close-btn" onClick={() => setIsNotifModalOpen(false)}>
-                  &times;
-                </button>
+          <Dialog
+            title="Notifications"
+            onClose={() => setIsNotifModalOpen(false)}
+            footer={
+              <>
+                <Button variant="ghost" onClick={() => setIsNotifModalOpen(false)}>Cancel</Button>
+                <Button onClick={handleSaveNotifications}>Save preferences</Button>
+              </>
+            }
+          >
+            <label className="config-item">
+              <span>
+                <span className="config-title">Streak reminders</span>
+                <span className="config-desc">Get a reminder before your streak ends at midnight</span>
+              </span>
+              <input
+                type="checkbox"
+                className="custom-toggle"
+                checked={tempStreak}
+                onChange={(e) => setTempStreak(e.target.checked)}
+              />
+            </label>
+            <div className="config-item">
+              <div>
+                <span className="config-title">Browser notifications</span>
+                <span className="config-desc">Get a message when you earn a badge</span>
               </div>
-              <div className="settings-modal-body">
-                <div className="config-item">
-                  <div>
-                    <span className="config-title">Streak Protection Reminders</span>
-                    <p className="config-desc">Receive alerts before your streak resets at midnight</p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    className="custom-toggle"
-                    checked={tempStreak}
-                    onChange={(e) => setTempStreak(e.target.checked)}
-                  />
-                </div>
-
-                <div className="config-item" style={{ marginTop: '1rem' }}>
-                  <div>
-                    <span className="config-title">Web Push Notifications</span>
-                    <p className="config-desc">Browser notifications for new badges and achievements</p>
-                  </div>
-                  <Button
-                    variant={tempPush ? 'secondary' : 'outline'}
-                    size="sm"
-                    isLoading={isSubscribingPush}
-                    onClick={handleTogglePush}
-                  >
-                    {tempPush ? 'Stop Push' : 'Enable Push 🔔'}
-                  </Button>
-                </div>
-              </div>
-              <div className="settings-modal-footer">
-                <Button variant="ghost" onClick={() => setIsNotifModalOpen(false)}>
-                  Cancel
-                </Button>
-                <Button variant="primary" onClick={handleSaveNotifications}>
-                  Save Preferences
-                </Button>
-              </div>
+              <Button
+                variant={tempPush ? 'secondary' : 'outline'}
+                size="sm"
+                isLoading={isSubscribingPush}
+                onClick={handleTogglePush}
+              >
+                {tempPush ? 'Turn off' : 'Turn on'}
+              </Button>
             </div>
-          </div>
+          </Dialog>
         )}
 
         {isLangModalOpen && (
-          <div className="settings-modal-overlay" onClick={() => setIsLangModalOpen(false)}>
-            <div className="settings-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="settings-modal-header">
-                <h2>Select Learning Language 🌐</h2>
-                <button className="modal-close-btn" onClick={() => setIsLangModalOpen(false)}>
-                  &times;
-                </button>
-              </div>
-              <div className="settings-modal-body">
-                <p className="modal-subtitle">Choose your primary language track:</p>
-                {isLoadingLanguages ? (
-                  <div style={{ padding: '1rem', textAlign: 'center' }}>Loading languages...</div>
-                ) : (
-                  <div className="lang-options-list">
-                    {(languages.length > 0
-                      ? languages
-                      : [
-                          { id: '1', name: 'Japanese', code: 'ja' },
-                          { id: '2', name: 'English', code: 'en' },
-                        ]
-                    ).map((lang) => {
-                      const displayTitle = `${lang.name} (${lang.code.toUpperCase()})`;
-                      const isSelected = tempLang.toLowerCase().includes(lang.name.toLowerCase());
-                      return (
-                        <div
-                          key={lang.id}
-                          className={`lang-option-item ${isSelected ? 'selected' : ''}`}
-                          onClick={() => setTempLang(displayTitle)}
-                        >
-                          <span style={{ fontSize: '1.5rem' }}>
-                            {courseCharacter(lang.code)}
-                          </span>
-                          <span style={{ fontWeight: 600 }}>{displayTitle}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-              <div className="settings-modal-footer">
-                <Button variant="ghost" onClick={() => setIsLangModalOpen(false)}>
-                  Cancel
-                </Button>
-                <Button variant="primary" onClick={handleSaveLanguage}>
-                  Set Language
-                </Button>
-              </div>
-            </div>
-          </div>
+          <Dialog
+            title="Learning language"
+            onClose={() => setIsLangModalOpen(false)}
+            footer={
+              <>
+                <Button variant="ghost" onClick={() => setIsLangModalOpen(false)}>Cancel</Button>
+                <Button onClick={handleSaveLanguage}>Set language</Button>
+              </>
+            }
+          >
+            {isLoadingLanguages ? (
+              <p role="status">Loading languages...</p>
+            ) : (
+              <fieldset className="option-list">
+                <legend className="option-legend">Which language do you want to learn?</legend>
+                {(languages.length > 0 ? languages : FALLBACK_LANGUAGES).map((lang) => {
+                  const displayTitle = `${lang.name} (${lang.code.toUpperCase()})`;
+                  return (
+                    <label key={lang.id} className="option">
+                      <input
+                        type="radio"
+                        name="learning-language"
+                        checked={tempLang.toLowerCase().includes(lang.name.toLowerCase())}
+                        onChange={() => setTempLang(displayTitle)}
+                      />
+                      <span className="option-mark" aria-hidden="true">{courseCharacter(lang.code)}</span>
+                      <span className="option-label">{displayTitle}</span>
+                    </label>
+                  );
+                })}
+              </fieldset>
+            )}
+          </Dialog>
         )}
       </div>
     </MainLayout>
