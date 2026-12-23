@@ -391,20 +391,6 @@
   display: block;
 }
 
-.dashboard-message {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-4);
-  align-items: center;
-  padding-block: 12vh;
-  text-align: center;
-}
-
-.dashboard-message h1 {
-  margin: 0;
-  font-size: var(--text-3xl);
-}
-
 .dashboard-skeleton-title {
   width: min(320px, 60%);
   height: 72px;
