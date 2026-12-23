@@ -1,3 +1,5 @@
+import { soundsAreOn } from './preferences';
+
 const NOTE_HZ = {
   F3: 175,
   A3: 220,
@@ -25,14 +27,8 @@ class SoundSynthesizer {
     return this.ctx;
   }
 
-  private isEnabled(): boolean {
-    if (typeof window === 'undefined') return false;
-    const pref = localStorage.getItem('kuraflow_sound_effects');
-    return pref !== 'false';
-  }
-
   playCorrect(): void {
-    if (!this.isEnabled()) return;
+    if (!soundsAreOn()) return;
     const ctx = this.getContext();
     if (!ctx) return;
 
@@ -62,7 +58,7 @@ class SoundSynthesizer {
   }
 
   playIncorrect(): void {
-    if (!this.isEnabled()) return;
+    if (!soundsAreOn()) return;
     const ctx = this.getContext();
     if (!ctx) return;
 
@@ -83,7 +79,7 @@ class SoundSynthesizer {
   }
 
   playCelebration(): void {
-    if (!this.isEnabled()) return;
+    if (!soundsAreOn()) return;
     const ctx = this.getContext();
     if (!ctx) return;
 
@@ -108,7 +104,7 @@ class SoundSynthesizer {
   }
 
   playFlip(): void {
-    if (!this.isEnabled()) return;
+    if (!soundsAreOn()) return;
     const ctx = this.getContext();
     if (!ctx) return;
 

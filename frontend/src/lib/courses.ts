@@ -1,3 +1,5 @@
+import { readPreference, savePreference } from './preferences';
+
 export interface Course {
   code: 'ja' | 'en';
   name: string;
@@ -23,10 +25,11 @@ export function courseOfSign(sign: string): Course['code'] {
   return /[\u3040-\u30ff\u4e00-\u9fff]/.test(sign) ? 'ja' : 'en';
 }
 
-const LANGUAGE_KEY = 'kuraflow_learning_language';
-
-/** The language chosen in the settings. It is saved as a name, like "English (CEFR)". */
+/** The course chosen in the settings. It is saved as a name; older ones have the levels too, like "English (CEFR)". */
 export function chosenCourse(): Course {
-  const saved = typeof window === 'undefined' ? null : localStorage.getItem(LANGUAGE_KEY);
-  return saved?.toLowerCase().includes('english') ? COURSES.en : COURSES.ja;
+  return readPreference('course')?.toLowerCase().includes('english') ? COURSES.en : COURSES.ja;
+}
+
+export function chooseCourse(code: Course['code']) {
+  savePreference('course', COURSES[code].name);
 }
