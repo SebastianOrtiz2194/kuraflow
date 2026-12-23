@@ -4,6 +4,7 @@ import com.kuraflow.auth.exception.GlobalExceptionHandler;
 import com.kuraflow.auth.exception.InvalidResetTokenException;
 import com.kuraflow.auth.service.AuthService;
 import com.kuraflow.auth.service.PasswordResetService;
+import com.kuraflow.auth.util.JwtUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,6 +14,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.time.Duration;
 
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -34,8 +37,9 @@ class PasswordResetEndpointsTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new AuthController(authService, passwordResetService))
-                .setControllerAdvice(new GlobalExceptionHandler())
+        SessionCookies cookies = new SessionCookies(new JwtUtils("test-secret-that-is-at-least-32-bytes-long", Duration.ofMinutes(15), Duration.ofDays(7)), true, "");
+        mvc = MockMvcBuilders.standaloneSetup(new AuthController(authService, passwordResetService, cookies))
+                .setControllerAdvice(new GlobalExceptionHandler(cookies))
                 .build();
     }
 

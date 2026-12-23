@@ -25,7 +25,7 @@ public class JwtUtils {
     private final Duration refreshTokenTtl;
 
     public JwtUtils(@Value("${jwt.secret:}") String secret,
-                    @Value("${jwt.access-token-ttl:1h}") Duration accessTokenTtl,
+                    @Value("${jwt.access-token-ttl:15m}") Duration accessTokenTtl,
                     @Value("${jwt.refresh-token-ttl:7d}") Duration refreshTokenTtl) {
         this.signingKey = JwtSecrets.hmacKey(secret);
         this.parser = Jwts.parser().verifyWith(signingKey).build();
@@ -71,6 +71,10 @@ public class JwtUtils {
         } catch (JwtException | IllegalArgumentException e) {
             throw new InvalidRefreshTokenException("Refresh token is invalid or expired", e);
         }
+    }
+
+    public Duration accessTokenTtl() {
+        return accessTokenTtl;
     }
 
     public Duration refreshTokenTtl() {
