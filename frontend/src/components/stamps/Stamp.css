@@ -1,0 +1,45 @@
+.ink-texture {
+  position: absolute;
+}
+
+.stamp {
+  --stamp-paper: var(--color-card);
+
+  display: block;
+  flex: none;
+}
+
+.stamp-studied {
+  color: var(--color-seal);
+}
+
+.stamp-saved {
+  color: var(--color-action);
+}
+
+.stamp-rest {
+  color: var(--color-control-line);
+}
+
+/* A day to come: the stamp pressed into the paper without ink */
+.stamp-next {
+  --stamp-paper: var(--color-dent);
+}
+
+.stamp-dent {
+  fill: var(--color-dent);
+}
+
+.stamp-dent-light {
+  color: var(--color-dent-light);
+  transform: translate(1.9px, 1.9px);
+}
+
+.stamp-dent-shadow {
+  color: var(--color-dent-shadow);
+  transform: translate(-1.5px, -1.5px);
+}
+
+.stamp-dent-base {
+  color: var(--color-dent);
+}
