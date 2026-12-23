@@ -1,5 +1,6 @@
 package com.kuraflow.progress.controller;
 
+import com.kuraflow.progress.dto.CardScheduleResponse;
 import com.kuraflow.progress.dto.SrsDeckSummaryResponse;
 import com.kuraflow.progress.dto.SrsReviewRequest;
 import com.kuraflow.progress.dto.SrsStatsResponse;
@@ -43,6 +44,14 @@ public class SrsController {
 
         List<SrsCard> dueCards = srsService.getDueCards(userDetails.getId());
         return ResponseEntity.ok(dueCards);
+    }
+
+    @GetMapping("/schedule")
+    @Operation(summary = "Get when each card comes back, now and after each quality rating")
+    public ResponseEntity<List<CardScheduleResponse>> getSchedules(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam List<UUID> cardIds) {
+        return ResponseEntity.ok(srsService.getSchedules(userDetails.getId(), cardIds));
     }
 
     @GetMapping("/stats")
