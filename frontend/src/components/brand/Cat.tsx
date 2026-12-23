@@ -20,14 +20,14 @@ const EYES: Record<CatMood | 'smallWink', React.ReactNode> = {
   ),
   happy: (
     <>
-      <path d="M26.500 58Q34.800 40 43 58" stroke-width="7.6" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M56 58Q64.300 40 72.500 58" stroke-width="7.6" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M26.500 58Q34.800 40 43 58" strokeWidth="7.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M56 58Q64.300 40 72.500 58" strokeWidth="7.6" strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
   thinking: (
     <>
       <rect x="30.45" y="39.75" width="9.7" height="23.5" rx="4.85" fill="currentColor" stroke="none" />
-      <path d="M55.500 53H71" stroke-width="7.6" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M55.500 53H71" strokeWidth="7.6" strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
   oops: (
@@ -40,8 +40,8 @@ const EYES: Record<CatMood | 'smallWink', React.ReactNode> = {
   ),
   asleep: (
     <>
-      <path d="M26.500 50.500Q34.800 65 43 50.500" stroke-width="7.6" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M56 50.500Q64.300 65 72.500 50.500" stroke-width="7.6" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M26.500 50.500Q34.800 65 43 50.500" strokeWidth="7.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M56 50.500Q64.300 65 72.500 50.500" strokeWidth="7.6" strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
 };
