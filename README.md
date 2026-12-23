@@ -214,7 +214,7 @@ All services share a common Maven parent (`kuraflow-parent`) and a `shared-lib` 
 
 | Service | Port | Base Path | Description |
 |---------|------|-----------|-------------|
-| **gateway-service** | 8080 | `/api/**` | API Gateway — routes requests, validates JWT, applies Redis-based rate limiting (10 req/s, burst 20), CORS |
+| **gateway-service** | 8080 | `/api/**` | API Gateway — routes requests, validates JWT, applies Redis-based rate limiting (sign-in and sign-up per address, progress and review writes per user), CORS |
 | **auth-service** | 8081 | `/api/auth/**` | Authentication — registration, login, JWT issue/refresh, OAuth2 (Google), bcrypt hashing, Redis sessions |
 | **user-service** | 8082 | `/api/users/**` | User management — profiles, preferences, follow/unfollow, web push subscriptions (VAPID), email reminders, Kafka notification consumers |
 | **content-service** | 8083 | `/api/content/**` | Content delivery — languages, levels, modules, lessons (polymorphic JSONB), flashcard decks, Redis caching, auto data seeding from JSON |
@@ -508,6 +508,7 @@ Create a `.env` file in the project root based on `.env.example`:
 | `DB_USERNAME` | Yes | PostgreSQL username |
 | `DB_PASSWORD` | Yes | PostgreSQL password |
 | `JWT_SECRET` | Yes | HMAC secret for signing/verifying JWTs, shared by all services. At least 32 bytes (`openssl rand -base64 48`); services refuse to start without it |
+| `TRUSTED_PROXIES` | No | How many reverse proxies stand in front of the gateway (default `0`). Set it when you add one, so rate limits count each visitor's address instead of the proxy's |
 | `MAIL_PASSWORD` | No | SMTP password for email reminders (dev: MailHog) |
 | `VAPID_PUBLIC_KEY` | No | VAPID public key for web push notifications |
 | `VAPID_PRIVATE_KEY` | No | VAPID private key for web push notifications |

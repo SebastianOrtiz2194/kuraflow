@@ -1,42 +1,12 @@
+app:
+  services:
+    auth: http://auth-service:8081
+    user: http://user-service:8082
+    content: http://content-service:8083
+    progress: http://progress-service:8084
+    gamification: http://gamification-service:8085
+
 spring:
-  cloud:
-    gateway:
-      routes:
-        - id: auth-service
-          uri: http://auth-service:8081
-          predicates:
-            - Path=/api/auth/**
-          filters:
-            - name: RequestRateLimiter
-              args:
-                redis-rate-limiter.replenishRate: 10
-                redis-rate-limiter.burstCapacity: 20
-                key-resolver: "#{@userKeyResolver}"
-        - id: user-service
-          uri: http://user-service:8082
-          predicates:
-            - Path=/api/users/**
-          filters:
-            - AuthenticationFilter
-        - id: content-service
-          uri: http://content-service:8083
-          predicates:
-            - Path=/api/content/**
-        - id: progress-service
-          uri: http://progress-service:8084
-          predicates:
-            - Path=/api/progress/**
-          filters:
-            - AuthenticationFilter
-        - id: gamification-service
-          uri: http://gamification-service:8085
-          predicates:
-            - Path=/api/gamification/**
-          filters:
-            - AuthenticationFilter
-      default-filters:
-        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials
   data:
     redis:
       host: ${REDIS_HOST:redis}
-      port: ${REDIS_PORT:6379}

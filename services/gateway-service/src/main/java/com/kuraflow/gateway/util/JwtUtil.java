@@ -16,6 +16,7 @@ public class JwtUtil {
     static final int MIN_SECRET_BYTES = 32;
     static final String TOKEN_TYPE_CLAIM = "typ";
     static final String ACCESS_TOKEN = "access";
+    static final String USER_ID_CLAIM = "userId";
 
     private static final String HOW_TO_FIX = "Set JWT_SECRET to the same random value, at least "
             + MIN_SECRET_BYTES + " bytes long, in every service (openssl rand -base64 48).";
@@ -40,5 +41,9 @@ public class JwtUtil {
             throw new JwtException("Not an access token");
         }
         return claims;
+    }
+
+    public String userId(Claims claims) {
+        return claims.get(USER_ID_CLAIM, String.class);
     }
 }

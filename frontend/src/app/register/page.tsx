@@ -47,6 +47,8 @@ export default function RegisterPage() {
         } else {
           setError('Registration successful but no token received');
         }
+      } else if (response.status === 429) {
+        setError('Too many attempts. Please wait a minute and try again.');
       } else {
         const errorText = await response.text();
         setError(`Registration failed: ${errorText}`);

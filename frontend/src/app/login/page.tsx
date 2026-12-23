@@ -44,6 +44,8 @@ export default function LoginPage() {
         } else {
           setError('Login successful but no token received');
         }
+      } else if (response.status === 429) {
+        setError('Too many attempts. Please wait a minute and try again.');
       } else {
         const errorText = await response.text();
         setError(`Login failed: ${errorText}`);

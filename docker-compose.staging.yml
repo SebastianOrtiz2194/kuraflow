@@ -157,6 +157,7 @@ services:
       <<: *jwt-env
       SPRING_PROFILES_ACTIVE: staging
       SPRING_DATA_REDIS_HOST: redis
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-0}
 
   frontend:
     build: ./frontend

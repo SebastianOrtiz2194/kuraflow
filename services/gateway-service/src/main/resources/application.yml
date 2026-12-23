@@ -1,5 +1,7 @@
 server:
   port: 8080
+  # X-Forwarded-For is only read by the rate limiter, and only as far as app.trusted-proxies allows.
+  forward-headers-strategy: none
 
 spring:
   application:
@@ -14,34 +16,59 @@ spring:
             allowedHeaders: "*"
             allowCredentials: true
       routes:
-        - id: auth-service
-          uri: http://localhost:8081
+        - id: auth-session
+          uri: ${app.services.auth}
           predicates:
-            - Path=/api/auth/**
+            - Path=/api/auth/refresh,/api/auth/logout
           filters:
             - name: RequestRateLimiter
               args:
                 redis-rate-limiter.replenishRate: 10
                 redis-rate-limiter.burstCapacity: 20
-                key-resolver: "#{@userKeyResolver}"
+                key-resolver: "#{@callerKeyResolver}"
+        # Sign-in, sign-up and any auth endpoint added later: 10 at once, then one every 6 seconds.
+        - id: auth-service
+          uri: ${app.services.auth}
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 1
+                redis-rate-limiter.requestedTokens: 6
+                redis-rate-limiter.burstCapacity: 60
+                key-resolver: "#{@callerKeyResolver}"
         - id: user-service
-          uri: http://localhost:8082
+          uri: ${app.services.user}
           predicates:
             - Path=/api/users/**
           filters:
             - AuthenticationFilter
         - id: content-service
-          uri: http://localhost:8083
+          uri: ${app.services.content}
           predicates:
             - Path=/api/content/**
+        # AuthenticationFilter has to come first: the limiter counts by the user it finds.
+        - id: progress-writes
+          uri: ${app.services.progress}
+          predicates:
+            - Path=/api/progress/**
+            - Method=POST,PUT,PATCH,DELETE
+          filters:
+            - AuthenticationFilter
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 2
+                redis-rate-limiter.burstCapacity: 30
+                key-resolver: "#{@callerKeyResolver}"
         - id: progress-service
-          uri: http://localhost:8084
+          uri: ${app.services.progress}
           predicates:
             - Path=/api/progress/**
           filters:
             - AuthenticationFilter
         - id: gamification-service
-          uri: http://localhost:8085
+          uri: ${app.services.gamification}
           predicates:
             - Path=/api/gamification/**
           filters:
@@ -55,3 +82,13 @@ spring:
 
 jwt:
   secret: ${JWT_SECRET:}
+
+app:
+  # How many reverse proxies stand in front of the gateway. With 0, X-Forwarded-For is ignored.
+  trusted-proxies: ${TRUSTED_PROXIES:0}
+  services:
+    auth: http://localhost:8081
+    user: http://localhost:8082
+    content: http://localhost:8083
+    progress: http://localhost:8084
+    gamification: http://localhost:8085
