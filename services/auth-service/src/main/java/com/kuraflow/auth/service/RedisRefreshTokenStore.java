@@ -8,39 +8,74 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
 public class RedisRefreshTokenStore implements RefreshTokenStore {
 
     static final String KEY_PREFIX = "auth:refresh-session:";
+    static final String USER_PREFIX = "auth:user-sessions:";
+
+    // The user's sessions are kept in a sorted set, by the moment they expire.
+    private static final String REMEMBER_SESSION = """
+            local now = tonumber(redis.call('TIME')[1])
+            redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', now)
+            redis.call('ZADD', KEYS[2], now + ARGV[2], ARGV[3])
+            redis.call('EXPIRE', KEYS[2], ARGV[2])
+            """;
+
+    private static final RedisScript<Long> CREATE = new DefaultRedisScript<>("""
+            redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
+            """ + REMEMBER_SESSION + """
+            return 1
+            """, Long.class);
 
     private static final RedisScript<Long> ROTATE_OR_REVOKE_SESSION = new DefaultRedisScript<>("""
-            if redis.call('GET', KEYS[1]) == ARGV[1] then
-              redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
-              return 1
+            if redis.call('GET', KEYS[1]) ~= ARGV[4] then
+              redis.call('DEL', KEYS[1])
+              redis.call('ZREM', KEYS[2], ARGV[3])
+              return 0
             end
-            redis.call('DEL', KEYS[1])
-            return 0
+            redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
+            """ + REMEMBER_SESSION + """
+            return 1
+            """, Long.class);
+
+    private static final RedisScript<Long> REVOKE_ALL = new DefaultRedisScript<>("""
+            for _, session in ipairs(redis.call('ZRANGE', KEYS[1], 0, -1)) do
+              redis.call('DEL', ARGV[1] .. session)
+            end
+            return redis.call('DEL', KEYS[1])
             """, Long.class);
 
     private final StringRedisTemplate redis;
 
     @Override
-    public void create(String sessionId, String tokenId, Duration ttl) {
-        redis.opsForValue().set(key(sessionId), tokenId, ttl);
+    public void create(UUID userId, String sessionId, String tokenId, Duration ttl) {
+        redis.execute(CREATE, List.of(key(sessionId), userKey(userId)),
+                tokenId, String.valueOf(ttl.toSeconds()), sessionId);
     }
 
     @Override
-    public boolean rotateOrRevokeSession(String sessionId, String currentTokenId, String nextTokenId, Duration ttl) {
-        Long rotated = redis.execute(ROTATE_OR_REVOKE_SESSION, List.of(key(sessionId)),
-                currentTokenId, nextTokenId, String.valueOf(ttl.toSeconds()));
+    public boolean rotateOrRevokeSession(UUID userId, String sessionId, String currentTokenId, String nextTokenId, Duration ttl) {
+        Long rotated = redis.execute(ROTATE_OR_REVOKE_SESSION, List.of(key(sessionId), userKey(userId)),
+                nextTokenId, String.valueOf(ttl.toSeconds()), sessionId, currentTokenId);
         return rotated != null && rotated == 1L;
     }
 
     @Override
     public void revoke(String sessionId) {
         redis.delete(key(sessionId));
+    }
+
+    @Override
+    public void revokeAll(UUID userId) {
+        redis.execute(REVOKE_ALL, List.of(userKey(userId)), KEY_PREFIX);
+    }
+
+    private static String userKey(UUID userId) {
+        return USER_PREFIX + userId;
     }
 
     private static String key(String sessionId) {
