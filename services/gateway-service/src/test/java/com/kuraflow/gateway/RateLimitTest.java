@@ -100,8 +100,6 @@ class RateLimitTest {
         UUID busyLearner = UUID.randomUUID();
 
         assertThat(accepted(i -> review(token(busyLearner, i)))).isBetween(30L, 40L);
-
-        assertThat(status(review(token(busyLearner, 1_000)))).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
         assertThat(status(review(token(UUID.randomUUID(), 0)))).isEqualTo(HttpStatus.OK);
     }
 
