@@ -21,7 +21,6 @@ public class UserProfileResponse {
     private UUID preferredLanguageId;
     private UUID currentLevelId;
     private String timezone;
-    private Boolean isPremium;
     private OffsetDateTime createdAt;
     private Long followersCount;
     private Long followingCount;

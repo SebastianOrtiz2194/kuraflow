@@ -36,7 +36,6 @@ public class UserGamificationEventListener {
                         .displayName(event.getDisplayName() != null ? event.getDisplayName() : event.getEmail().split("@")[0])
                         .authProvider(event.getAuthProvider() != null ? event.getAuthProvider() : "local")
                         .timezone("UTC")
-                        .isPremium(false)
                         .createdAt(OffsetDateTime.now())
                         .updatedAt(OffsetDateTime.now())
                         .build();

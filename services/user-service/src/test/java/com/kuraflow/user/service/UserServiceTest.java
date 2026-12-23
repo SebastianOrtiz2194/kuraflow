@@ -50,7 +50,6 @@ class UserServiceTest {
                 .displayName("Kura Learner")
                 .avatarUrl("https://avatar.png")
                 .timezone("UTC")
-                .isPremium(false)
                 .createdAt(OffsetDateTime.now())
                 .build();
 

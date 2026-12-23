@@ -142,7 +142,6 @@ public class UserService {
                 .displayName(resolvedName)
                 .authProvider("local")
                 .timezone("UTC")
-                .isPremium(false)
                 .createdAt(OffsetDateTime.now())
                 .updatedAt(OffsetDateTime.now())
                 .build();
@@ -162,7 +161,6 @@ public class UserService {
                 .preferredLanguageId(user.getPreferredLanguageId())
                 .currentLevelId(user.getCurrentLevelId())
                 .timezone(user.getTimezone())
-                .isPremium(user.getIsPremium())
                 .createdAt(user.getCreatedAt())
                 .followersCount(followersCount)
                 .followingCount(followingCount)
