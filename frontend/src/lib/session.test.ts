@@ -19,6 +19,7 @@ beforeEach(() => {
   accessValid = true;
   refreshStatus = 200;
   assign.mockClear();
+  vi.stubGlobal('navigator', {});
   vi.stubGlobal('document', { get cookie() { return cookie; } });
   vi.stubGlobal('window', { location: { pathname: '/lessons', search: '?level=2', assign } });
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
