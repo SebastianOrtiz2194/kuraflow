@@ -16,5 +16,6 @@ public class ReviewCompletedEvent {
     private UUID userId;
     private UUID cardId;
     private Integer quality;
+    private int xpAwarded;
     private Instant timestamp;
 }

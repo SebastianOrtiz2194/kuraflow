@@ -4,6 +4,7 @@ import com.kuraflow.gamification.service.ActivityHistoryService;
 import com.kuraflow.gamification.service.DailyQuestService;
 import com.kuraflow.gamification.service.StreakService;
 import com.kuraflow.shared.events.LessonCompletedEvent;
+import com.kuraflow.shared.events.ReviewCompletedEvent;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,6 +16,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class KafkaEventConsumerTest {
@@ -49,6 +51,37 @@ class KafkaEventConsumerTest {
         verify(streakService).processActivity(userId, now, 0, false, false);
         verify(activityHistoryService).recordActivity(userId, "LESSON_COMPLETED", "Practiced a lesson again", 0, now);
         verify(dailyQuestService).recordProgress(userId, "LESSON_COUNT", 1);
+    }
+
+    @Test
+    @DisplayName("Awards the XP the review carries and counts it for the review quest")
+    void awardsTheXpInTheReview() {
+        consumer.handleReviewCompleted(review(5));
+
+        verify(streakService).processActivity(userId, now, 5, false, false);
+        verify(activityHistoryService).recordActivity(userId, "REVIEW_COMPLETED", "Reviewed a flashcard", 5, now);
+        verify(dailyQuestService).recordProgress(userId, "REVIEW_COUNT", 1);
+        verify(dailyQuestService).recordProgress(userId, "XP_EARNED", 5);
+    }
+
+    @Test
+    @DisplayName("Practising a card before it is due keeps the streak but earns nothing")
+    void earlyReviewEarnsNothing() {
+        consumer.handleReviewCompleted(review(0));
+
+        verify(streakService).processActivity(userId, now, 0, false, false);
+        verify(activityHistoryService).recordActivity(userId, "REVIEW_COMPLETED", "Practised a flashcard early", 0, now);
+        verifyNoInteractions(dailyQuestService);
+    }
+
+    private ReviewCompletedEvent review(int xpAwarded) {
+        return ReviewCompletedEvent.builder()
+                .userId(userId)
+                .cardId(UUID.randomUUID())
+                .quality(4)
+                .xpAwarded(xpAwarded)
+                .timestamp(now)
+                .build();
     }
 
     private LessonCompletedEvent lesson(double score, int xpAwarded, boolean firstCompletion, boolean firstPerfectScore) {

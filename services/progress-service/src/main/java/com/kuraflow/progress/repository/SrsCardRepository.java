@@ -1,7 +1,9 @@
 package com.kuraflow.progress.repository;
 
 import com.kuraflow.progress.entity.SrsCard;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
@@ -13,7 +15,10 @@ import java.util.UUID;
 public interface SrsCardRepository extends JpaRepository<SrsCard, UUID> {
     List<SrsCard> findByUserIdAndNextReviewBeforeAndStatusNot(UUID userId, OffsetDateTime nextReview, String status);
 
-    Optional<SrsCard> findByUserIdAndFlashcardId(UUID userId, UUID flashcardId);
+    boolean existsByUserIdAndFlashcardId(UUID userId, UUID flashcardId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<SrsCard> findLockedByUserIdAndFlashcardId(UUID userId, UUID flashcardId);
 
     List<SrsCard> findByUserId(UUID userId);
 
