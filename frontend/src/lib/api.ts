@@ -189,6 +189,16 @@ export async function getFlashcards(deckId: string): Promise<FlashcardResponse[]
   return data.content || [];
 }
 
+export async function getFlashcardsByIds(ids: string[]): Promise<FlashcardResponse[]> {
+  const response = await fetch(`${API_BASE_URL}/content/flashcards/batch?ids=${ids.join(',')}`, {
+    headers: {
+      ...getAuthHeaders(),
+    }
+  });
+  if (!response.ok) throw new Error('Failed to fetch flashcards');
+  return response.json();
+}
+
 export async function getLanguages(): Promise<import('./types').LanguageResponse[]> {
   const response = await fetch(`${API_BASE_URL}/content/languages`, {
     headers: {

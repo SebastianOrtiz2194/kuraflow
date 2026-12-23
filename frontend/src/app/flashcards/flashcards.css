@@ -218,6 +218,22 @@
   padding: 3rem 1rem;
 }
 
+.flashcards-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+.flashcards-due h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
 .review-complete {
   text-align: center;
   padding: 3rem 1rem;
