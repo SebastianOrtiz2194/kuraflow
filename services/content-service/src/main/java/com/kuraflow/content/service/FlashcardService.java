@@ -17,11 +17,17 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class FlashcardService {
+
+    static final int MAX_CARDS_PER_REQUEST = 100;
 
     private final FlashcardRepository flashcardRepository;
     private final FlashcardDeckRepository flashcardDeckRepository;
@@ -61,6 +67,16 @@ public class FlashcardService {
         Flashcard flashcard = flashcardRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Flashcard", "id", id));
         return mapToResponse(flashcard);
+    }
+
+    public List<FlashcardResponse> getFlashcardsByIds(List<UUID> ids) {
+        if (ids.size() > MAX_CARDS_PER_REQUEST) {
+            throw new IllegalArgumentException("Ask for at most " + MAX_CARDS_PER_REQUEST + " cards at a time");
+        }
+
+        Map<UUID, Flashcard> found = flashcardRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(Flashcard::getId, Function.identity()));
+        return ids.stream().map(found::get).filter(Objects::nonNull).map(this::mapToResponse).toList();
     }
 
     public List<FlashcardDeckResponse> getDecksByModule(UUID moduleId) {
