@@ -274,7 +274,7 @@ export default function Home() {
         </section>
 
         <section className="cards-grid">
-          <Card variant="premium">
+          <Card variant="highlight">
             <CardContent>
               <div className="card-icon-row">
                 <div className="card-icon-circle card-icon-primary">🎯</div>
