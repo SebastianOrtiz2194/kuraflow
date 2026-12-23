@@ -1,23 +1,73 @@
-.layout-container {
-  --mobile-nav-height: 64px;
+.layout {
   display: flex;
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
-.main-wrapper {
+.layout-content {
   flex: 1;
+  min-width: 0;
+  padding: 36px clamp(16px, 4vw, 48px) 44px;
+  outline: none;
+}
+
+.layout-content > * {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+.skip-link {
+  position: fixed;
+  top: var(--spacing-3);
+  left: var(--spacing-3);
+  z-index: 100;
+  padding: var(--spacing-3) var(--spacing-4);
+  color: var(--color-on-action);
+  font-weight: 700;
+  background: var(--color-action);
+  border-radius: var(--radius-md);
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.page-title-row {
+  margin-bottom: var(--spacing-4);
   display: flex;
-  flex-direction: column;
-  min-width: 0; /* Prevent overflow issues */
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
 }
 
-.content-area {
-  flex: 1;
-  padding-bottom: calc(var(--mobile-nav-height) + var(--spacing-4));
+.page-title-row h1 {
+  margin: 0;
+  font-size: var(--text-3xl);
 }
 
-@media (min-width: 769px) {
-  .content-area {
-    padding-bottom: var(--spacing-10);
+/* Things that the side menu has on computers */
+.round-button,
+.phone-only {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .round-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    color: var(--color-ink);
+    background: var(--color-card);
+    border: 1.5px solid var(--color-line);
+    border-radius: var(--radius-full);
+  }
+
+  .phone-only {
+    display: flex;
+  }
+
+  .layout-content {
+    padding: 20px 18px calc(112px + env(safe-area-inset-bottom));
   }
 }

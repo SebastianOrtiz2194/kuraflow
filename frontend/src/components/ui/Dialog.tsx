@@ -11,7 +11,10 @@ interface DialogProps {
   footer?: React.ReactNode;
 }
 
-/** Render it to open it. The browser keeps the focus inside and gives it back at the end. */
+/**
+ * Render it to open it. The browser keeps the focus inside and gives it back at the end.
+ * The focus starts on the element with `data-autofocus`, or on the close button.
+ */
 export function Dialog({ title, onClose, children, footer }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -19,6 +22,7 @@ export function Dialog({ title, onClose, children, footer }: DialogProps) {
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     return () => dialog?.close();
   }, []);
 

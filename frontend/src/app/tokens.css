@@ -37,6 +37,11 @@
 
   --color-shade: #462d19;
 
+  /* The glass bar on phones */
+  --color-glass: color-mix(in srgb, #fffaf0 24%, transparent);
+  --color-glass-solid: color-mix(in srgb, #fffaf0 92%, transparent);
+  --color-glass-open: color-mix(in srgb, #fffcf5 86%, transparent);
+
   --font-title: var(--font-title-latin), var(--font-title-japanese), "Hiragino Maru Gothic ProN", sans-serif;
   --font-sans: var(--font-text-latin), var(--font-text-japanese), "Hiragino Sans", "Noto Sans JP", sans-serif;
 
@@ -67,6 +72,10 @@
   --shadow-sm: 0 1px 0 var(--color-line);
   --shadow-md: 0 5px 14px -8px color-mix(in srgb, var(--color-shade) 45%, transparent);
   --shadow-lg: 0 14px 28px -14px color-mix(in srgb, var(--color-shade) 45%, transparent);
+  --shadow-glass:
+    inset 0 0 0 1px color-mix(in srgb, #ffffff 75%, transparent),
+    0 0 0 1px color-mix(in srgb, #6e5032 16%, transparent),
+    0 12px 28px -10px color-mix(in srgb, #462d19 36%, transparent);
 }
 
 [data-theme="dark"] {
@@ -98,4 +107,13 @@
   --color-gold-tint: #453820;
 
   --color-shade: #000000;
+
+  --color-glass: color-mix(in srgb, #28221f 26%, transparent);
+  --color-glass-solid: color-mix(in srgb, #28221f 92%, transparent);
+  --color-glass-open: color-mix(in srgb, #1b1714 80%, transparent);
+
+  --shadow-glass:
+    inset 0 0 0 1px color-mix(in srgb, #fff0e1 16%, transparent),
+    0 0 0 1px color-mix(in srgb, #000000 45%, transparent),
+    0 12px 28px -10px color-mix(in srgb, #000000 70%, transparent);
 }

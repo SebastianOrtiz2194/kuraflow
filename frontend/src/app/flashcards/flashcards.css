@@ -1,5 +1,5 @@
 .flashcards-page {
-  padding: var(--spacing-6) 0;
+
   display: flex;
   flex-direction: column;
   gap: var(--spacing-6);
