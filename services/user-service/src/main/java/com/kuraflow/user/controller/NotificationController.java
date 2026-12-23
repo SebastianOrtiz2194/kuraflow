@@ -1,54 +1,35 @@
 package com.kuraflow.user.controller;
 
+import com.kuraflow.shared.security.CustomUserDetails;
 import com.kuraflow.user.dto.PushSubscriptionRequest;
-import com.kuraflow.user.entity.PushSubscription;
-import com.kuraflow.user.entity.User;
-import com.kuraflow.user.repository.PushSubscriptionRepository;
-import com.kuraflow.user.repository.UserRepository;
+import com.kuraflow.user.dto.PushUnsubscribeRequest;
+import com.kuraflow.user.service.PushSubscriptionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/users/notifications")
 @RequiredArgsConstructor
 public class NotificationController {
 
-    private final PushSubscriptionRepository pushSubscriptionRepository;
-    private final UserRepository userRepository;
+    private final PushSubscriptionService pushSubscriptionService;
 
     @PostMapping("/subscribe")
-    public ResponseEntity<Void> subscribe(
-            @org.springframework.security.core.annotation.AuthenticationPrincipal com.kuraflow.shared.security.CustomUserDetails userDetails,
-            @Valid @RequestBody PushSubscriptionRequest request) {
-        UUID userId = userDetails.getId();
-        if (userId == null) {
-            return ResponseEntity.status(401).build();
-        }
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void subscribe(@AuthenticationPrincipal CustomUserDetails user, @Valid @RequestBody PushSubscriptionRequest request) {
+        pushSubscriptionService.subscribe(user.getId(), request);
+    }
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        pushSubscriptionRepository.findByUserIdAndEndpoint(userId, request.getEndpoint())
-                .ifPresentOrElse(
-                        sub -> {
-                            sub.setP256dh(request.getP256dh());
-                            sub.setAuth(request.getAuth());
-                            pushSubscriptionRepository.save(sub);
-                        },
-                        () -> {
-                            PushSubscription sub = new PushSubscription();
-                            sub.setUser(user);
-                            sub.setEndpoint(request.getEndpoint());
-                            sub.setP256dh(request.getP256dh());
-                            sub.setAuth(request.getAuth());
-                            pushSubscriptionRepository.save(sub);
-                        }
-                );
-
-        return ResponseEntity.ok().build();
+    @PostMapping("/unsubscribe")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unsubscribe(@AuthenticationPrincipal CustomUserDetails user, @Valid @RequestBody PushUnsubscribeRequest request) {
+        pushSubscriptionService.unsubscribe(user.getId(), request.endpoint());
     }
 }
