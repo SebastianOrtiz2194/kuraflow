@@ -10,6 +10,8 @@
       "lessons": [
         {
           "title": "Past Simple: Regular Verbs",
+          "shortTitle": "Regular",
+          "sign": "-ed",
           "description": "Form the Past Simple with regular verbs by adding -ed, and learn the three pronunciation rules for the ending.",
           "sortOrder": 1,
           "estimatedMinutes": 10,
@@ -58,6 +60,8 @@
         },
         {
           "title": "Past Simple: Irregular Verbs",
+          "shortTitle": "Irregular",
+          "sign": "went",
           "description": "Learn the most common irregular Past Simple forms — verbs that don't follow the -ed rule.",
           "sortOrder": 2,
           "estimatedMinutes": 12,
@@ -117,6 +121,8 @@
         },
         {
           "title": "Past Simple: Negatives & Questions",
+          "shortTitle": "Questions",
+          "sign": "did",
           "description": "Use 'didn't' to make negatives and 'did' to form questions in the Past Simple.",
           "sortOrder": 3,
           "estimatedMinutes": 10,
@@ -173,6 +179,8 @@
         },
         {
           "title": "Past Continuous",
+          "shortTitle": "Continuous",
+          "sign": "-ing",
           "description": "Describe actions that were in progress at a specific time in the past using was/were + -ing.",
           "sortOrder": 4,
           "estimatedMinutes": 12,
@@ -1453,6 +1461,8 @@
       "lessons": [
         {
           "title": "Places in Town",
+          "shortTitle": "Places",
+          "sign": "town",
           "description": "Learn the names of common places you can find in a town or city.",
           "sortOrder": 1,
           "estimatedMinutes": 10,
@@ -1503,6 +1513,8 @@
         },
         {
           "title": "Asking for Directions",
+          "shortTitle": "Directions",
+          "sign": "left",
           "description": "Learn how to ask for and give simple directions using key phrases.",
           "sortOrder": 2,
           "estimatedMinutes": 10,
@@ -1562,6 +1574,8 @@
         },
         {
           "title": "Shopping",
+          "shortTitle": "Shopping",
+          "sign": "buy",
           "description": "Learn essential vocabulary and phrases for buying things in shops.",
           "sortOrder": 3,
           "estimatedMinutes": 10,
@@ -1610,6 +1624,8 @@
         },
         {
           "title": "At the Restaurant",
+          "shortTitle": "Restaurant",
+          "sign": "menu",
           "description": "Learn how to order food, understand a menu, and interact with waitstaff.",
           "sortOrder": 4,
           "estimatedMinutes": 10,
@@ -2892,6 +2908,8 @@
       "lessons": [
         {
           "title": "Look For & Find Out",
+          "shortTitle": "Look for",
+          "sign": "for",
           "description": "Learn phrasal verbs related to searching for things and discovering information.",
           "sortOrder": 1,
           "estimatedMinutes": 10,
@@ -2942,6 +2960,8 @@
         },
         {
           "title": "Pick Up & Drop Off",
+          "shortTitle": "Pick up",
+          "sign": "pick",
           "description": "Learn phrasal verbs related to transport, collecting things, and running errands.",
           "sortOrder": 2,
           "estimatedMinutes": 10,
@@ -3001,6 +3021,8 @@
         },
         {
           "title": "Come Back & Go Out",
+          "shortTitle": "Come back",
+          "sign": "back",
           "description": "Learn phrasal verbs about movement — leaving, returning, and going places.",
           "sortOrder": 3,
           "estimatedMinutes": 10,

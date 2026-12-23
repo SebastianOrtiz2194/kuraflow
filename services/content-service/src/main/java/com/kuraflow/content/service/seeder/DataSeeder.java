@@ -15,6 +15,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -60,8 +65,11 @@ public class DataSeeder implements CommandLineRunner {
             try (InputStream is = seedFile.getInputStream()) {
                 SeedDataDto seedData = objectMapper.readValue(is, SeedDataDto.class);
 
-                if (isAlreadySeeded(seedData)) {
-                    log.info("Skipping {} — data already exists for {}/{}", filename, seedData.getLanguageCode(), seedData.getLevelCode());
+                Optional<Level> seededLevel = findSeededLevel(seedData);
+                if (seededLevel.isPresent()) {
+                    int labelled = labelLessons(seedData, seededLevel.get());
+                    log.info("Skipping {} — data already exists for {}/{}, {} lesson(s) got a sign",
+                            filename, seedData.getLanguageCode(), seedData.getLevelCode(), labelled);
                     continue;
                 }
 
@@ -75,14 +83,31 @@ public class DataSeeder implements CommandLineRunner {
         log.info("DataSeeder finished.");
     }
 
-    private boolean isAlreadySeeded(SeedDataDto dto) {
-        Language language = languageRepository.findByCode(dto.getLanguageCode()).orElse(null);
-        if (language == null) return false;
+    private Optional<Level> findSeededLevel(SeedDataDto dto) {
+        return languageRepository.findByCode(dto.getLanguageCode())
+                .flatMap(language -> levelRepository.findByLanguageIdAndCode(language.getId(), dto.getLevelCode()))
+                .filter(level -> moduleRepository.existsByLevelId(level.getId()));
+    }
 
-        Level level = levelRepository.findByLanguageIdAndCode(language.getId(), dto.getLevelCode()).orElse(null);
-        if (level == null) return false;
+    /** Lessons that were seeded before they had a short title and a sign get them here. */
+    private int labelLessons(SeedDataDto dto, Level level) {
+        List<Lesson> unlabelled = lessonRepository.findByModule_Level_IdAndSignIsNull(level.getId());
+        if (unlabelled.isEmpty()) return 0;
 
-        return moduleRepository.existsByLevelId(level.getId());
+        Map<String, SeedDataDto.LessonDto> seedByTitle = dto.getModules().stream()
+                .flatMap(module -> module.getLessons().stream())
+                .collect(Collectors.toMap(SeedDataDto.LessonDto::getTitle, Function.identity(), (first, second) -> first));
+
+        int labelled = 0;
+        for (Lesson lesson : unlabelled) {
+            SeedDataDto.LessonDto seed = seedByTitle.get(lesson.getTitle());
+            if (seed == null) continue;
+            lesson.setShortTitle(seed.getShortTitle());
+            lesson.setSign(seed.getSign());
+            lessonRepository.save(lesson);
+            labelled++;
+        }
+        return labelled;
     }
 
     private void processSeedData(SeedDataDto dto) {
@@ -110,6 +135,8 @@ public class DataSeeder implements CommandLineRunner {
                     Lesson lesson = new Lesson();
                     lesson.setModule(module);
                     lesson.setTitle(lDto.getTitle());
+                    lesson.setShortTitle(lDto.getShortTitle());
+                    lesson.setSign(lDto.getSign());
                     lesson.setDescription(lDto.getDescription());
                     lesson.setSortOrder(lDto.getSortOrder());
                     lesson.setEstimatedMinutes(lDto.getEstimatedMinutes() != null ? lDto.getEstimatedMinutes() : 10);

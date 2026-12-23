@@ -10,6 +10,8 @@
       "lessons": [
         {
           "title": "Passive Voice (受身)",
+          "shortTitle": "Passive",
+          "sign": "受",
           "description": "Learn to form and use the passive voice with ～られる and ～あれる constructions.",
           "sortOrder": 1,
           "estimatedMinutes": 15,
@@ -70,6 +72,8 @@
         },
         {
           "title": "Causative Form (使役)",
+          "shortTitle": "Causative",
+          "sign": "使",
           "description": "Learn to express making or letting someone do something using ～させる and ～あせる.",
           "sortOrder": 2,
           "estimatedMinutes": 15,
@@ -121,6 +125,8 @@
         },
         {
           "title": "Conditional: ば and たら",
+          "shortTitle": "If",
+          "sign": "ば",
           "description": "Master two essential conditional patterns for expressing 'if' in Japanese.",
           "sortOrder": 3,
           "estimatedMinutes": 15,
@@ -172,6 +178,8 @@
         },
         {
           "title": "ようにする / ようになる",
+          "shortTitle": "Changes",
+          "sign": "よう",
           "description": "Express making an effort to do something and describing natural changes in ability or habit.",
           "sortOrder": 4,
           "estimatedMinutes": 12,
@@ -1415,6 +1423,8 @@
       "lessons": [
         {
           "title": "News & Media",
+          "shortTitle": "News",
+          "sign": "報",
           "description": "Learn vocabulary used in news reports, media, and journalism.",
           "sortOrder": 1,
           "estimatedMinutes": 12,
@@ -1466,6 +1476,8 @@
         },
         {
           "title": "Environment",
+          "shortTitle": "Nature",
+          "sign": "森",
           "description": "Vocabulary for discussing nature, environmental issues, and their effects.",
           "sortOrder": 2,
           "estimatedMinutes": 12,
@@ -1526,6 +1538,8 @@
         },
         {
           "title": "Feelings & Character",
+          "shortTitle": "Feelings",
+          "sign": "心",
           "description": "Express emotions, personality traits, and psychological states.",
           "sortOrder": 3,
           "estimatedMinutes": 12,
@@ -1577,6 +1591,8 @@
         },
         {
           "title": "Abstract Concepts",
+          "shortTitle": "Ideas",
+          "sign": "考",
           "description": "Learn words for discussing opportunities, goals, experiences, and outcomes.",
           "sortOrder": 4,
           "estimatedMinutes": 12,
@@ -2844,6 +2860,8 @@
       "lessons": [
         {
           "title": "Formal Requests",
+          "shortTitle": "Requests",
+          "sign": "願",
           "description": "Learn polite and formal ways to make requests in Japanese.",
           "sortOrder": 1,
           "estimatedMinutes": 12,
@@ -2895,6 +2913,8 @@
         },
         {
           "title": "Expressing Uncertainty",
+          "shortTitle": "Maybe",
+          "sign": "推",
           "description": "Use らしい, よう, みたい, and っぽい to express conjecture and hearsay.",
           "sortOrder": 2,
           "estimatedMinutes": 15,
@@ -2950,6 +2970,8 @@
         },
         {
           "title": "Connecting Ideas",
+          "shortTitle": "Linking",
+          "sign": "接",
           "description": "Use conjunctions and transitional phrases to build coherent, flowing sentences.",
           "sortOrder": 3,
           "estimatedMinutes": 12,

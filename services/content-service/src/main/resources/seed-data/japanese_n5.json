@@ -10,6 +10,8 @@
       "lessons": [
         {
           "title": "は (wa) Particle",
+          "shortTitle": "wa",
+          "sign": "は",
           "description": "Master the topic marker particle は and the basic AはBです pattern.",
           "sortOrder": 1,
           "estimatedMinutes": 10,
@@ -68,6 +70,8 @@
         },
         {
           "title": "が (ga) Particle",
+          "shortTitle": "ga",
+          "sign": "が",
           "description": "Learn the subject marker particle が and how it differs from は, including its use with existence verbs.",
           "sortOrder": 2,
           "estimatedMinutes": 12,
@@ -117,6 +121,8 @@
         },
         {
           "title": "を (wo) Particle",
+          "shortTitle": "wo",
+          "sign": "を",
           "description": "Learn the direct object marker を and how to use it with transitive verbs.",
           "sortOrder": 3,
           "estimatedMinutes": 10,
@@ -170,6 +176,8 @@
         },
         {
           "title": "Verb Conjugation: ます Form",
+          "shortTitle": "masu",
+          "sign": "ます",
           "description": "Learn the polite present/future verb form used in everyday conversation.",
           "sortOrder": 4,
           "estimatedMinutes": 15,
@@ -1411,6 +1419,8 @@
       "lessons": [
         {
           "title": "Self-Introduction",
+          "shortTitle": "Self-intro",
+          "sign": "私",
           "description": "Learn the key words you need to introduce yourself in Japanese.",
           "sortOrder": 1,
           "estimatedMinutes": 10,
@@ -1462,6 +1472,8 @@
         },
         {
           "title": "Family Members",
+          "shortTitle": "Family",
+          "sign": "家",
           "description": "Learn how to talk about your family and ask about others' families.",
           "sortOrder": 2,
           "estimatedMinutes": 12,
@@ -1520,6 +1532,8 @@
         },
         {
           "title": "Food & Drink",
+          "shortTitle": "Food",
+          "sign": "食",
           "description": "Learn essential food and drink vocabulary for restaurants and daily meals.",
           "sortOrder": 3,
           "estimatedMinutes": 10,
@@ -1573,6 +1587,8 @@
         },
         {
           "title": "Daily Objects",
+          "shortTitle": "Objects",
+          "sign": "物",
           "description": "Learn the names of everyday objects you see and use constantly.",
           "sortOrder": 4,
           "estimatedMinutes": 10,
@@ -2998,6 +3014,8 @@
       "lessons": [
         {
           "title": "Greetings",
+          "shortTitle": "Greetings",
+          "sign": "会",
           "description": "Master the essential Japanese greetings for every time of day and situation.",
           "sortOrder": 1,
           "estimatedMinutes": 8,
@@ -3047,6 +3065,8 @@
         },
         {
           "title": "At a Shop",
+          "shortTitle": "At a shop",
+          "sign": "店",
           "description": "Learn essential expressions for shopping and buying things in Japan.",
           "sortOrder": 2,
           "estimatedMinutes": 10,
@@ -3107,6 +3127,8 @@
         },
         {
           "title": "Asking Questions",
+          "shortTitle": "Questions",
+          "sign": "問",
           "description": "Learn the essential question words to ask about people, places, things, and time.",
           "sortOrder": 3,
           "estimatedMinutes": 12,

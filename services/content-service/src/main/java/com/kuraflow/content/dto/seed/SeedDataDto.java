@@ -24,6 +24,8 @@ public class SeedDataDto {
     @Data
     public static class LessonDto {
         private String title;
+        private String shortTitle;
+        private String sign;
         private String description;
         private Integer sortOrder;
         private Integer estimatedMinutes;

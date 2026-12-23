@@ -10,6 +10,8 @@
       "lessons": [
         {
           "title": "Inversion & Cleft Structures",
+          "shortTitle": "Inversion",
+          "sign": "never",
           "sortOrder": 1,
           "estimatedMinutes": 15,
           "xpReward": 30,
@@ -74,6 +76,8 @@
         },
         {
           "title": "Subjunctive & Unreal Past",
+          "shortTitle": "Subjunctive",
+          "sign": "were",
           "sortOrder": 2,
           "estimatedMinutes": 15,
           "xpReward": 30,
@@ -122,6 +126,8 @@
         },
         {
           "title": "Participle Clauses",
+          "shortTitle": "Participles",
+          "sign": "having",
           "sortOrder": 3,
           "estimatedMinutes": 15,
           "xpReward": 30,
@@ -171,6 +177,8 @@
         },
         {
           "title": "Advanced Conditional Patterns",
+          "shortTitle": "But for",
+          "sign": "but",
           "sortOrder": 4,
           "estimatedMinutes": 15,
           "xpReward": 30,
@@ -1477,6 +1485,8 @@
       "lessons": [
         {
           "title": "AI Platform Engineering",
+          "shortTitle": "AI platform",
+          "sign": "model",
           "sortOrder": 1,
           "estimatedMinutes": 15,
           "xpReward": 30,
@@ -1528,6 +1538,8 @@
         },
         {
           "title": "Distributed Systems & Infrastructure",
+          "shortTitle": "Distributed",
+          "sign": "node",
           "sortOrder": 2,
           "estimatedMinutes": 15,
           "xpReward": 30,
@@ -1579,6 +1591,8 @@
         },
         {
           "title": "Advanced Software Architecture",
+          "shortTitle": "Patterns",
+          "sign": "API",
           "sortOrder": 3,
           "estimatedMinutes": 15,
           "xpReward": 30,
@@ -1631,6 +1645,8 @@
         },
         {
           "title": "Research, Metrics & Innovation",
+          "shortTitle": "Research",
+          "sign": "test",
           "sortOrder": 4,
           "estimatedMinutes": 15,
           "xpReward": 30,
@@ -2939,6 +2955,8 @@
       "lessons": [
         {
           "title": "Sophisticated Academic Expressions",
+          "shortTitle": "Arguments",
+          "sign": "argue",
           "sortOrder": 1,
           "estimatedMinutes": 12,
           "xpReward": 20,
@@ -2990,6 +3008,8 @@
         },
         {
           "title": "Nuanced Professional Communication",
+          "shortTitle": "Feedback",
+          "sign": "tone",
           "sortOrder": 2,
           "estimatedMinutes": 12,
           "xpReward": 20,
@@ -3041,6 +3061,8 @@
         },
         {
           "title": "Leadership & Strategy Phrasal Verbs",
+          "shortTitle": "Leadership",
+          "sign": "lead",
           "sortOrder": 3,
           "estimatedMinutes": 12,
           "xpReward": 20,

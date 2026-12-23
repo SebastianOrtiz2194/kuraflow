@@ -17,5 +17,7 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
 
     List<Lesson> findByModule_Level_Id(UUID levelId);
 
+    List<Lesson> findByModule_Level_IdAndSignIsNull(UUID levelId);
+
     List<Lesson> findByTitleContainingIgnoreCase(String title);
 }
