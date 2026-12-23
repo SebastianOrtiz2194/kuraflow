@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { Cat } from '@/components/brand/Cat';
@@ -11,30 +11,18 @@ import { TodayPage } from '@/components/stamps/TodayPage';
 import { streakTitle } from '@/components/stamps/WeekStamps';
 import { useUser } from '@/context/UserContext';
 import { getActivityDays } from '@/lib/api';
-import { chosenCourse, type Course } from '@/lib/courses';
-import { studyDays, todayOf, type ActivityDay } from '@/lib/studyDays';
+import { chosenCourse } from '@/lib/courses';
+import { studyDays, todayOf } from '@/lib/studyDays';
+import { useLoad } from '@/lib/useLoad';
 import '../skeleton.css';
 import './streak.css';
 
 export default function StreakPage() {
   const { currentStreak, profile, refreshUser } = useUser();
-  const [data, setData] = useState<{ course: Course; activity: ActivityDay[] } | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let isCurrent = true;
+  const { data, failed } = useLoad('streak', async () => {
     refreshUser();
-    getActivityDays(365)
-      .then(activity => {
-        if (isCurrent) setData({ course: chosenCourse(), activity });
-      })
-      .catch(() => {
-        if (isCurrent) setFailed(true);
-      });
-    return () => {
-      isCurrent = false;
-    };
-  }, [refreshUser]);
+    return { course: chosenCourse(), activity: await getActivityDays(365) };
+  });
 
   const freezes = profile?.streakFreezes ?? 0;
   const facts = [

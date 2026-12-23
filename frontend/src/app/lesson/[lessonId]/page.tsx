@@ -1,41 +1,23 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { FocusLoading } from '@/components/layout/FocusLoading';
 import { LessonPlayer } from '@/components/lesson/LessonPlayer';
 import { Button } from '@/components/ui/Button';
 import { Message } from '@/components/ui/Message';
 import { getLesson } from '@/lib/api';
-import type { LessonDetailResponse } from '@/lib/types';
-import '../../skeleton.css';
+import { useLoad } from '@/lib/useLoad';
 
 /** A lesson has the whole page: no menu, only a way out. */
 export default function LessonPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
-  const [lesson, setLesson] = useState<LessonDetailResponse | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [round, setRound] = useState(1);
-
-  useEffect(() => {
-    let isCurrent = true;
-    getLesson(lessonId)
-      .then(data => {
-        if (isCurrent) setLesson({ ...data, contents: data.contents.sort((a, b) => a.sortOrder - b.sortOrder) });
-      })
-      .catch(() => {
-        if (isCurrent) setFailed(true);
-      });
-    return () => {
-      isCurrent = false;
-    };
-  }, [lessonId, attempt]);
-
-  const retry = () => {
-    setFailed(false);
-    setAttempt(count => count + 1);
-  };
+  const { data: lesson, failed, retry } = useLoad(lessonId, async () => {
+    const { contents, ...rest } = await getLesson(lessonId);
+    return { ...rest, contents: contents.sort((a, b) => a.sortOrder - b.sortOrder) };
+  });
 
   return (
     <main id="content">
@@ -45,13 +27,7 @@ export default function LessonPage() {
           <Link href="/lessons" className="btn btn-ghost btn-lg">See all lessons</Link>
         </Message>
       )}
-      {!failed && !lesson && (
-        <div className="lesson-loading" role="status">
-          <span className="sr-only">Loading the lesson</span>
-          <div className="skeleton" />
-          <div className="skeleton" />
-        </div>
-      )}
+      {!failed && !lesson && <FocusLoading label="Loading the lesson" />}
       {!failed && lesson && lesson.contents.length === 0 && (
         <Message mood="asleep" title={lesson.title} text="This lesson is empty for now. Come back soon.">
           <Link href="/lessons" className="btn btn-primary btn-lg">See all lessons</Link>

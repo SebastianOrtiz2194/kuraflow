@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { X } from 'lucide-react';
 import { Cat } from '@/components/brand/Cat';
+import { FocusLayout } from '@/components/layout/FocusLayout';
 import { useToast } from '@/components/ui/Toast';
 import { saveLessonProgress } from '@/lib/api';
 import { signOf } from '@/lib/courseProgress';
@@ -54,7 +53,6 @@ function StepContent({ content, sign, isChecked, onAnswer }: {
 
 /** One step at a time: read, answer, see why, go on. The first answer counts for the score. */
 export function LessonPlayer({ lesson, onRestart }: { lesson: LessonDetailResponse; onRestart: () => void }) {
-  const router = useRouter();
   const { checkNewBadges } = useToast();
   const [step, setStep] = useState(0);
   const [answer, setAnswer] = useState<boolean | null>(null);
@@ -127,47 +125,38 @@ export function LessonPlayer({ lesson, onRestart }: { lesson: LessonDetailRespon
   }
 
   return (
-    <form ref={form} className="lesson" onSubmit={goOn}>
-      <header className="lesson-header">
-        <button
-          type="button"
-          className="lesson-leave"
-          aria-label="Leave the lesson"
-          onClick={() => (window.history.length > 1 ? router.back() : router.push('/dashboard'))}
-        >
-          <X size={24} aria-hidden="true" />
-        </button>
-        <h1>{lesson.title}</h1>
-        <p>Step {step + 1} of {total}</p>
-        <div aria-hidden="true" className="lesson-steps">
-          {lesson.contents.map((item, index) => (
-            <span key={item.id} className={index < step || (index === step && isChecked) ? 'is-done' : index === step ? 'is-now' : ''} />
-          ))}
+    <form ref={form} onSubmit={goOn}>
+      <FocusLayout
+        title={lesson.title}
+        position={`Step ${step + 1} of ${total}`}
+        total={total}
+        done={step + (isChecked ? 1 : 0.5)}
+        leaveLabel="Leave the lesson"
+        leaveTo="/dashboard"
+        tone={solution ? (answer ? 'right' : 'mistake') : undefined}
+        actions={
+          <>
+            <div role="status" className="lesson-result">
+              {solution && (
+                <>
+                  <Cat mood={answer ? 'happy' : 'oops'} size={62} />
+                  <div>
+                    <p className="lesson-result-title">{answer ? 'That’s right' : <>The answer is “{solution.answer}”</>}</p>
+                    {solution.note && <p>{solution.note}</p>}
+                  </div>
+                </>
+              )}
+            </div>
+            <button type="submit" className="btn btn-primary btn-lg lesson-go" disabled={needsCheck && answer === null}>
+              {needsCheck ? 'Check' : step < total - 1 ? 'Continue' : 'Finish lesson'}
+            </button>
+          </>
+        }
+      >
+        <div ref={stage} key={content.id} tabIndex={-1} role="group" aria-label={`Step ${step + 1} of ${total}`} className="lesson-step">
+          <StepContent content={content} sign={signOf(lesson)} isChecked={isChecked} onAnswer={setAnswer} />
         </div>
-      </header>
-
-      <div ref={stage} key={content.id} tabIndex={-1} role="group" aria-label={`Step ${step + 1} of ${total}`} className="lesson-stage">
-        <StepContent content={content} sign={signOf(lesson)} isChecked={isChecked} onAnswer={setAnswer} />
-      </div>
-
-      <footer className={`lesson-footer ${solution ? (answer ? 'is-right' : 'is-mistake') : ''}`}>
-        <div className="lesson-footer-inner">
-          <div role="status" className="lesson-result">
-            {solution && (
-              <>
-                <Cat mood={answer ? 'happy' : 'oops'} size={62} />
-                <div>
-                  <p className="lesson-result-title">{answer ? 'That’s right' : <>The answer is “{solution.answer}”</>}</p>
-                  {solution.note && <p>{solution.note}</p>}
-                </div>
-              </>
-            )}
-          </div>
-          <button type="submit" className="btn btn-primary btn-lg" disabled={needsCheck && answer === null}>
-            {needsCheck ? 'Check' : step < total - 1 ? 'Continue' : 'Finish lesson'}
-          </button>
-        </div>
-      </footer>
+      </FocusLayout>
     </form>
   );
 }

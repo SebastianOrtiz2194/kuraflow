@@ -1,84 +1,4 @@
-.lesson {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-}
-
-.lesson-header,
-.lesson-stage,
-.lesson-footer-inner,
-.lesson-loading {
-  width: 100%;
-  max-width: 760px;
-  margin-inline: auto;
-  padding-inline: 20px;
-}
-
-.lesson-header {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: grid;
-  grid-template-columns: 44px 1fr auto;
-  gap: 6px var(--spacing-2);
-  align-items: center;
-  padding-block: 14px 12px;
-  background: var(--color-page);
-}
-
-.lesson-header h1 {
-  margin: 0;
-  overflow: hidden;
-  font-size: var(--text-lg);
-  line-height: 1.5;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lesson-header p {
-  color: var(--color-soft);
-}
-
-.lesson-leave {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-left: -10px;
-  color: var(--color-ink);
-  background: none;
-  border: 0;
-  border-radius: var(--radius-full);
-}
-
-.lesson-leave:hover {
-  background: var(--color-menu);
-}
-
-.lesson-steps {
-  display: flex;
-  grid-column: 1 / -1;
-  gap: 6px;
-}
-
-.lesson-steps span {
-  flex: 1;
-  height: 8px;
-  background: var(--color-line);
-  border-radius: var(--radius-full);
-}
-
-.lesson-steps .is-done {
-  background: var(--color-action);
-}
-
-.lesson-steps .is-now {
-  background: linear-gradient(90deg, var(--color-action) 50%, var(--color-line) 50%);
-}
-
-.lesson-stage {
-  flex: 1;
-  padding-block: 28px 40px;
+.lesson-step {
   outline: none;
 }
 
@@ -91,7 +11,7 @@
   margin-bottom: var(--spacing-6);
 }
 
-.lesson-stage h2 {
+.lesson-step h2 {
   margin: 0;
   font-size: var(--text-3xl);
   line-height: 1.2;
@@ -197,6 +117,17 @@
   background: var(--color-card);
   border: 1.5px solid var(--color-line);
   border-radius: var(--radius-xl);
+}
+
+.lesson-example-japanese {
+  font-family: var(--font-title);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+}
+
+.lesson-example rt {
+  color: var(--color-soft);
+  font-size: var(--text-sm);
 }
 
 .lesson-example-notes {
@@ -407,34 +338,8 @@
   cursor: default;
 }
 
-/* What happens next, always in the same place */
-.lesson-footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  background: var(--color-page);
-  border-top: 1.5px solid var(--color-line);
-}
-
-.lesson-footer.is-right {
-  background: var(--color-correct-tint);
-  border-color: var(--color-correct);
-}
-
-.lesson-footer.is-mistake {
-  background: var(--color-seal-tint);
-  border-color: var(--color-seal);
-}
-
-.lesson-footer-inner {
-  display: flex;
-  gap: var(--spacing-6);
-  align-items: center;
-  justify-content: space-between;
-  padding-block: 16px calc(16px + env(safe-area-inset-bottom));
-}
-
-.lesson-footer .btn {
+/* The answer, next to the button */
+.lesson-go {
   flex: none;
   min-width: 168px;
   min-height: 52px;
@@ -462,85 +367,6 @@
   line-height: 1.35;
 }
 
-/* The end */
-.lesson-complete {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-2);
-  align-items: center;
-  justify-content: center;
-  min-height: 100dvh;
-  padding: var(--spacing-8) 20px;
-  font-size: var(--text-lg);
-  text-align: center;
-}
-
-.lesson-complete h1 {
-  margin: var(--spacing-6) 0 0;
-  font-size: var(--text-4xl);
-}
-
-.lesson-complete-name {
-  font-family: var(--font-title);
-  font-size: var(--text-xl);
-  font-weight: 700;
-}
-
-.lesson-complete-xp {
-  margin-top: var(--spacing-4);
-  padding: 8px 20px;
-  color: var(--color-gold);
-  font-weight: 700;
-  background: var(--color-gold-tint);
-  border-radius: var(--radius-full);
-}
-
-.lesson-complete-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: min(100%, 380px);
-  margin-top: var(--spacing-6);
-}
-
-.lesson-complete-actions .btn {
-  min-height: 52px;
-  white-space: normal;
-}
-
-@keyframes press {
-  0% {
-    opacity: 0;
-    transform: scale(1.7);
-  }
-  55% {
-    opacity: 1;
-    transform: scale(0.96);
-  }
-  100% {
-    transform: none;
-  }
-}
-
-.lesson-complete-stamp {
-  animation: press 0.45s cubic-bezier(0.5, 0, 0.3, 1) 0.25s backwards;
-}
-
-.lesson-loading {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  padding-top: 72px;
-}
-
-.lesson-loading .skeleton {
-  height: 44px;
-}
-
-.lesson-loading .skeleton + .skeleton {
-  height: 340px;
-}
-
 @media (hover: none) {
   .choice-key {
     display: none;
@@ -553,11 +379,7 @@
 }
 
 @media (max-width: 768px) {
-  .lesson-stage {
-    padding-block: 18px 32px;
-  }
-
-  .lesson-stage h2 {
+  .lesson-step h2 {
     font-size: var(--text-2xl);
   }
 
@@ -567,12 +389,6 @@
 
   .exercise-question {
     font-size: var(--text-xl);
-  }
-
-  .lesson-footer-inner {
-    flex-direction: column;
-    gap: 14px;
-    align-items: stretch;
   }
 
   .lesson-result:empty {
