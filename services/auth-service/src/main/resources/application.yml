@@ -11,14 +11,6 @@ spring:
       ddl-auto: none
   flyway:
     enabled: false
-  security:
-    oauth2:
-      client:
-        registration:
-          google:
-            client-id: ${GOOGLE_CLIENT_ID:dummy-id}
-            client-secret: ${GOOGLE_CLIENT_SECRET:dummy-secret}
-            scope: profile, email
   data:
     redis:
       host: ${REDIS_HOST:localhost}
