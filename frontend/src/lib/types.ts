@@ -29,6 +29,8 @@ export interface LessonDetailResponse {
   id: string;
   moduleId: string;
   title: string;
+  shortTitle?: string | null;
+  sign?: string | null;
   description: string;
   estimatedMinutes: number;
   xpReward: number;
@@ -39,6 +41,10 @@ export interface LessonResponse {
   id: string;
   moduleId: string;
   title: string;
+  /** A name that fits under a sign, like "Food". Older cached answers don't have it. */
+  shortTitle?: string | null;
+  /** The character or word that stands for the lesson, like 食. */
+  sign?: string | null;
   description: string;
   sortOrder: number;
   estimatedMinutes: number;

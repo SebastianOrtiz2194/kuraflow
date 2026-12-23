@@ -1,4 +1,4 @@
-/** Colours, sizes, corners and shadows come from src/app/tokens.css. */
+/** Colours, sizes, corners and shadows come from src/app/tokens.css, and those of the drawings from scenery.css. */
 const config = {
   rules: {
     'color-no-hex': [true, { message: 'Use a colour from tokens.css' }],
@@ -21,7 +21,7 @@ const config = {
   },
   overrides: [
     {
-      files: ['src/app/tokens.css'],
+      files: ['src/app/tokens.css', 'src/app/scenery.css'],
       rules: {
         'color-no-hex': null,
       },
