@@ -1,202 +1,124 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import Link from 'next/link';
+import { BadgeSeal } from '@/components/badges/BadgeSeal';
 import { Icon } from '@/components/brand/Icon';
 import { MainLayout } from '@/components/layout/MainLayout';
-import { Card, CardContent } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
+import { Avatar } from '@/components/people/Avatar';
 import { Button } from '@/components/ui/Button';
-import { getUserProfile, getActivityHistory, getUserInfo } from '@/lib/api';
-import { UserProfile, ActivityItem, UserInfo } from '@/lib/types';
-import { subscribeToPushNotifications } from '@/lib/push';
+import { Message } from '@/components/ui/Message';
+import { getActivityHistory, getUserInfo, getUserProfile } from '@/lib/api';
+import { dayName, groupHistory } from '@/lib/history';
+import { useLoad } from '@/lib/useLoad';
+import '../skeleton.css';
 import './profile.css';
 
+const longDate = (date: string) =>
+  new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
 export default function ProfilePage() {
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
-  const [activities, setActivities] = useState<ActivityItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSubscribing, setIsSubscribing] = useState(false);
-  const [subscriptionStatus, setSubscriptionStatus] = useState<string | null>(null);
+  const { data, failed, retry } = useLoad('profile', async () => {
+    const [profile, user, history] = await Promise.all([getUserProfile(), getUserInfo(), getActivityHistory()]);
+    return { profile, user, history: groupHistory(history) };
+  });
 
-  const handleSubscribe = async () => {
-    setIsSubscribing(true);
-    setSubscriptionStatus(null);
-    try {
-      await subscribeToPushNotifications();
-      setSubscriptionStatus('Subscribed successfully!');
-    } catch (error: unknown) {
-      console.error('Subscription error:', error);
-      setSubscriptionStatus('Failed to subscribe.');
-    } finally {
-      setIsSubscribing(false);
-    }
-  };
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const [profileData, historyData, infoData] = await Promise.all([
-          getUserProfile(),
-          getActivityHistory(),
-          getUserInfo(),
-        ]);
-        setProfile(profileData);
-        setActivities(historyData);
-        setUserInfo(infoData);
-      } catch (error) {
-        console.error('Error fetching profile:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    fetchData();
-  }, []);
+  const settings = (
+    <Link href="/settings" className="round-button">
+      <Icon name="settings" />
+      <span className="sr-only">Settings</span>
+    </Link>
+  );
 
-  if (isLoading) {
+  if (failed) {
     return (
       <MainLayout>
-        <div className="profile-page">
-          <div className="empty-state">Loading your profile...</div>
+        <Message mood="oops" title="Your profile didn’t load" text="Check your connection and try again.">
+          <Button size="lg" onClick={retry}>Try again</Button>
+        </Message>
+      </MainLayout>
+    );
+  }
+
+  if (!data) {
+    return (
+      <MainLayout>
+        <div className="profile">
+          <div className="page-title-row"><h1>Profile</h1>{settings}</div>
+          <div role="status" className="skeleton profile-skeleton"><span className="sr-only">Loading your profile</span></div>
         </div>
       </MainLayout>
     );
   }
 
-  if (!profile) {
-    return (
-      <MainLayout>
-        <div className="profile-page">
-          <div className="empty-state">Failed to load profile. Please try again.</div>
-        </div>
-      </MainLayout>
-    );
-  }
+  const { profile, user, history } = data;
+  const name = user.displayName || profile.displayName || 'Learner';
+  const numbers = [
+    { value: profile.currentStreak, label: 'day streak', href: '/streak' },
+    { value: profile.totalXp.toLocaleString('en'), label: 'XP in total' },
+    { value: profile.totalLessonsCompleted, label: profile.totalLessonsCompleted === 1 ? 'lesson done' : 'lessons done', href: '/lessons' },
+    { value: profile.weeklyRank ? `#${profile.weeklyRank}` : 'None', label: 'place this week', href: '/leaderboard' },
+  ];
 
   return (
     <MainLayout>
-      <div className="profile-page">
-        <div className="page-title-row phone-only">
-          <h1>Profile</h1>
-          <Link href="/settings" className="round-button">
-            <Icon name="settings" />
-            <span className="sr-only">Settings</span>
-          </Link>
-        </div>
-        <section className="profile-header-card">
-          <div className="profile-avatar-large">
-            {profile.displayName
-              ? profile.displayName.substring(0, 2).toUpperCase()
-              : '??'}
-          </div>
-          <div className="profile-info">
-            <h2>{userInfo?.displayName || profile.displayName || 'Learner'}</h2>
-            <div className="profile-meta">
-              <span>{profile.totalXp.toLocaleString()} Total XP</span>
-              <span className="meta-divider">•</span>
-              <span>{userInfo?.followersCount || 0} Followers</span>
-              <span className="meta-divider">•</span>
-              <span>{userInfo?.followingCount || 0} Following</span>
-            </div>
-            <div style={{ marginTop: 'var(--spacing-4)', display: 'flex', gap: '1rem', alignItems: 'center' }}>
-              <Button 
-                onClick={handleSubscribe} 
-                disabled={isSubscribing}
-                variant="outline"
-                size="sm"
-              >
-                {isSubscribing ? 'Enabling...' : 'Enable Notifications 🔔'}
-              </Button>
-              {subscriptionStatus && (
-                <span style={{ fontSize: 'var(--text-sm)', color: subscriptionStatus.includes('success') ? 'var(--color-correct)' : 'var(--color-seal)' }}>
-                  {subscriptionStatus}
-                </span>
-              )}
+      <div className="profile">
+        <div className="page-title-row"><h1>Profile</h1>{settings}</div>
+
+        <section aria-label="You" className="profile-card">
+          <div className="profile-person">
+            <Avatar name={name} size={92} />
+            <div>
+              <h2>{name}</h2>
+              <p>Learning since {longDate(user.createdAt)}</p>
+              <p>{user.followersCount ?? 0} followers, {user.followingCount ?? 0} following</p>
             </div>
           </div>
+          <ul aria-label="Your numbers" className="profile-numbers">
+            {numbers.map(({ value, label, href }) => {
+              const content = <><strong>{value}</strong> <span>{label}</span></>;
+              return <li key={label}>{href ? <Link href={href}>{content}</Link> : <div>{content}</div>}</li>;
+            })}
+          </ul>
         </section>
 
-        <section className="profile-stats-grid">
-          <Card className="stat-card">
-            <CardContent>
-              <span className="stat-value">🔥 {profile.currentStreak}</span>
-              <span className="stat-label">Current Streak</span>
-            </CardContent>
-          </Card>
-          <Card className="stat-card">
-            <CardContent>
-              <span className="stat-value">🏆 #{profile.globalRank || '--'}</span>
-              <span className="stat-label">Global Rank</span>
-            </CardContent>
-          </Card>
-          <Card className="stat-card">
-            <CardContent>
-              <span className="stat-value">📖 {profile.totalLessonsCompleted}</span>
-              <span className="stat-label">Lessons Done</span>
-            </CardContent>
-          </Card>
-          <Card className="stat-card">
-            <CardContent>
-              <span className="stat-value">✨ {profile.totalPerfectScores}</span>
-              <span className="stat-label">Perfect Scores</span>
-            </CardContent>
-          </Card>
+        <section>
+          <h2>Badges</h2>
+          {profile.badges.length === 0 ? (
+            <Message small mood="thinking" title="No badges yet" text="Finish your first lesson to get one." />
+          ) : (
+            <ul className="badge-list">
+              {profile.badges.map(badge => (
+                <li key={badge.badgeId}>
+                  <BadgeSeal code={badge.code} category={badge.category} />
+                  <strong>{badge.name}</strong>
+                  <span>{badge.description}</span>
+                  <span className="badge-date">{longDate(badge.earnedAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
-        <section className="badges-section">
-          <h2 className="section-title">Badges & Achievements 🎖️</h2>
-          <div className="badges-grid">
-            {profile.badges.length > 0 ? (
-              profile.badges.map((userBadge) => (
-                <div key={userBadge.badgeId} className="badge-item">
-                  <div className="badge-icon">
-                    <span style={{ fontSize: 'var(--text-4xl)' }}>
-                      {userBadge.code.includes('STREAK') ? '🔥' : 
-                       userBadge.code.includes('LESSON') ? '📚' : 
-                       userBadge.code.includes('XP') ? '⭐' : '🏅'}
-                    </span>
-                  </div>
-                  <span className="badge-name">{userBadge.name}</span>
-                  <span className="badge-desc">{userBadge.description}</span>
-                  <div style={{ marginTop: 'var(--spacing-2)' }}>
-                    <Badge variant="outline">
-                      {new Date(userBadge.earnedAt).toLocaleDateString()}
-                    </Badge>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="empty-state" style={{ gridColumn: '1 / -1' }}>
-                You haven&apos;t earned any badges yet. Keep learning to unlock them!
+        <section>
+          <h2>What you did</h2>
+          {history.length === 0 ? (
+            <Message small mood="asleep" title="Nothing yet" text="Your lessons and reviews will be here." />
+          ) : (
+            history.map(({ date, entries }) => (
+              <div key={date.toDateString()} className="history-day">
+                <h3>{dayName(date, new Date())}</h3>
+                <ul>
+                  {entries.map(({ text, xp }) => (
+                    <li key={text}>
+                      <span>{text}</span>
+                      <span className="history-xp">{xp} XP</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            )}
-          </div>
-        </section>
-
-        <section className="history-section">
-          <h2 className="section-title">Recent Learning History 📝</h2>
-          <div className="history-list">
-            {activities.length > 0 ? (
-              activities.map((activity, index) => (
-                <div key={index} className="history-item">
-                  <div className="history-icon">
-                    {activity.type === 'LESSON_COMPLETED' ? '📚' : '🧠'}
-                  </div>
-                  <div className="history-info">
-                    <span className="history-text">{activity.description}</span>
-                    <span className="history-date">
-                      {new Date(activity.timestamp).toLocaleDateString()} at {new Date(activity.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-                  <span className="history-xp">+{activity.xpEarned} XP</span>
-                </div>
-              ))
-            ) : (
-              <div className="empty-state">
-                No recent activity yet. Start learning to build your history!
-              </div>
-            )}
-          </div>
+            ))
+          )}
         </section>
       </div>
     </MainLayout>

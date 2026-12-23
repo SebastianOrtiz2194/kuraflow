@@ -1,0 +1,44 @@
+.find-people {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.find-people label {
+  font-weight: 700;
+}
+
+.find-people input {
+  width: 100%;
+  max-width: 420px;
+  min-height: 48px;
+  padding: 0 16px;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-lg);
+  background: var(--color-card);
+  border: 1.5px solid var(--color-control-line);
+  border-radius: var(--radius-md);
+}
+
+.find-people p {
+  color: var(--color-soft);
+}
+
+.find-people ul {
+  list-style: none;
+}
+
+.find-people li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 64px;
+  border-bottom: 1.5px solid var(--color-line);
+}
+
+.person-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
