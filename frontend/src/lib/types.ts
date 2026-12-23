@@ -1,28 +1,42 @@
-export interface LessonContentResponse {
+interface LessonStep<Type extends string, Body> {
   id: string;
-  contentType: 'EXPLANATION' | 'EXAMPLE' | 'QUIZ_MCQ' | 'QUIZ_FILLBLANK' | 'QUIZ_REORDER' | 'AUDIO';
+  contentType: Type;
   sortOrder: number;
   title: string | null;
-  body: ExplanationBody | ExampleBody | MCQBody | FillInTheBlankBody | ReorderBody | Record<string, unknown>;
+  body: Body;
 }
+
+export type ExerciseContent =
+  | LessonStep<'QUIZ_MCQ', MCQBody>
+  | LessonStep<'QUIZ_FILLBLANK', FillInTheBlankBody>
+  | LessonStep<'QUIZ_REORDER', ReorderBody>;
+
+export type LessonContentResponse =
+  | LessonStep<'EXPLANATION', ExplanationBody>
+  | LessonStep<'EXAMPLE', ExampleBody>
+  | ExerciseContent;
 
 export interface MCQBody {
   question: string;
   options: string[];
-  correctIndex: number;
+  /** The position of the right option. */
+  correct: number;
   explanation?: string;
 }
 
 export interface FillInTheBlankBody {
+  /** Gaps are written as ___ or ＿＿. */
   sentence: string;
-  correctAnswer: string;
+  /** The parts for different gaps are joined with " ... ". */
+  answer: string;
+  alternatives?: string[];
   explanation?: string;
 }
 
 export interface ReorderBody {
-  shuffledItems: string[];
-  correctItems: string[];
-  explanation?: string;
+  words: string[];
+  correct: string[];
+  translation?: string;
 }
 
 export interface LessonDetailResponse {
