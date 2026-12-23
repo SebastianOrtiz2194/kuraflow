@@ -1,4 +1,4 @@
-import { LeaderboardResponse, UserProfile, ActivityItem, FlashcardDeckResponse, FlashcardResponse } from './types';
+import { LeaderboardResponse, UserProfile, ActivityItem, CardSchedule, FlashcardDeckResponse, FlashcardResponse } from './types';
 
 export interface SaveProgressRequest {
   score: number;
@@ -82,6 +82,16 @@ export async function getSrsDueCards(): Promise<SrsDueCard[]> {
     },
   });
   if (!response.ok) throw new Error('Failed to fetch SRS due cards');
+  return response.json();
+}
+
+export async function getCardSchedules(cardIds: string[]): Promise<CardSchedule[]> {
+  const response = await fetch(`${API_BASE_URL}/progress/srs/schedule?cardIds=${cardIds.join(',')}`, {
+    headers: {
+      ...getAuthHeaders(),
+    },
+  });
+  if (!response.ok) throw new Error('Failed to fetch review dates');
   return response.json();
 }
 

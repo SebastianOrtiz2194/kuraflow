@@ -14,9 +14,10 @@ import {
   getModules,
   getFlashcardDecks,
   getFlashcards,
+  getCardSchedules,
   reviewSrsCard,
 } from '@/lib/api';
-import { FlashcardResponse, FlashcardDeckResponse, LanguageResponse, LevelResponse, ModuleResponse } from '@/lib/types';
+import { CardSchedule, FlashcardResponse, FlashcardDeckResponse, LanguageResponse, LevelResponse, ModuleResponse } from '@/lib/types';
 import './flashcards.css';
 
 export default function FlashcardsPage() {
@@ -30,6 +31,7 @@ export default function FlashcardsPage() {
 
   const [selectedDeck, setSelectedDeck] = useState<string | null>(null);
   const [flashcards, setFlashcards] = useState<FlashcardResponse[]>([]);
+  const [schedules, setSchedules] = useState<Record<string, CardSchedule>>({});
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [deckComplete, setDeckComplete] = useState(false);
 
@@ -118,13 +120,23 @@ export default function FlashcardsPage() {
     return () => { cancelled = true; };
   }, [selectedModuleId]);
 
+  const loadSchedules = (cards: FlashcardResponse[]) => {
+    setSchedules({});
+    getCardSchedules(cards.map(card => card.id))
+      .then(data => setSchedules(Object.fromEntries(data.map(schedule => [schedule.flashcardId, schedule]))))
+      .catch(err => console.error('Failed to load review dates:', err));
+  };
+
   const selectDeck = (deckId: string) => {
     setSelectedDeck(deckId);
     setCurrentCardIndex(0);
     setDeckComplete(false);
     setLoadingFlashcards(true);
     getFlashcards(deckId)
-      .then(data => setFlashcards(data))
+      .then(data => {
+        setFlashcards(data);
+        loadSchedules(data);
+      })
       .catch(() => setError('Failed to load flashcards'))
       .finally(() => setLoadingFlashcards(false));
   };
@@ -146,6 +158,7 @@ export default function FlashcardsPage() {
   };
 
   const handleRestart = () => {
+    loadSchedules(flashcards);
     setCurrentCardIndex(0);
     setDeckComplete(false);
   };
@@ -315,7 +328,11 @@ export default function FlashcardsPage() {
               </div>
               <ProgressBar value={Math.round(((currentCardIndex + 1) / flashcards.length) * 100)} size="sm" />
             </div>
-            <Flashcard card={currentCard} onReview={handleReview} />
+            <Flashcard
+              card={currentCard}
+              daysByQuality={schedules[currentCard.id]?.daysByQuality}
+              onReview={handleReview}
+            />
           </div>
         )}
 

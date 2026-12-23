@@ -3,22 +3,24 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { FlashcardResponse } from '@/lib/types';
 import { AudioPlayer } from '@/components/ui/AudioPlayer';
+import { nextReviewLabel } from '@/lib/reviewDates';
 import { sounds } from '@/lib/soundEffects';
 import './Flashcard.css';
 
 const RATINGS = [
-  { key: '1', label: 'Again', className: 'again', quality: 1, intervalHint: '< 1m' },
-  { key: '2', label: 'Hard', className: 'hard', quality: 3, intervalHint: '~6d' },
-  { key: '3', label: 'Good', className: 'good', quality: 4, intervalHint: '~10d' },
-  { key: '4', label: 'Easy', className: 'easy', quality: 5, intervalHint: '~14d' },
+  { key: '1', label: 'Again', className: 'again', quality: 1 },
+  { key: '2', label: 'Hard', className: 'hard', quality: 3 },
+  { key: '3', label: 'Good', className: 'good', quality: 4 },
+  { key: '4', label: 'Easy', className: 'easy', quality: 5 },
 ] as const;
 
 interface FlashcardProps {
   card: FlashcardResponse;
+  daysByQuality?: Record<number, number>;
   onReview: (quality: number) => void;
 }
 
-export function Flashcard({ card, onReview }: FlashcardProps) {
+export function Flashcard({ card, daysByQuality, onReview }: FlashcardProps) {
   const [isFlipped, setIsFlipped] = useState(false);
 
   const [prevCardId, setPrevCardId] = useState(card.id);
@@ -134,7 +136,7 @@ export function Flashcard({ card, onReview }: FlashcardProps) {
                 <span className="rate-label">{rating.label}</span>
                 <kbd className="rate-kbd">{rating.key}</kbd>
               </div>
-              <span className="rate-desc">{rating.intervalHint}</span>
+              {daysByQuality && <span className="rate-desc">{nextReviewLabel(daysByQuality[rating.quality])}</span>}
             </button>
           ))}
         </div>
