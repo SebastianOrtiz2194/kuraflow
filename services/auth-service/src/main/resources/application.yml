@@ -57,10 +57,15 @@ server:
 
 jwt:
   secret: ${JWT_SECRET:}
-  access-token-ttl: 1h
+  access-token-ttl: 15m
   refresh-token-ttl: 7d
 
 app:
+  cookies:
+    # Browsers accept secure cookies on http://localhost, except Safari: use COOKIE_SECURE=false there.
+    secure: ${COOKIE_SECURE:true}
+    # Needed when the site and the API have different subdomains, for example example.com.
+    domain: ${COOKIE_DOMAIN:}
   # Links in emails point here.
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
   mail:

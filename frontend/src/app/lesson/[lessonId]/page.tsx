@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
-import { getAuthHeaders, saveLessonProgress } from '@/lib/api';
+import { getLesson, saveLessonProgress } from '@/lib/api';
 import { scoreLesson } from '@/lib/lessonScore';
 import {
   LessonContentResponse,
@@ -16,8 +16,6 @@ import {
   MCQBody,
 } from '@/lib/types';
 import './lesson.css';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
 export default function LessonDetailPage() {
   const params = useParams();
@@ -40,13 +38,7 @@ export default function LessonDetailPage() {
 
   useEffect(() => {
     if (!lessonId) return;
-    fetch(`${API_BASE}/content/lessons/${lessonId}`, {
-      headers: { ...getAuthHeaders() },
-    })
-      .then((r) => {
-        if (!r.ok) throw new Error('Failed to load lesson');
-        return r.json();
-      })
+    getLesson(lessonId)
       .then((data) => {
         setLesson(data);
         setContents(data.contents || []);

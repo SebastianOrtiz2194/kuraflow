@@ -1,6 +1,5 @@
 package com.kuraflow.auth.service;
 
-import com.kuraflow.auth.dto.AuthResponse;
 import com.kuraflow.auth.dto.LoginRequest;
 import com.kuraflow.auth.dto.RegisterRequest;
 import com.kuraflow.auth.entity.UserCredential;
@@ -39,7 +38,7 @@ public class AuthService {
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
+    public SessionTokens register(RegisterRequest request) {
         if (userCredentialRepository.existsByEmail(request.getEmail())) {
             throw new IllegalArgumentException("Email already in use: " + request.getEmail());
         }
@@ -66,14 +65,14 @@ public class AuthService {
         return startSession(new CustomUserDetails(userId, credential.getEmail(), credential.getPasswordHash()));
     }
 
-    public AuthResponse login(LoginRequest request) {
+    public SessionTokens login(LoginRequest request) {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
         );
         return startSession(asCustomUser(authentication.getPrincipal()));
     }
 
-    public AuthResponse refresh(String refreshToken) {
+    public SessionTokens refresh(String refreshToken) {
         RefreshTokenClaims claims = jwtUtils.parseRefreshToken(refreshToken);
 
         CustomUserDetails user;
@@ -90,11 +89,7 @@ public class AuthService {
             throw new InvalidRefreshTokenException("Refresh token is invalid or has been revoked");
         }
 
-        return AuthResponse.builder()
-                .accessToken(jwtUtils.generateAccessToken(user.getId(), user.getEmail()))
-                .refreshToken(jwtUtils.generateRefreshToken(user.getEmail(), claims.sessionId(), nextTokenId))
-                .email(user.getEmail())
-                .build();
+        return tokens(user, claims.sessionId(), nextTokenId);
     }
 
     public void logout(String refreshToken) {
@@ -105,16 +100,19 @@ public class AuthService {
         }
     }
 
-    private AuthResponse startSession(CustomUserDetails user) {
+    private SessionTokens startSession(CustomUserDetails user) {
         String sessionId = UUID.randomUUID().toString();
         String tokenId = UUID.randomUUID().toString();
         refreshTokenStore.create(user.getId(), sessionId, tokenId, jwtUtils.refreshTokenTtl());
 
-        return AuthResponse.builder()
-                .accessToken(jwtUtils.generateAccessToken(user.getId(), user.getEmail()))
-                .refreshToken(jwtUtils.generateRefreshToken(user.getEmail(), sessionId, tokenId))
-                .email(user.getEmail())
-                .build();
+        return tokens(user, sessionId, tokenId);
+    }
+
+    private SessionTokens tokens(CustomUserDetails user, String sessionId, String tokenId) {
+        return new SessionTokens(
+                user.getEmail(),
+                jwtUtils.generateAccessToken(user.getId(), user.getEmail()),
+                jwtUtils.generateRefreshToken(user.getEmail(), sessionId, tokenId));
     }
 
     private static CustomUserDetails asCustomUser(Object principal) {

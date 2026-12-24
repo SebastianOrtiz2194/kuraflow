@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+import { API_BASE_URL } from './session';
 
 export type RequestResult = 'ok' | 'too-many' | 'error';
 export type ResetResult = RequestResult | 'invalid-link';
@@ -12,6 +12,7 @@ async function post(path: string, body: object): Promise<number> {
   try {
     const response = await fetch(`${API_BASE_URL}/auth/${path}`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });

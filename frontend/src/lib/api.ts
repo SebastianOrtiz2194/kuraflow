@@ -1,4 +1,5 @@
 import { LeaderboardResponse, UserProfile, ActivityItem, CardSchedule, FlashcardDeckResponse, FlashcardResponse } from './types';
+import { API_BASE_URL, apiFetch } from './session';
 
 export interface SaveProgressRequest {
   score: number;
@@ -36,28 +37,14 @@ export interface SrsDueCard {
   status: string;
 }
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 const GAMIFICATION_URL = process.env.NEXT_PUBLIC_GAMIFICATION_URL || 'http://localhost:8080/api/gamification';
 const USERS_URL = process.env.NEXT_PUBLIC_USERS_URL || 'http://localhost:8080/api/users';
 
-export function getAuthToken(): string | null {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('token');
-  }
-  return null;
-}
-
-export function getAuthHeaders(): Record<string, string> {
-  const token = getAuthToken();
-  return token ? { 'Authorization': `Bearer ${token}` } : {};
-}
-
 export async function saveLessonProgress(lessonId: string, data: SaveProgressRequest): Promise<LessonCompletion> {
-  const response = await fetch(`${API_BASE_URL}/progress/lessons/${lessonId}`, {
+  const response = await apiFetch(`${API_BASE_URL}/progress/lessons/${lessonId}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...getAuthHeaders(),
     },
     body: JSON.stringify(data),
   });
@@ -66,41 +53,28 @@ export async function saveLessonProgress(lessonId: string, data: SaveProgressReq
 }
 
 export async function getUserProgressList(): Promise<UserProgressItem[]> {
-  const response = await fetch(`${API_BASE_URL}/progress`, {
-    headers: {
-      ...getAuthHeaders(),
-    },
-  });
+  const response = await apiFetch(`${API_BASE_URL}/progress`);
   if (!response.ok) throw new Error('Failed to fetch user progress');
   return response.json();
 }
 
 export async function getSrsDueCards(): Promise<SrsDueCard[]> {
-  const response = await fetch(`${API_BASE_URL}/progress/srs/cards/due`, {
-    headers: {
-      ...getAuthHeaders(),
-    },
-  });
+  const response = await apiFetch(`${API_BASE_URL}/progress/srs/cards/due`);
   if (!response.ok) throw new Error('Failed to fetch SRS due cards');
   return response.json();
 }
 
 export async function getCardSchedules(cardIds: string[]): Promise<CardSchedule[]> {
-  const response = await fetch(`${API_BASE_URL}/progress/srs/schedule?cardIds=${cardIds.join(',')}`, {
-    headers: {
-      ...getAuthHeaders(),
-    },
-  });
+  const response = await apiFetch(`${API_BASE_URL}/progress/srs/schedule?cardIds=${cardIds.join(',')}`);
   if (!response.ok) throw new Error('Failed to fetch review dates');
   return response.json();
 }
 
 export async function reviewSrsCard(flashcardId: string, quality: number): Promise<SrsDueCard> {
-  const response = await fetch(`${API_BASE_URL}/progress/srs/cards/${flashcardId}/review`, {
+  const response = await apiFetch(`${API_BASE_URL}/progress/srs/cards/${flashcardId}/review`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...getAuthHeaders(),
     },
     body: JSON.stringify({ quality }),
   });
@@ -109,134 +83,90 @@ export async function reviewSrsCard(flashcardId: string, quality: number): Promi
 }
 
 export async function getLeaderboard(type: 'weekly' | 'alltime' | 'friends'): Promise<LeaderboardResponse> {
-  const response = await fetch(`${GAMIFICATION_URL}/leaderboard/${type}`, {
-    headers: {
-      ...getAuthHeaders(),
-    },
-  });
+  const response = await apiFetch(`${GAMIFICATION_URL}/leaderboard/${type}`);
   if (!response.ok) throw new Error('Failed to fetch leaderboard');
   return response.json();
 }
 
 export async function getUserProfile(): Promise<UserProfile> {
-  const response = await fetch(`${GAMIFICATION_URL}/profile/me`, {
-    headers: {
-      ...getAuthHeaders(),
-    }
-  });
+  const response = await apiFetch(`${GAMIFICATION_URL}/profile/me`);
   if (!response.ok) throw new Error('Failed to fetch user profile');
   return response.json();
 }
 
 export async function getActivityHistory(): Promise<ActivityItem[]> {
-  const response = await fetch(`${GAMIFICATION_URL}/profile/me/history`, {
-    headers: {
-      ...getAuthHeaders(),
-    }
-  });
+  const response = await apiFetch(`${GAMIFICATION_URL}/profile/me/history`);
   if (!response.ok) throw new Error('Failed to fetch activity history');
   return response.json();
 }
 
 export async function getUserInfo(): Promise<import('./types').UserInfo> {
-  const response = await fetch(`${USERS_URL}/me`, {
-    headers: {
-      ...getAuthHeaders(),
-    }
-  });
+  const response = await apiFetch(`${USERS_URL}/me`);
   if (!response.ok) throw new Error('Failed to fetch user info');
   return response.json();
 }
 
 export async function followUser(targetId: string): Promise<void> {
-  const response = await fetch(`${USERS_URL}/me/following/${targetId}`, {
+  const response = await apiFetch(`${USERS_URL}/me/following/${targetId}`, {
     method: 'POST',
-    headers: {
-      ...getAuthHeaders(),
-    }
   });
   if (!response.ok) throw new Error('Failed to follow user');
 }
 
 export async function unfollowUser(targetId: string): Promise<void> {
-  const response = await fetch(`${USERS_URL}/me/following/${targetId}`, {
+  const response = await apiFetch(`${USERS_URL}/me/following/${targetId}`, {
     method: 'DELETE',
-    headers: {
-      ...getAuthHeaders(),
-    }
   });
   if (!response.ok) throw new Error('Failed to unfollow user');
 }
 
 export async function getFlashcardDecks(moduleId: string): Promise<FlashcardDeckResponse[]> {
-  const response = await fetch(`${API_BASE_URL}/content/flashcards/decks?moduleId=${moduleId}`, {
-    headers: {
-      ...getAuthHeaders(),
-    }
-  });
+  const response = await apiFetch(`${API_BASE_URL}/content/flashcards/decks?moduleId=${moduleId}`);
   if (!response.ok) throw new Error('Failed to fetch flashcard decks');
   return response.json();
 }
 
 export async function getFlashcards(deckId: string): Promise<FlashcardResponse[]> {
-  const response = await fetch(`${API_BASE_URL}/content/flashcards?deckId=${deckId}&pageSize=100`, {
-    headers: {
-      ...getAuthHeaders(),
-    }
-  });
+  const response = await apiFetch(`${API_BASE_URL}/content/flashcards?deckId=${deckId}&pageSize=100`);
   if (!response.ok) throw new Error('Failed to fetch flashcards');
   const data = await response.json();
   return data.content || [];
 }
 
 export async function getFlashcardsByIds(ids: string[]): Promise<FlashcardResponse[]> {
-  const response = await fetch(`${API_BASE_URL}/content/flashcards/batch?ids=${ids.join(',')}`, {
-    headers: {
-      ...getAuthHeaders(),
-    }
-  });
+  const response = await apiFetch(`${API_BASE_URL}/content/flashcards/batch?ids=${ids.join(',')}`);
   if (!response.ok) throw new Error('Failed to fetch flashcards');
   return response.json();
 }
 
 export async function getLanguages(): Promise<import('./types').LanguageResponse[]> {
-  const response = await fetch(`${API_BASE_URL}/content/languages`, {
-    headers: {
-      ...getAuthHeaders(),
-    }
-  });
+  const response = await apiFetch(`${API_BASE_URL}/content/languages`);
   if (!response.ok) throw new Error('Failed to fetch languages');
   return response.json();
 }
 
 export async function getLevels(languageId: string): Promise<import('./types').LevelResponse[]> {
-  const response = await fetch(`${API_BASE_URL}/content/levels?languageId=${languageId}`, {
-    headers: {
-      ...getAuthHeaders(),
-    }
-  });
+  const response = await apiFetch(`${API_BASE_URL}/content/levels?languageId=${languageId}`);
   if (!response.ok) throw new Error('Failed to fetch levels');
   const data = await response.json();
   return data.content || [];
 }
 
 export async function getModules(levelId: string): Promise<import('./types').ModuleResponse[]> {
-  const response = await fetch(`${API_BASE_URL}/content/modules?levelId=${levelId}`, {
-    headers: {
-      ...getAuthHeaders(),
-    }
-  });
+  const response = await apiFetch(`${API_BASE_URL}/content/modules?levelId=${levelId}`);
   if (!response.ok) throw new Error('Failed to fetch modules');
   const data = await response.json();
   return data.content || [];
 }
 
+export async function getLesson(lessonId: string): Promise<import('./types').LessonDetailResponse> {
+  const response = await apiFetch(`${API_BASE_URL}/content/lessons/${lessonId}`);
+  if (!response.ok) throw new Error('Failed to load lesson');
+  return response.json();
+}
+
 export async function getLessons(moduleId: string): Promise<import('./types').LessonResponse[]> {
-  const response = await fetch(`${API_BASE_URL}/content/lessons?moduleId=${moduleId}`, {
-    headers: {
-      ...getAuthHeaders(),
-    }
-  });
+  const response = await apiFetch(`${API_BASE_URL}/content/lessons?moduleId=${moduleId}`);
   if (!response.ok) throw new Error('Failed to fetch lessons');
   const data = await response.json();
   return data.content || [];

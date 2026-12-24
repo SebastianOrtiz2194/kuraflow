@@ -100,6 +100,8 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
 
   user-service:
     build: ./services/user-service
@@ -173,6 +175,7 @@ services:
       SPRING_PROFILES_ACTIVE: staging
       SPRING_DATA_REDIS_HOST: redis
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-0}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
 
   frontend:
     build: ./frontend

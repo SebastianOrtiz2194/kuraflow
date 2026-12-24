@@ -1,6 +1,5 @@
 package com.kuraflow.auth.service;
 
-import com.kuraflow.auth.dto.AuthResponse;
 import com.kuraflow.auth.dto.LoginRequest;
 import com.kuraflow.auth.dto.RegisterRequest;
 import com.kuraflow.auth.entity.UserCredential;
@@ -77,11 +76,11 @@ class AuthServiceTest {
         when(passwordEncoder.encode("Password123!")).thenReturn("hashedPassword");
         when(userCredentialRepository.save(any(UserCredential.class))).thenAnswer(i -> i.getArgument(0));
 
-        AuthResponse response = authService.register(request);
+        SessionTokens response = authService.register(request);
 
-        assertThat(response.getEmail()).isEqualTo("test@kuraflow.com");
-        assertThat(response.getAccessToken()).isNotBlank();
-        RefreshTokenClaims refresh = jwtUtils.parseRefreshToken(response.getRefreshToken());
+        assertThat(response.email()).isEqualTo("test@kuraflow.com");
+        assertThat(response.accessToken()).isNotBlank();
+        RefreshTokenClaims refresh = jwtUtils.parseRefreshToken(response.refreshToken());
         ArgumentCaptor<UserCredential> saved = ArgumentCaptor.forClass(UserCredential.class);
         verify(userCredentialRepository).save(saved.capture());
         verify(refreshTokenStore).create(saved.getValue().getId(), refresh.sessionId(), refresh.tokenId(), REFRESH_TTL);
@@ -108,9 +107,9 @@ class AuthServiceTest {
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(new UsernamePasswordAuthenticationToken(user, null, List.of()));
 
-        AuthResponse response = authService.login(new LoginRequest("user@kuraflow.com", "Password123!"));
+        SessionTokens response = authService.login(new LoginRequest("user@kuraflow.com", "Password123!"));
 
-        RefreshTokenClaims refresh = jwtUtils.parseRefreshToken(response.getRefreshToken());
+        RefreshTokenClaims refresh = jwtUtils.parseRefreshToken(response.refreshToken());
         assertThat(refresh.email()).isEqualTo("user@kuraflow.com");
         verify(refreshTokenStore).create(user.getId(), refresh.sessionId(), refresh.tokenId(), REFRESH_TTL);
         verifyNoInteractions(userDetailsService);
@@ -134,14 +133,14 @@ class AuthServiceTest {
         when(userDetailsService.loadUserByUsername("user@kuraflow.com")).thenReturn(user);
         when(refreshTokenStore.rotateOrRevokeSession(eq(user.getId()), eq("session-1"), eq("token-1"), anyString(), eq(REFRESH_TTL))).thenReturn(true);
 
-        AuthResponse response = authService.refresh(oldToken);
+        SessionTokens response = authService.refresh(oldToken);
 
         ArgumentCaptor<String> nextTokenId = ArgumentCaptor.forClass(String.class);
         verify(refreshTokenStore).rotateOrRevokeSession(eq(user.getId()), eq("session-1"), eq("token-1"), nextTokenId.capture(), eq(REFRESH_TTL));
-        RefreshTokenClaims rotated = jwtUtils.parseRefreshToken(response.getRefreshToken());
+        RefreshTokenClaims rotated = jwtUtils.parseRefreshToken(response.refreshToken());
         assertThat(rotated.sessionId()).isEqualTo("session-1");
         assertThat(rotated.tokenId()).isEqualTo(nextTokenId.getValue()).isNotEqualTo("token-1");
-        assertThat(response.getAccessToken()).isNotBlank();
+        assertThat(response.accessToken()).isNotBlank();
     }
 
     @Test

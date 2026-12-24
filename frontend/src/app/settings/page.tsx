@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
+import { useUser } from '@/context/UserContext';
 import { getLanguages } from '@/lib/api';
 import { subscribeToPushNotifications } from '@/lib/push';
 import { LanguageResponse } from '@/lib/types';
@@ -25,7 +25,7 @@ const GOAL_OPTIONS: XPGoalOption[] = [
 ];
 
 export default function SettingsPage() {
-  const router = useRouter();
+  const { logout } = useUser();
   const { showToast } = useToast();
 
   const [dailyXpGoal, setDailyXpGoal] = useState<number>(50);
@@ -184,17 +184,11 @@ export default function SettingsPage() {
     });
   };
 
-  const handleLogout = () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('token');
-      localStorage.removeItem('refreshToken');
-    }
-    showToast({
-      title: 'Logged Out',
-      description: 'You have been signed out successfully.',
-      type: 'info',
-    });
-    router.push('/login');
+  const handleLogout = async () => {
+    const signedOut = await logout();
+    showToast(signedOut
+      ? { title: 'Logged Out', description: 'You have been signed out successfully.', type: 'info' }
+      : { title: "Couldn't log out", description: 'Check your connection and try again.', type: 'info' });
   };
 
   const handleResetSettings = () => {
