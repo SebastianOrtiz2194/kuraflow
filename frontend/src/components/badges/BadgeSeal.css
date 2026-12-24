@@ -1,0 +1,19 @@
+.badge-seal {
+  display: block;
+  flex: none;
+  color: var(--color-action);
+  font-family: var(--font-title);
+  font-weight: 700;
+}
+
+.badge-seal.is-streak {
+  color: var(--color-seal);
+}
+
+.badge-seal.is-mastery {
+  color: var(--color-gold);
+}
+
+.badge-seal.is-xp {
+  color: var(--color-correct);
+}

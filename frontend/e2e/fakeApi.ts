@@ -29,7 +29,10 @@ const profile: UserProfile = {
   lastActivity: '2026-12-23',
   globalRank: 2,
   weeklyRank: 2,
-  badges: [],
+  badges: [
+    { badgeId: 'b1', code: 'STREAK_3', name: 'First Steps', description: 'Maintain a 3-day streak', iconUrl: '', category: 'STREAK', xpReward: 50, earnedAt: '2026-12-20T09:00:00Z' },
+    { badgeId: 'b2', code: 'PERFECT_SCORE', name: 'Perfect 10', description: 'Score 100% on a lesson', iconUrl: '', category: 'MASTERY', xpReward: 50, earnedAt: '2026-12-22T09:00:00Z' },
+  ],
 };
 
 const languages = [
@@ -114,7 +117,9 @@ const progress = [
 ];
 
 const history = [
-  { type: 'LESSON_COMPLETED', description: 'Completed a lesson', xpEarned: 20, timestamp: '2026-12-22T09:00:00Z' },
+  { type: 'REVIEW_COMPLETED', description: 'Reviewed a flashcard', xpEarned: 5, timestamp: '2026-12-22T09:10:00Z' },
+  { type: 'REVIEW_COMPLETED', description: 'Reviewed a flashcard', xpEarned: 5, timestamp: '2026-12-22T09:09:00Z' },
+  { type: 'LESSON_COMPLETED', description: 'Completed lesson', xpEarned: 20, timestamp: '2026-12-22T09:00:00Z' },
 ];
 
 const page = (content: unknown[]) => ({ content, totalElements: content.length, totalPages: 1, number: 0, size: 100 });
@@ -124,6 +129,15 @@ function answer(path: string, query: URLSearchParams): unknown {
   if (path === '/gamification/profile/me') return profile;
   if (path === '/gamification/profile/me/history') return history;
   if (path === '/gamification/profile/me/heatmap') return activityDays(Number(query.get('days')));
+  if (path === '/gamification/leaderboard/friends') {
+    return { type: 'friends', entries: [{ ...ranking[1], rank: 1 }], currentUser: { ...ranking[1], rank: 1 }, totalParticipants: 1 };
+  }
+  if (path === '/users/user-1/following') return ['user-3'];
+  if (path.startsWith('/users/me/following/')) return {};
+  if (path === '/users/search') {
+    return ranking.filter(person => person.displayName.toLowerCase().includes(query.get('q')!.toLowerCase()))
+      .map(({ userId, displayName, avatarUrl }) => ({ id: userId, displayName, avatarUrl }));
+  }
   if (path.startsWith('/gamification/leaderboard/')) {
     return { type: 'weekly', entries: ranking, currentUser: ranking[1], totalParticipants: ranking.length };
   }

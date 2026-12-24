@@ -214,3 +214,10 @@ export interface UserInfo {
   followersCount?: number;
   followingCount?: number;
 }
+
+/** What everybody can see of a user. */
+export interface Person {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+}

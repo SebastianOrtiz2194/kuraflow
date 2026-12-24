@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState, createContext, useContext, useEffect, useCallback } from 'react';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { X } from 'lucide-react';
+import { BadgeSeal } from '@/components/badges/BadgeSeal';
+import { Cat } from '@/components/brand/Cat';
 import { getUserProfile } from '@/lib/api';
 import { isSignedIn } from '@/lib/session';
 import './Toast.css';
@@ -11,7 +13,7 @@ interface ToastMessage {
   id: string;
   title: string;
   description: string;
-  iconUrl?: string;
+  badge?: { code: string; category: string };
   xpReward?: number;
   type: 'badge-earned' | 'info' | 'success';
 }
@@ -60,9 +62,9 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (newBadges.length > 0) {
         newBadges.forEach((badge) => {
           showToast({
-            title: `Badge Earned: ${badge.name}!`,
+            title: `New badge: ${badge.name}`,
             description: badge.description,
-            iconUrl: badge.iconUrl || undefined,
+            badge,
             xpReward: badge.xpReward,
             type: 'badge-earned',
           });
@@ -98,18 +100,12 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       <div className="toast-container" role="status" aria-live="polite">
         {toasts.map((toast) => (
           <div key={toast.id} className={`toast ${toast.type}`}>
-            <div className="toast-icon">
-              {toast.iconUrl ? (
-                <Image src={toast.iconUrl} alt="Badge" width={32} height={32} />
-              ) : (
-                <span style={{ fontSize: 'var(--text-2xl)' }}>🏆</span>
-              )}
-            </div>
+            {toast.badge ? <BadgeSeal {...toast.badge} size={56} /> : <Cat mood={toast.type === 'success' ? 'happy' : 'oops'} size={52} />}
             <div className="toast-content">
               <div className="toast-title">{toast.title}</div>
               <div className="toast-description">{toast.description}</div>
-              {toast.xpReward && (
-                <span className="toast-xp">+{toast.xpReward} XP Reward</span>
+              {!!toast.xpReward && (
+                <div className="toast-xp">{toast.xpReward} XP</div>
               )}
             </div>
             <button
@@ -118,7 +114,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               aria-label="Close"
               onClick={() => removeToast(toast.id)}
             >
-              &times;
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
         ))}

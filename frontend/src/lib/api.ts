@@ -1,4 +1,4 @@
-import { LeaderboardResponse, UserProfile, ActivityItem, CardSchedule, FlashcardDeckResponse, FlashcardResponse } from './types';
+import { LeaderboardResponse, UserProfile, ActivityItem, CardSchedule, FlashcardDeckResponse, FlashcardResponse, Person } from './types';
 import { API_BASE_URL, apiFetch } from './session';
 import type { ActivityDay } from './studyDays';
 
@@ -111,6 +111,18 @@ export async function getActivityDays(days: number): Promise<ActivityDay[]> {
 export async function getUserInfo(): Promise<import('./types').UserInfo> {
   const response = await apiFetch(`${USERS_URL}/me`);
   if (!response.ok) throw new Error('Failed to fetch user info');
+  return response.json();
+}
+
+export async function getFollowingIds(userId: string): Promise<string[]> {
+  const response = await apiFetch(`${USERS_URL}/${userId}/following`);
+  if (!response.ok) throw new Error('Failed to fetch the people that you follow');
+  return response.json();
+}
+
+export async function searchUsers(name: string): Promise<Person[]> {
+  const response = await apiFetch(`${USERS_URL}/search?q=${encodeURIComponent(name)}`);
+  if (!response.ok) throw new Error('Failed to search people');
   return response.json();
 }
 

@@ -1,0 +1,31 @@
+.follow {
+  flex: none;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--color-action);
+  font-weight: 700;
+  background: var(--color-action-tint);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.follow:hover:not(:disabled) {
+  color: var(--color-on-action);
+  background: var(--color-action);
+}
+
+.follow[aria-pressed="true"] {
+  color: var(--color-ink);
+  background: none;
+  border-color: var(--color-control-line);
+}
+
+.follow[aria-pressed="true"]:hover:not(:disabled) {
+  color: var(--color-ink);
+  background: var(--color-menu);
+}
+
+.follow:disabled {
+  opacity: 0.5;
+}
