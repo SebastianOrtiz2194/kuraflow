@@ -6,7 +6,7 @@
   flex-direction: column;
   gap: 28px;
   width: 225px;
-  height: 100dvh;
+  height: var(--screen-height);
   padding: var(--spacing-8) 20px var(--spacing-6);
   overflow-y: auto;
   background: var(--color-menu);

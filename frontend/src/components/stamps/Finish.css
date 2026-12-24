@@ -4,7 +4,7 @@
   gap: var(--spacing-2);
   align-items: center;
   justify-content: center;
-  min-height: 100dvh;
+  min-height: var(--screen-height);
   padding: var(--spacing-8) 20px;
   font-size: var(--text-lg);
   text-align: center;

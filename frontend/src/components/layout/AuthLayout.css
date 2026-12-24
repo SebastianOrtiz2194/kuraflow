@@ -1,13 +1,13 @@
 .auth {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  height: var(--screen-height);
 }
 
 .auth header {
   display: flex;
   justify-content: center;
-  padding: 30px 18px 0;
+  padding: 24px 18px 0;
 }
 
 .auth-logo {
@@ -17,12 +17,12 @@
 
 .auth main {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   flex-direction: column;
   justify-content: center;
   width: min(100%, 436px);
   margin-inline: auto;
-  padding: 28px 18px 12px;
+  padding: 20px 18px 8px;
 }
 
 .auth h1 {
@@ -43,7 +43,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  margin-top: 22px;
+  margin-top: 18px;
 }
 
 .auth .btn-lg {
@@ -60,7 +60,7 @@
 }
 
 .auth-footer {
-  margin-top: 20px;
+  margin-top: 16px;
   color: var(--color-soft);
   text-align: center;
 }
@@ -79,13 +79,26 @@
   border-radius: var(--radius-md);
 }
 
-/* Nothing stands on this line, so the ground below it is shorter */
-.auth .scene {
-  height: 242px;
+/*
+ * Nothing stands on this line, so the picture ends below it, at 242 units. When the form needs the space, the picture
+ * first loses the water at the bottom, down to 200 units, and then gets smaller.
+ */
+.auth footer {
+  flex: 0 1 calc(242 * clamp(var(--unit-min, 1px), 100vw / var(--page-scale) / 1280, 1.6px));
+  min-height: calc(242 * var(--unit-min, 1px));
+  container-type: size;
+}
+
+.auth .route-frame {
+  --unit: clamp(var(--unit-min, 1px), 100cqw / 1280, min(1.6px, 100cqh / 200));
+}
+
+.auth .route-view {
+  height: 100cqh;
 }
 
 @media (max-width: 768px) {
-  .auth .scene {
-    zoom: 0.8;
+  .auth {
+    --unit-min: 0.8px;
   }
 }

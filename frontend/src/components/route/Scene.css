@@ -1,111 +1,27 @@
-/* The same sizes as the line of the dashboard. The page makes it bigger or smaller with zoom. */
-.scene {
+.scene-places {
   --place: calc(250% / 7);
 
   position: relative;
-  height: 292px;
-  overflow: hidden;
-}
-
-.scene-picture {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: max(1280px, 100%);
-  height: 264px;
-  background: var(--scene) center / 100% 100%;
-  transform: translateX(-50%);
-}
-
-.scene-line {
-  position: absolute;
-  top: 170px;
-  right: 0;
-  left: 0;
-  height: 22px;
-}
-
-.scene-line svg {
-  display: block;
-}
-
-.scene-line-done {
-  right: auto;
-  left: -100vw;
-  width: calc(100vw + var(--place));
-}
-
-.scene.in-japan .scene-line-done {
-  background: var(--color-track-shade);
-}
-
-.scene-places {
-  position: relative;
-  max-width: 860px;
+  max-width: calc(860 * var(--unit));
   height: 100%;
   margin-inline: auto;
 }
 
-.scene-vehicle {
-  position: absolute;
-  left: var(--place);
-  background: var(--vehicle) center / 100% 100%;
-}
-
-.scene.in-japan .scene-vehicle {
-  top: 91px;
-  width: 286px;
-  height: 143px;
-  margin-left: -143px;
-}
-
-.scene.in-sydney .scene-vehicle {
-  top: 97px;
-  width: 270px;
-  height: 139px;
-  margin-left: -135px;
-}
-
-.scene-stops {
-  position: absolute;
-  top: 184px;
-  right: 0;
-  left: 0;
-  display: flex;
-}
-
-.scene-stops > div {
-  display: flex;
+.scene-places .stop {
   flex: 1 0 0;
-  flex-direction: column;
-  gap: 4px;
-  align-items: center;
-  justify-content: flex-end;
-  height: 104px;
-  color: var(--color-soft);
-  font-size: var(--text-sm);
-  line-height: 1.3;
-  white-space: nowrap;
 }
 
-.scene-stops > .is-current {
-  color: var(--color-ink);
-  font-weight: 700;
+.scene-places .stop:not(.stop-current) {
+  color: var(--color-soft);
 }
 
 /* Five stops fit on a phone, and the train is in the middle */
 @media (max-width: 768px) {
-  .scene {
+  .scene-places {
     --place: 50%;
   }
 
-  .scene-stops > div:nth-child(n + 6) {
+  .scene-places .stop:nth-child(n + 6) {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .scene-vehicle {
-    animation: arrive 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.4s backwards;
   }
 }

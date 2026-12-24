@@ -16,7 +16,7 @@
 }
 
 .search-results {
-  max-height: min(24rem, 50dvh);
+  max-height: min(24rem, var(--screen-height) / 2);
   margin-top: var(--spacing-3);
   overflow-y: auto;
   list-style: none;
