@@ -1,7 +1,6 @@
 package com.kuraflow.user.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.kuraflow.user.entity.PushSubscription;
 import com.kuraflow.user.repository.PushSubscriptionRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -58,7 +57,7 @@ public class PushNotificationService {
         if (pushService == null) {
             return;
         }
-        String payload = toJson(message);
+        String payload = objectMapper.writeValueAsString(message);
         for (PushSubscription subscription : repository.findByUserId(userId)) {
             sendTo(subscription, payload);
         }
@@ -79,14 +78,6 @@ public class PushNotificationService {
             Thread.currentThread().interrupt();
         } catch (Exception e) {
             log.warn("A notification could not be sent", e);
-        }
-    }
-
-    private String toJson(PushMessage message) {
-        try {
-            return objectMapper.writeValueAsString(message);
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException(e);
         }
     }
 }

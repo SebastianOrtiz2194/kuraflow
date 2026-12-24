@@ -3,10 +3,8 @@ package com.kuraflow.gamification.service;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -16,17 +14,14 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class UserServiceClient {
 
-    private final RestTemplate restTemplate;
-    private final String userServiceBaseUrl;
+    private final RestClient userService;
     private final Map<UUID, CachedProfile> profileCache = new ConcurrentHashMap<>();
     private static final long CACHE_TTL_MS = TimeUnit.MINUTES.toMillis(5);
 
     private record CachedProfile(String displayName, String avatarUrl, long cachedAt) {}
 
-    public UserServiceClient(RestTemplate restTemplate,
-                             @Value("${app.user-service.base-url}") String userServiceBaseUrl) {
-        this.restTemplate = restTemplate;
-        this.userServiceBaseUrl = userServiceBaseUrl;
+    public UserServiceClient(RestClient.Builder builder, @Value("${app.user-service.base-url}") String baseUrl) {
+        this.userService = builder.baseUrl(baseUrl).build();
     }
 
     public String getDisplayName(UUID userId) {
@@ -60,17 +55,15 @@ public class UserServiceClient {
         if (toFetch.isEmpty()) return;
 
         try {
-            String url = userServiceBaseUrl + "/api/system/users/profiles";
-            ResponseEntity<Map<UUID, Map<String, Object>>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.POST,
-                    new org.springframework.http.HttpEntity<>(new ArrayList<>(toFetch)),
-                    new ParameterizedTypeReference<>() {}
-            );
+            Map<UUID, Map<String, Object>> profiles = userService.post()
+                    .uri("/api/system/users/profiles")
+                    .body(List.copyOf(toFetch))
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
 
-            if (response.getBody() != null) {
+            if (profiles != null) {
                 long now = System.currentTimeMillis();
-                for (var entry : response.getBody().entrySet()) {
+                for (var entry : profiles.entrySet()) {
                     UUID id = entry.getKey();
                     Map<String, Object> data = entry.getValue();
                     String displayName = data != null && data.get("displayName") != null
@@ -89,15 +82,9 @@ public class UserServiceClient {
 
     public List<UUID> getFollowingIds(UUID userId) {
         try {
-            String url = userServiceBaseUrl + "/api/system/users/" + userId + "/following";
-            ResponseEntity<List<UUID>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.GET,
-                    null,
-                    new ParameterizedTypeReference<>() {}
-            );
-            if (response.getBody() != null) {
-                return response.getBody();
+            List<UUID> ids = userService.get().uri("/api/system/users/{id}/following", userId).retrieve().body(new ParameterizedTypeReference<>() {});
+            if (ids != null) {
+                return ids;
             }
         } catch (Exception e) {
             log.warn("Failed to fetch following IDs for user {}: {}", userId, e.getMessage());
@@ -107,15 +94,9 @@ public class UserServiceClient {
 
     public List<UUID> getUsersAtLocalHour(int hour) {
         try {
-            String url = userServiceBaseUrl + "/api/system/users/timezone/" + hour;
-            ResponseEntity<List<UUID>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.GET,
-                    null,
-                    new ParameterizedTypeReference<>() {}
-            );
-            if (response.getBody() != null) {
-                return response.getBody();
+            List<UUID> ids = userService.get().uri("/api/system/users/timezone/{hour}", hour).retrieve().body(new ParameterizedTypeReference<>() {});
+            if (ids != null) {
+                return ids;
             }
         } catch (Exception e) {
             log.warn("Failed to fetch users at local hour {}: {}", hour, e.getMessage());

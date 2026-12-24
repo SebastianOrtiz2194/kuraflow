@@ -2,10 +2,9 @@ package com.kuraflow.gamification.service;
 
 import com.kuraflow.gamification.dto.ActivityHeatmapDto;
 import com.kuraflow.gamification.dto.ActivityItemDto;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -26,8 +25,7 @@ public class ActivityHistoryService {
     private static final String ACTIVITY_KEY_PREFIX = "activity:";
     private static final String DAILY_MAP_PREFIX = "activity:daily:";
     private static final int MAX_ACTIVITIES = 20;
-    private static final ObjectMapper objectMapper = new ObjectMapper()
-            .registerModule(new JavaTimeModule());
+    private static final ObjectMapper objectMapper = new ObjectMapper();
 
     private final StringRedisTemplate redisTemplate;
 
@@ -65,7 +63,7 @@ public class ActivityHistoryService {
             }
             redisTemplate.opsForHash().put(dailyHashKey, dateKey, count + ":" + totalXp);
 
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Failed to serialize activity for user {}", userId, e);
         }
     }

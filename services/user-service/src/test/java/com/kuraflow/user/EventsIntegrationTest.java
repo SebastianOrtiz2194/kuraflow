@@ -12,14 +12,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.kafka.support.serializer.JsonSerializer;
+import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.KafkaContainer;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.kafka.ConfluentKafkaContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -36,10 +35,10 @@ class EventsIntegrationTest {
 
     @Container
     @SuppressWarnings("resource")
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
     @Container
     @SuppressWarnings("resource")
-    static final KafkaContainer KAFKA = new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.5.3"));
+    static final ConfluentKafkaContainer KAFKA = new ConfluentKafkaContainer("confluentinc/cp-kafka:7.5.3");
 
     @DynamicPropertySource
     static void services(DynamicPropertyRegistry registry) {
@@ -73,7 +72,7 @@ class EventsIntegrationTest {
     }
 
     private static void send(String topic, Object event) {
-        JsonSerializer<Object> json = new JsonSerializer<>();
+        JacksonJsonSerializer<Object> json = new JacksonJsonSerializer<>();
         try (KafkaProducer<String, Object> producer = new KafkaProducer<>(
                 Map.of("bootstrap.servers", KAFKA.getBootstrapServers()), new StringSerializer(), json)) {
             producer.send(new ProducerRecord<>(topic, "key", event));

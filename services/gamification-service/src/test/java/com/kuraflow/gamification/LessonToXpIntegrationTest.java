@@ -19,15 +19,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.kafka.support.serializer.JsonSerializer;
+import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.KafkaContainer;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.kafka.ConfluentKafkaContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -45,10 +44,10 @@ class LessonToXpIntegrationTest {
 
     @Container
     @SuppressWarnings("resource")
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
     @Container
     @SuppressWarnings("resource")
-    static final KafkaContainer KAFKA = new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.5.3"));
+    static final ConfluentKafkaContainer KAFKA = new ConfluentKafkaContainer("confluentinc/cp-kafka:7.5.3");
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
@@ -100,8 +99,8 @@ class LessonToXpIntegrationTest {
     private static void send(String topic, Object event) {
         Map<String, Object> config = Map.of(
                 "bootstrap.servers", KAFKA.getBootstrapServers(),
-                JsonSerializer.TYPE_MAPPINGS, "lessonCompleted:" + LessonCompletedEvent.class.getName() + ",reviewCompleted:" + ReviewCompletedEvent.class.getName());
-        JsonSerializer<Object> json = new JsonSerializer<>();
+                JacksonJsonSerializer.TYPE_MAPPINGS, "lessonCompleted:" + LessonCompletedEvent.class.getName() + ",reviewCompleted:" + ReviewCompletedEvent.class.getName());
+        JacksonJsonSerializer<Object> json = new JacksonJsonSerializer<>();
         json.configure(config, false);
         try (KafkaProducer<String, Object> producer = new KafkaProducer<>(config, new StringSerializer(), json)) {
             producer.send(new ProducerRecord<>(topic, "key", event));

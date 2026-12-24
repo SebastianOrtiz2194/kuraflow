@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.kafka.support.mapping.AbstractJavaTypeMapper;
-import org.springframework.kafka.support.serializer.JsonDeserializer;
+import org.springframework.kafka.support.serializer.JacksonJsonDeserializer;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -34,7 +34,7 @@ class KafkaConsumerConfigTest {
     }
 
     private static Object deserialize(String typeHeader, String json) {
-        try (JsonDeserializer<Object> deserializer = new JsonDeserializer<>()) {
+        try (JacksonJsonDeserializer<Object> deserializer = new JacksonJsonDeserializer<>()) {
             deserializer.configure(consumerProperties(), false);
             RecordHeaders headers = new RecordHeaders();
             headers.add(AbstractJavaTypeMapper.DEFAULT_CLASSID_FIELD_NAME, typeHeader.getBytes(StandardCharsets.UTF_8));

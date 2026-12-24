@@ -5,7 +5,7 @@
 
 [![CI](https://github.com/SebastianOrtiz2194/kuraflow/actions/workflows/ci.yml/badge.svg)](https://github.com/SebastianOrtiz2194/kuraflow/actions/workflows/ci.yml)
 ![Java 21](https://img.shields.io/badge/Java-21-51608F)
-![Spring Boot 3](https://img.shields.io/badge/Spring_Boot-3-51608F)
+![Spring Boot 4](https://img.shields.io/badge/Spring_Boot-4-51608F)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-51608F)
 [![MIT license](https://img.shields.io/badge/License-MIT-CF6244)](LICENSE)
 
