@@ -86,7 +86,11 @@ services:
       - "127.0.0.1:8025:8025"
 
   auth-service:
-    build: ./services/auth-service
+    build:
+      context: ./services
+      args:
+        SERVICE: auth-service
+        PORT: 8081
     container_name: KuraFlow-staging-auth
     depends_on:
       postgres:
@@ -104,7 +108,11 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
 
   user-service:
-    build: ./services/user-service
+    build:
+      context: ./services
+      args:
+        SERVICE: user-service
+        PORT: 8082
     container_name: KuraFlow-staging-user
     depends_on:
       postgres:
@@ -120,7 +128,11 @@ services:
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@kuraflow.com}
 
   content-service:
-    build: ./services/content-service
+    build:
+      context: ./services
+      args:
+        SERVICE: content-service
+        PORT: 8083
     container_name: KuraFlow-staging-content
     depends_on:
       postgres:
@@ -132,7 +144,11 @@ services:
       SPRING_DATA_REDIS_HOST: redis
 
   progress-service:
-    build: ./services/progress-service
+    build:
+      context: ./services
+      args:
+        SERVICE: progress-service
+        PORT: 8084
     container_name: KuraFlow-staging-progress
     depends_on:
       postgres:
@@ -145,7 +161,11 @@ services:
       APP_CONTENT_SERVICE_BASE_URL: http://content-service:8083
 
   gamification-service:
-    build: ./services/gamification-service
+    build:
+      context: ./services
+      args:
+        SERVICE: gamification-service
+        PORT: 8085
     container_name: KuraFlow-staging-gamification
     depends_on:
       postgres:
@@ -161,7 +181,11 @@ services:
       APP_USER_SERVICE_BASE_URL: http://user-service:8082
 
   gateway-service:
-    build: ./services/gateway-service
+    build:
+      context: ./services
+      args:
+        SERVICE: gateway-service
+        PORT: 8080
     container_name: KuraFlow-staging-gateway
     depends_on:
       - auth-service

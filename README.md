@@ -54,7 +54,7 @@ Solid lines are REST calls and dotted lines are Kafka events. The services share
 
 ## Run it
 
-You need Docker and JDK 21.
+You only need Docker.
 
 ```bash
 git clone https://github.com/SebastianOrtiz2194/kuraflow.git
@@ -65,18 +65,17 @@ cp .env.example .env
 In `.env`, set `DB_PASSWORD` to any password and `JWT_SECRET` to the output of `openssl rand -base64 48`. Then build and start everything:
 
 ```bash
-(cd services && ./mvnw package -DskipTests)
 docker compose -f docker-compose.staging.yml up -d --build
 ```
 
-After a minute or two, open <http://localhost:3000> and create an account. The emails that the app sends, like password resets, wait for you at <http://localhost:8025>. To stop, run `docker compose -f docker-compose.staging.yml down`. Add `-v` to delete the data too.
+The first time it downloads and builds everything, which takes a few minutes. Then open <http://localhost:3000> and create an account. The emails that the app sends, like password resets, wait for you at <http://localhost:8025>. To stop, run `docker compose -f docker-compose.staging.yml down`. Add `-v` to delete the data too.
 
 <details>
 <summary><b>Run it for development</b></summary>
 
 <br>
 
-This also needs Node.js 20 or newer. Set `DB_PASSWORD=password` in `.env`, which is what the development database uses.
+This also needs JDK 21 and Node.js 24. Set `DB_PASSWORD=password` in `.env`, which is what the development database uses.
 
 ```bash
 docker compose -f infra/docker-compose.yml up -d
