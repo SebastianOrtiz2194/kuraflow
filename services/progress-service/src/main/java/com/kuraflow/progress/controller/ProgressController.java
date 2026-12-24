@@ -44,4 +44,10 @@ public class ProgressController {
         UserProgress progress = progressService.getLessonProgress(userDetails.getId(), lessonId);
         return ResponseEntity.ok(progress);
     }
+
+    @PostMapping("/practice")
+    public ResponseEntity<Void> recordPractice(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        progressService.recordPractice(userDetails.getId());
+        return ResponseEntity.noContent().build();
+    }
 }

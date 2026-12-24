@@ -1,6 +1,7 @@
 package com.kuraflow.progress.service;
 
 import com.kuraflow.shared.events.LessonCompletedEvent;
+import com.kuraflow.shared.events.PracticeCompletedEvent;
 import com.kuraflow.shared.events.ReviewCompletedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +22,9 @@ public class KafkaEventPublisher {
     @Value("${app.kafka.topics.review-completed}")
     private String reviewCompletedTopic;
 
+    @Value("${app.kafka.topics.practice-completed}")
+    private String practiceCompletedTopic;
+
     public void publishLessonCompleted(LessonCompletedEvent event) {
         log.info("Publishing lesson completed event for user {} and lesson {}", event.getUserId(), event.getLessonId());
         kafkaTemplate.send(lessonCompletedTopic, event.getUserId().toString(), event);
@@ -29,5 +33,10 @@ public class KafkaEventPublisher {
     public void publishReviewCompleted(ReviewCompletedEvent event) {
         log.info("Publishing review completed event for user {} and card {}", event.getUserId(), event.getCardId());
         kafkaTemplate.send(reviewCompletedTopic, event.getUserId().toString(), event);
+    }
+
+    public void publishPracticeCompleted(PracticeCompletedEvent event) {
+        log.info("Publishing practice completed event for user {}", event.getUserId());
+        kafkaTemplate.send(practiceCompletedTopic, event.getUserId().toString(), event);
     }
 }

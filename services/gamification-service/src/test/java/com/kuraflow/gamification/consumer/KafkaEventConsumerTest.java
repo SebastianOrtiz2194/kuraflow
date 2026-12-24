@@ -6,6 +6,7 @@ import com.kuraflow.gamification.service.BadgeFacts;
 import com.kuraflow.gamification.service.DailyQuestService;
 import com.kuraflow.gamification.service.StreakService;
 import com.kuraflow.shared.events.LessonCompletedEvent;
+import com.kuraflow.shared.events.PracticeCompletedEvent;
 import com.kuraflow.shared.events.ReviewCompletedEvent;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -73,6 +74,16 @@ class KafkaEventConsumerTest {
 
         verify(streakService).processActivity(userId, now, 0, false, false, BadgeFacts.NONE);
         verify(activityHistoryService).recordActivity(userId, "REVIEW_COMPLETED", "Practised a flashcard early", 0, now);
+        verifyNoInteractions(dailyQuestService);
+    }
+
+    @Test
+    @DisplayName("A practice quiz is a day of study, but earns nothing")
+    void practiceKeepsTheStreak() {
+        consumer.handlePracticeCompleted(PracticeCompletedEvent.builder().userId(userId).timestamp(now).build());
+
+        verify(streakService).processActivity(userId, now, 0, false, false, BadgeFacts.NONE);
+        verify(activityHistoryService).recordActivity(userId, "PRACTICE_COMPLETED", "Did a practice quiz", 0, now);
         verifyNoInteractions(dailyQuestService);
     }
 

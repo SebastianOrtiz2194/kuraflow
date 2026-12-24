@@ -9,6 +9,7 @@ import com.kuraflow.progress.repository.UserProgressRepository;
 import com.kuraflow.progress.service.KafkaEventPublisher;
 import com.kuraflow.progress.service.ProgressService;
 import com.kuraflow.shared.events.LessonCompletedEvent;
+import com.kuraflow.shared.events.PracticeCompletedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
@@ -116,5 +118,11 @@ public class ProgressServiceImpl implements ProgressService {
     @Transactional(readOnly = true)
     public List<UserProgress> getUserProgressList(UUID userId) {
         return userProgressRepository.findByUserId(userId);
+    }
+
+    /** Practice earns nothing and changes no lesson, but it is a day of study. */
+    @Override
+    public void recordPractice(UUID userId) {
+        kafkaEventPublisher.publishPracticeCompleted(PracticeCompletedEvent.builder().userId(userId).timestamp(Instant.now()).build());
     }
 }
