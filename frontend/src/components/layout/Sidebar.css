@@ -59,7 +59,10 @@
   color: var(--color-logo);
 }
 
-.sidebar-search {
+.sidebar-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin-top: auto;
 }
 

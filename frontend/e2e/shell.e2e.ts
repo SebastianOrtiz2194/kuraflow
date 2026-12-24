@@ -36,12 +36,30 @@ test('on a phone, the bar shows the open page and the settings are one tap from 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/lessons');
   const bar = page.getByRole('navigation', { name: 'Main' });
-  await expect(bar.getByRole('link')).toHaveText(['Lessons', /^Flashcards/, 'Dashboard', 'Leaderboard', 'Profile']);
+  await expect(bar.getByRole('link')).toHaveText(['Lessons', /^Flashcards/, 'Dashboard', 'Leaderboard', /^Profile1 new notifications$/]);
   await expect(bar.getByRole('link', { name: 'Lessons' })).toHaveAttribute('aria-current', 'page');
 
   await bar.getByRole('link', { name: 'Profile' }).click();
   await page.getByRole('main').getByRole('link', { name: 'Settings' }).click();
   await expect(page).toHaveURL(/\/settings$/);
+});
+
+test('the notifications open from the menu, and are not new after that', async ({ page }) => {
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Notifications (1 new)' }).click();
+
+  const read = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/users/notifications/read'));
+  const list = page.getByRole('dialog', { name: 'Notifications' }).getByRole('listitem');
+  await expect(list).toHaveText([/^Kenji Abe follows you.*NewToday$/, /New badge: First Steps/]);
+  await read;
+  expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
+});
+
+test('on a phone, the notifications are one tap from the profile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/profile');
+  await page.getByRole('main').getByRole('button', { name: 'Notifications (1 new)' }).click();
+  await expect(page.getByText('Kenji Abe follows you')).toBeVisible();
 });
 
 test('the first Tab offers to skip the menu', async ({ page }) => {

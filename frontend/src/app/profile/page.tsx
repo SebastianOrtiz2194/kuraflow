@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { BadgeSeal } from '@/components/badges/BadgeSeal';
 import { Icon } from '@/components/brand/Icon';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { NotificationsButton } from '@/components/layout/Notifications';
 import { Avatar } from '@/components/people/Avatar';
 import { CardsKnown } from '@/components/stats/CardsKnown';
 import { YearOfStudy } from '@/components/stats/YearOfStudy';
@@ -32,10 +33,13 @@ export default function ProfilePage() {
   });
 
   const settings = (
-    <Link href="/settings" className="round-button">
-      <Icon name="settings" />
-      <span className="sr-only">Settings</span>
-    </Link>
+    <div className="phone-only profile-buttons">
+      <NotificationsButton className="round-button"><span className="sr-only">Notifications</span></NotificationsButton>
+      <Link href="/settings" className="round-button">
+        <Icon name="settings" />
+        <span className="sr-only">Settings</span>
+      </Link>
+    </div>
   );
 
   if (failed) {
