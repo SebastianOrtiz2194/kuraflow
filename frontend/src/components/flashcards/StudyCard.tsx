@@ -12,7 +12,7 @@ function sizeOf(text: string): 'word' | 'phrase' | 'sentence' {
 }
 
 /** A folded card: the word is on the front, and it opens downwards to show the answer below it. */
-export function StudyCard({ card, isOpen }: { card: FlashcardResponse; isOpen: boolean }) {
+export function StudyCard({ card, isOpen }: { card: Pick<FlashcardResponse, 'front' | 'back'>; isOpen: boolean }) {
   const { front, back } = card;
   const answer = useRef<HTMLDivElement>(null);
   const sound = front.reading && front.reading !== front.text ? front.reading : front.pronunciation;

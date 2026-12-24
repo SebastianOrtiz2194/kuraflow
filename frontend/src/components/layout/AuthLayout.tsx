@@ -1,40 +1,38 @@
 import React from 'react';
 import Link from 'next/link';
+import { Logo } from '@/components/brand/Logo';
+import { Scene } from '@/components/route/Scene';
+import { COURSES } from '@/lib/courses';
+import { useChosenCourse } from '@/lib/useChosenCourse';
 import './AuthLayout.css';
 
 interface AuthLayoutProps {
-  children: React.ReactNode;
   title: string;
-  subtitle: string;
+  subtitle?: string;
+  children: React.ReactNode;
+  /** Another way to go on, under the form. */
+  footer?: React.ReactNode;
 }
 
-export const AuthLayout: React.FC<AuthLayoutProps> = ({ children, title, subtitle }) => {
+/** A form on the platform, with the train or the ferry waiting below. */
+export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProps) {
+  const course = useChosenCourse() ?? COURSES.ja;
   return (
-    <div className="auth-layout-container">
-      <div className="auth-sidebar">
-        <div className="auth-sidebar-pattern" />
-        <div className="auth-sidebar-content">
-          <h1 className="auth-sidebar-title">Master Languages Faster with KuraFlow</h1>
-          <p className="auth-sidebar-subtitle">
-            Experience a smarter way to learn languages with our adaptive Spaced Repetition System and gamified learning engine.
-          </p>
-        </div>
-      </div>
-      
-      <div className="auth-main">
-        <div className="auth-form-container">
-          <Link href="/" className="auth-logo" style={{ textDecoration: 'none' }}>
-            🏔️ <span>KuraFlow</span>
-          </Link>
-          
-          <div className="auth-form-header">
-            <h2 className="auth-form-title">{title}</h2>
-            <p className="auth-form-subtitle">{subtitle}</p>
-          </div>
-          
-          {children}
-        </div>
-      </div>
+    <div className="auth">
+      <header>
+        <Link href="/" className="auth-logo"><Logo width={168} /></Link>
+      </header>
+      <main>
+        <h1>{title}</h1>
+        {subtitle && <p className="auth-subtitle">{subtitle}</p>}
+        {children}
+        {footer && <p className="auth-footer">{footer}</p>}
+      </main>
+      <footer><Scene course={course} /></footer>
     </div>
   );
-};
+}
+
+export function AuthError({ children }: { children: string }) {
+  return <p role="alert" className="auth-error">{children}</p>;
+}

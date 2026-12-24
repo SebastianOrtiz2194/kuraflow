@@ -2,7 +2,7 @@
 
 import React, { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { AuthLayout } from '@/components/layout/AuthLayout';
+import { AuthError, AuthLayout } from '@/components/layout/AuthLayout';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { resetPassword, resetTokenFromHash } from '@/lib/passwordReset';
@@ -21,8 +21,8 @@ export default function ResetPasswordPage() {
   const [isDone, setIsDone] = useState(false);
   const [rejectedToken, setRejectedToken] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!token) return;
     setError('');
     setIsLoading(true);
@@ -37,48 +37,44 @@ export default function ResetPasswordPage() {
     } else if (result === 'too-many') {
       setError('Too many attempts. Please wait a minute and try again.');
     } else {
-      setError("We couldn't save your new password. Please try again.");
+      setError('We couldn’t save your new password. Please try again.');
     }
   };
 
   if (isDone) {
     return (
-      <AuthLayout title="Password Changed" subtitle="Sign in with your new password. Your other devices will be signed out within 15 minutes.">
-        <div className="auth-form-footer">
-          <Link href="/login" className="auth-link">Go to login</Link>
-        </div>
+      <AuthLayout
+        title="Your password is changed"
+        subtitle="Sign in with the new one. Your other devices will be signed out within 15 minutes."
+      >
+        <Link href="/login" className="btn btn-primary btn-lg">Sign in</Link>
       </AuthLayout>
     );
   }
 
   if (hash !== null && (!token || token === rejectedToken)) {
     return (
-      <AuthLayout title="This Link Doesn't Work" subtitle="It was already used, or it is more than 30 minutes old.">
-        <div className="auth-form-footer">
-          <Link href="/forgot-password" className="auth-link">Ask for a new link</Link>
-        </div>
+      <AuthLayout title="This link doesn’t work" subtitle="It was already used, or it is more than 30 minutes old.">
+        <Link href="/forgot-password" className="btn btn-primary btn-lg">Ask for a new link</Link>
       </AuthLayout>
     );
   }
 
   return (
-    <AuthLayout title="Choose a New Password" subtitle="Use at least 8 characters.">
-      <form className="auth-form" onSubmit={handleSubmit}>
+    <AuthLayout title="Choose a new password">
+      <form onSubmit={handleSubmit}>
         <Input
-          label="New Password"
+          label="New password"
+          hint="At least 8 characters."
           type="password"
           autoComplete="new-password"
           minLength={8}
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={event => setPassword(event.target.value)}
           required
         />
-
-        {error && <div role="alert" style={{ color: 'var(--color-seal-text)', fontSize: 'var(--text-base)', textAlign: 'center' }}>{error}</div>}
-
-        <Button type="submit" variant="primary" size="lg" disabled={isLoading || !token} style={{ marginTop: '0.5rem' }}>
-          {isLoading ? 'Saving...' : 'Save New Password'}
-        </Button>
+        {error && <AuthError>{error}</AuthError>}
+        <Button type="submit" size="lg" isLoading={isLoading} disabled={!token}>Save the new password</Button>
       </form>
     </AuthLayout>
   );

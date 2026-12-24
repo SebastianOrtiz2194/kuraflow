@@ -3,39 +3,18 @@ import { headers } from "next/headers";
 import { ThemeWatcher } from "@/components/layout/ThemeWatcher";
 import { ToastProvider } from "@/components/ui/Toast";
 import { UserProvider } from "@/context/UserContext";
+import { SITE } from "@/lib/site";
 import { themeScript } from "@/lib/themeScript";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://kuraflow.com'),
-  title: "KuraFlow | Master Japanese & English",
-  description: "Experience a smarter way to learn languages with KuraFlow's adaptive SRS and gamified learning engine.",
+  metadataBase: new URL(SITE.url),
+  title: SITE.title,
+  description: SITE.description,
   manifest: "/manifest.json",
-  keywords: ["language learning", "japanese", "english", "spaced repetition", "srs", "gamified learning"],
-  authors: [{ name: "KuraFlow Team" }],
-  openGraph: {
-    title: "KuraFlow | Master Japanese & English",
-    description: "Experience a smarter way to learn languages with KuraFlow's adaptive SRS and gamified learning engine.",
-    url: "https://kuraflow.com",
-    siteName: "KuraFlow",
-    images: [
-      {
-        url: "/opengraph-image",
-        width: 1200,
-        height: 630,
-        alt: "KuraFlow Cover Image",
-      },
-    ],
-    locale: "en_US",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "KuraFlow | Master Japanese & English",
-    description: "Experience a smarter way to learn languages with KuraFlow's adaptive SRS and gamified learning engine.",
-    images: ["/opengraph-image"],
-  },
+  openGraph: { title: SITE.title, description: SITE.description, url: SITE.url, siteName: SITE.name, locale: "en_US", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
