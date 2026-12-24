@@ -45,7 +45,6 @@ app:
       lesson-completed: lesson.completed
       review-completed: review.completed
       practice-completed: practice.completed
-      streak-updated: streak.updated
       badge-earned: badge.earned
   leaderboard:
     weekly-key: "leaderboard:weekly"

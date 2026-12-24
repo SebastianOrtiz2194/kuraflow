@@ -87,7 +87,7 @@ public class BadgeService {
                     .userId(userId)
                     .badgeCode(badge.getCode())
                     .badgeName(badge.getName())
-                    .iconUrl(badge.getIconUrl())
+                    .badgeDescription(badge.getDescription())
                     .timestamp(System.currentTimeMillis())
                     .build();
             kafkaTemplate.send(badgeEarnedTopic, userId.toString(), event);

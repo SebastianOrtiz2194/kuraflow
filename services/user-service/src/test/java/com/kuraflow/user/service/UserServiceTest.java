@@ -8,8 +8,10 @@ import com.kuraflow.user.entity.User;
 import com.kuraflow.user.entity.UserFollow;
 import com.kuraflow.user.entity.UserFollowId;
 import com.kuraflow.user.exception.UserNotFoundException;
+import com.kuraflow.user.repository.NotificationRepository;
 import com.kuraflow.user.repository.UserFollowRepository;
 import com.kuraflow.user.repository.UserRepository;
+import com.kuraflow.user.repository.UserSettingsRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,6 +38,15 @@ class UserServiceTest {
 
     @Mock
     private UserFollowRepository userFollowRepository;
+
+    @Mock
+    private UserSettingsRepository userSettingsRepository;
+
+    @Mock
+    private NotificationRepository notificationRepository;
+
+    @Mock
+    private NotificationService notificationService;
 
     @InjectMocks
     private UserService userService;

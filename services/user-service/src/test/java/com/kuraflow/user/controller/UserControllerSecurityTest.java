@@ -24,6 +24,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -106,6 +107,19 @@ class UserControllerSecurityTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.validationErrors.avatarUrl").exists())
                 .andExpect(jsonPath("$.validationErrors.displayName").exists());
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void oddSettingsAreRejected() throws Exception {
+        mockMvc.perform(put("/api/users/me/settings")
+                        .header("Authorization", aliceBearer(alice, JwtClaims.ACCESS_TOKEN))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"course\":\"fr\",\"dailyGoal\":5000,\"sounds\":true,\"theme\":\"dark\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors.course").exists())
+                .andExpect(jsonPath("$.validationErrors.dailyGoal").exists())
+                .andExpect(jsonPath("$.validationErrors.reminderEmails").exists());
         verifyNoInteractions(userService);
     }
 
