@@ -6,19 +6,31 @@ import com.kuraflow.user.repository.PushSubscriptionRepository;
 import com.kuraflow.user.service.PushNotificationService.PushMessage;
 import nl.martijndwars.webpush.Notification;
 import nl.martijndwars.webpush.PushService;
+import nl.martijndwars.webpush.Utils;
 import org.apache.http.HttpVersion;
 import org.apache.http.message.BasicHttpResponse;
+import org.bouncycastle.jce.interfaces.ECPrivateKey;
+import org.bouncycastle.jce.interfaces.ECPublicKey;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.sun.net.httpserver.HttpServer;
+
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.security.Security;
+import java.security.spec.ECGenParameterSpec;
+import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -54,6 +66,40 @@ class PushNotificationServiceTest {
 
         assertThatCode(() -> off.send(userId, MESSAGE)).doesNotThrowAnyException();
         verifyNoInteractions(repository);
+    }
+
+    @Test
+    @DisplayName("With real keys, the push service gets an encrypted message with our signature")
+    void encryptsTheMessage() throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("EC", BouncyCastleProvider.PROVIDER_NAME);
+        generator.initialize(new ECGenParameterSpec("secp256r1"));
+        KeyPair keys = generator.generateKeyPair();
+        Base64.Encoder base64 = Base64.getUrlEncoder().withoutPadding();
+        PushNotificationService real = new PushNotificationService(repository, new ObjectMapper(),
+                base64.encodeToString(Utils.encode((ECPublicKey) keys.getPublic())),
+                base64.encodeToString(Utils.encode((ECPrivateKey) keys.getPrivate())), "mailto:a@example.com");
+        AtomicReference<String> signature = new AtomicReference<>();
+        AtomicReference<byte[]> body = new AtomicReference<>();
+        HttpServer browser = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        browser.createContext("/", exchange -> {
+            signature.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            body.set(exchange.getRequestBody().readAllBytes());
+            exchange.sendResponseHeaders(201, -1);
+            exchange.close();
+        });
+        browser.start();
+        try {
+            PushSubscription subscription = subscription("phone");
+            subscription.setEndpoint("http://localhost:" + browser.getAddress().getPort() + "/phone");
+            when(repository.findByUserId(userId)).thenReturn(List.of(subscription));
+
+            real.send(userId, MESSAGE);
+        } finally {
+            browser.stop(0);
+        }
+
+        assertThat(signature.get()).isNotBlank();
+        assertThat(new String(body.get(), StandardCharsets.ISO_8859_1)).isNotEmpty().doesNotContain("Week One");
     }
 
     @Test
