@@ -1,0 +1,123 @@
+package com.kuraflow.gamification;
+
+import com.kuraflow.gamification.dto.ActivityItemDto;
+import com.kuraflow.gamification.dto.DailyQuestDto;
+import com.kuraflow.gamification.dto.UserBadgeDto;
+import com.kuraflow.gamification.dto.UserProfileDto;
+import com.kuraflow.gamification.service.ActivityHistoryService;
+import com.kuraflow.gamification.service.DailyQuestService;
+import com.kuraflow.gamification.service.ProfileService;
+import com.kuraflow.shared.events.LessonCompletedEvent;
+import com.kuraflow.shared.events.ReviewCompletedEvent;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.producer.KafkaProducer;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.serialization.StringDeserializer;
+import org.apache.kafka.common.serialization.StringSerializer;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.kafka.support.serializer.JsonSerializer;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.KafkaContainer;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+/** From the message that progress-service sends to everything that the learner sees, with nothing faked in between. */
+@SpringBootTest(properties = "jwt.secret=test-secret-that-is-at-least-32-bytes-long")
+@Testcontainers(disabledWithoutDocker = true)
+class LessonToXpIntegrationTest {
+
+    @Container
+    @SuppressWarnings("resource")
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
+    @Container
+    @SuppressWarnings("resource")
+    static final KafkaContainer KAFKA = new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.5.3"));
+    @Container
+    @SuppressWarnings("resource")
+    static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
+
+    @DynamicPropertySource
+    static void services(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
+        registry.add("spring.data.redis.host", REDIS::getHost);
+        registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
+    }
+
+    @Autowired
+    private ProfileService profileService;
+    @Autowired
+    private DailyQuestService dailyQuestService;
+    @Autowired
+    private ActivityHistoryService activityHistoryService;
+
+    private final UUID userId = UUID.randomUUID();
+
+    @Test
+    @DisplayName("A lesson and a review become XP, a streak, badges, quests, a place on the leaderboard and history")
+    void aLessonBecomesXp() {
+        send("lesson.completed", LessonCompletedEvent.builder()
+                .userId(userId).lessonId(UUID.randomUUID()).score(100.0).xpAwarded(20).seconds(600)
+                .firstCompletion(true).firstPerfectScore(true).timestamp(Instant.now()).build());
+        send("review.completed", ReviewCompletedEvent.builder()
+                .userId(userId).cardId(UUID.randomUUID()).quality(4).xpAwarded(5).timestamp(Instant.now()).build());
+
+        // 20 for the lesson, 5 for the review, 20 for the first lesson and 50 for the first perfect score.
+        await().atMost(Duration.ofSeconds(40)).untilAsserted(() ->
+                assertThat(profileService.getUserProfile(userId).getTotalXp()).isEqualTo(95));
+
+        UserProfileDto profile = profileService.getUserProfile(userId);
+        assertThat(profile.getCurrentStreak()).isEqualTo(1);
+        assertThat(profile.getTotalLessonsCompleted()).isEqualTo(1);
+        assertThat(profile.getGlobalRank()).isEqualTo(1);
+        assertThat(profile.getBadges()).extracting(UserBadgeDto::getCode).containsExactlyInAnyOrder("FIRST_LESSON", "PERFECT_SCORE");
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertThat(dailyQuestService.getDailyQuests(userId)).extracting(DailyQuestDto::currentCount).containsExactly(1, 1, 25, 1));
+        assertThat(activityHistoryService.getRecentActivities(userId)).extracting(ActivityItemDto::xpEarned).containsExactlyInAnyOrder(20, 5);
+        assertThat(badgesAnnounced()).containsExactlyInAnyOrder("FIRST_LESSON", "PERFECT_SCORE");
+    }
+
+    /** With the same names for the types as progress-service. */
+    private static void send(String topic, Object event) {
+        Map<String, Object> config = Map.of(
+                "bootstrap.servers", KAFKA.getBootstrapServers(),
+                JsonSerializer.TYPE_MAPPINGS, "lessonCompleted:" + LessonCompletedEvent.class.getName() + ",reviewCompleted:" + ReviewCompletedEvent.class.getName());
+        JsonSerializer<Object> json = new JsonSerializer<>();
+        json.configure(config, false);
+        try (KafkaProducer<String, Object> producer = new KafkaProducer<>(config, new StringSerializer(), json)) {
+            producer.send(new ProducerRecord<>(topic, "key", event));
+        }
+    }
+
+    private List<String> badgesAnnounced() {
+        Map<String, Object> config = Map.of("bootstrap.servers", KAFKA.getBootstrapServers(), "group.id", "test", "auto.offset.reset", "earliest");
+        try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(config, new StringDeserializer(), new StringDeserializer())) {
+            consumer.subscribe(List.of("badge.earned"));
+            List<String> messages = new java.util.ArrayList<>();
+            await().atMost(Duration.ofSeconds(20)).until(() -> {
+                for (ConsumerRecord<String, String> message : consumer.poll(Duration.ofMillis(500))) messages.add(message.value());
+                return messages.size() >= 2;
+            });
+            return messages.stream().map(message -> message.replaceAll(".*\"badgeCode\":\"([A-Z0-9_]+)\".*", "$1")).toList();
+        }
+    }
+}

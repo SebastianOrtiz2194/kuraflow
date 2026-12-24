@@ -29,7 +29,7 @@ public class UserGamificationEventListener {
 
     @KafkaListener(topics = "user.registered", groupId = "user-service-group")
     public void handleUserRegistered(UserRegisteredEvent event) {
-        log.info("Received user.registered event for user: {} ({})", event.getUserId(), event.getEmail());
+        log.info("Received user.registered event for user: {}", event.getUserId());
         try {
             if (!userRepository.existsById(event.getUserId())) {
                 User user = User.builder()
