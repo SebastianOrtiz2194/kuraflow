@@ -1,5 +1,5 @@
 import { useUser } from '@/context/UserContext';
-import { getActivityDays, getLeaderboard } from './api';
+import { getActivityDays, getDailyQuests, getLeaderboard } from './api';
 import { loadCourseProgress } from './courseProgress';
 import { chosenCourse } from './courses';
 import { useLoad } from './useLoad';
@@ -10,11 +10,12 @@ export function useStudyData() {
   return useLoad('dashboard', async () => {
     const course = chosenCourse();
     refreshUser();
-    const [progress, activity, ranking] = await Promise.all([
+    const [progress, activity, ranking, quests] = await Promise.all([
       loadCourseProgress(course.code),
       getActivityDays(30).catch(() => []),
       getLeaderboard('weekly').catch(() => null),
+      getDailyQuests().catch(() => []),
     ]);
-    return { course, progress, activity, ranking };
+    return { course, progress, activity, ranking, quests };
   });
 }

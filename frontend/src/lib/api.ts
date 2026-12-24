@@ -1,4 +1,4 @@
-import { LeaderboardResponse, UserProfile, ActivityItem, CardSchedule, FlashcardDeckResponse, FlashcardResponse, Person } from './types';
+import { LeaderboardResponse, UserProfile, ActivityItem, DailyQuest, CardSchedule, FlashcardDeckResponse, FlashcardResponse, Person } from './types';
 import { API_BASE_URL, apiFetch } from './session';
 import type { ActivityDay } from './studyDays';
 
@@ -106,6 +106,17 @@ export async function getActivityDays(days: number): Promise<ActivityDay[]> {
   const response = await apiFetch(`${GAMIFICATION_URL}/profile/me/heatmap?days=${days}`);
   if (!response.ok) throw new Error('Failed to fetch activity days');
   return response.json();
+}
+
+export async function getDailyQuests(): Promise<DailyQuest[]> {
+  const response = await apiFetch(`${GAMIFICATION_URL}/quests/daily`);
+  if (!response.ok) throw new Error('Failed to fetch daily quests');
+  return response.json();
+}
+
+export async function claimQuest(questId: string): Promise<void> {
+  const response = await apiFetch(`${GAMIFICATION_URL}/quests/${questId}/claim`, { method: 'POST' });
+  if (!response.ok) throw new Error('Failed to claim the quest');
 }
 
 export async function getUserInfo(): Promise<import('./types').UserInfo> {

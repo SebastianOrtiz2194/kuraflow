@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import type { CardSchedule, FlashcardResponse, LessonDetailResponse, UserInfo, UserProfile } from '../src/lib/types';
+import type { CardSchedule, DailyQuest, FlashcardResponse, LessonDetailResponse, UserInfo, UserProfile } from '../src/lib/types';
 
 /** Small answers in the shape of the real API, so the pages can be checked without the services. */
 const user: UserInfo = {
@@ -91,6 +91,13 @@ const schedule: CardSchedule[] = cards.map((card, i) => ({
   daysByQuality: i === 0 ? { 0: 1, 1: 1, 2: 1, 3: 6, 4: 6, 5: 8 } : { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 },
 }));
 
+const quests: DailyQuest[] = [
+  { id: 'q1', title: 'Finish 2 lessons', targetCount: 2, currentCount: 1, xpReward: 30, completed: false, claimed: false },
+  { id: 'q2', title: 'Review 5 cards', targetCount: 5, currentCount: 5, xpReward: 20, completed: true, claimed: true },
+  { id: 'q3', title: 'Earn 40 XP', targetCount: 40, currentCount: 25, xpReward: 40, completed: false, claimed: false },
+  { id: 'q4', title: 'Get 100% in a lesson', targetCount: 1, currentCount: 1, xpReward: 50, completed: true, claimed: false },
+];
+
 const ranking = [
   { rank: 1, userId: 'user-2', displayName: 'Kenji Abe', avatarUrl: null, score: 420 },
   { rank: 2, userId: 'user-1', displayName: 'Hana Mori', avatarUrl: null, score: 340 },
@@ -129,6 +136,8 @@ function answer(path: string, query: URLSearchParams): unknown {
   if (path === '/gamification/profile/me') return profile;
   if (path === '/gamification/profile/me/history') return history;
   if (path === '/gamification/profile/me/heatmap') return activityDays(Number(query.get('days')));
+  if (path === '/gamification/quests/daily') return quests;
+  if (/^\/gamification\/quests\/[^/]+\/claim$/.test(path)) return {};
   if (path === '/gamification/leaderboard/friends') {
     return { type: 'friends', entries: [{ ...ranking[1], rank: 1 }], currentUser: { ...ranking[1], rank: 1 }, totalParticipants: 1 };
   }

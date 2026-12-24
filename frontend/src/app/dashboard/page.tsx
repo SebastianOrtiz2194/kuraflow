@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { DailyQuests } from '@/components/dashboard/DailyQuests';
 import { NextLesson } from '@/components/dashboard/NextLesson';
 import { PhoneLessons } from '@/components/dashboard/PhoneLessons';
 import { ReviewDeck } from '@/components/dashboard/ReviewDeck';
@@ -13,6 +14,8 @@ import { WeekStamps } from '@/components/stamps/WeekStamps';
 import { Button } from '@/components/ui/Button';
 import { Message } from '@/components/ui/Message';
 import { useUser } from '@/context/UserContext';
+import { getLeaderboard } from '@/lib/api';
+import type { LeaderboardResponse } from '@/lib/types';
 import { useStudyData } from '@/lib/useStudyData';
 import { useIsPhone } from '@/lib/useMediaQuery';
 import '../skeleton.css';
@@ -25,9 +28,15 @@ function greeting(hour: number): string {
 }
 
 export default function DashboardPage() {
-  const { displayName, currentStreak } = useUser();
+  const { displayName, currentStreak, refreshUser } = useUser();
   const { data, failed, retry } = useStudyData();
   const isPhone = useIsPhone();
+  const [newRanking, setNewRanking] = useState<LeaderboardResponse | null>(null);
+
+  const showNewXp = () => {
+    refreshUser();
+    getLeaderboard('weekly').then(setNewRanking).catch(() => {});
+  };
 
   if (failed) {
     return (
@@ -56,14 +65,15 @@ export default function DashboardPage() {
     );
   }
 
-  const { course, progress, activity, ranking } = data;
+  const { course, progress, activity, ranking, quests } = data;
   const now = new Date();
   const hello = `${greeting(now.getHours())}, ${displayName.split(' ')[0]}`;
   const week = <WeekStamps course={course} activity={activity} streak={currentStreak} />;
   const cards = (
-    <div className="dashboard-pair">
+    <div className="dashboard-cards">
       <TodayGoal activity={activity} progress={progress?.progress ?? []} />
-      <WeekRanking ranking={ranking} />
+      <DailyQuests quests={quests} onClaimed={showNewXp} />
+      <WeekRanking ranking={newRanking ?? ranking} />
     </div>
   );
 

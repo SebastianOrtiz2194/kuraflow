@@ -194,6 +194,16 @@ export interface UserProfile {
   badges: UserBadge[];
 }
 
+export interface DailyQuest {
+  id: string;
+  title: string;
+  targetCount: number;
+  currentCount: number;
+  xpReward: number;
+  completed: boolean;
+  claimed: boolean;
+}
+
 export interface ActivityItem {
   type: string;
   description: string;
