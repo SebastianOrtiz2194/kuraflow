@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @Slf4j
@@ -80,8 +81,8 @@ public class StreakService {
                 }
                 streak.setLastActivity(activityDate);
             } else if (activityDate.isAfter(lastActivityDate.plusDays(1))) {
-                long daysMissed = java.time.temporal.ChronoUnit.DAYS.between(lastActivityDate, activityDate) - 1;
-                
+                long daysMissed = daysMissed(lastActivityDate, activityDate);
+
                 if (streak.getStreakFreezes() >= daysMissed) {
                     log.info("Streak rescued by {} freezes for user {}", daysMissed, userId);
                     streak.setStreakFreezes((int) (streak.getStreakFreezes() - daysMissed));
@@ -161,17 +162,19 @@ public class StreakService {
 
     @Transactional
     public void cleanupExpiredStreaks() {
-        LocalDate yesterday = LocalDate.now(ZoneId.of("UTC")).minusDays(1);
-        log.info("Cleaning up streaks that expired before {}", yesterday);
-        
-        userStreakRepository.findAll().stream()
-            .filter(s -> s.getLastActivity() != null && s.getLastActivity().isBefore(yesterday))
-            .filter(s -> s.getCurrentStreak() > 0)
-            .forEach(s -> {
-                log.info("Proactively resetting streak for user {} (last active: {})", s.getUserId(), s.getLastActivity());
-                s.setCurrentStreak(0);
-                userStreakRepository.save(s);
-            });
+        LocalDate today = LocalDate.now(ZoneId.of("UTC"));
+
+        userStreakRepository.findByCurrentStreakGreaterThanAndLastActivityBefore(0, today.minusDays(1)).stream()
+                .filter(streak -> streak.getStreakFreezes() < daysMissed(streak.getLastActivity(), today))
+                .forEach(streak -> {
+                    log.info("Resetting streak for user {} (last active: {})", streak.getUserId(), streak.getLastActivity());
+                    streak.setCurrentStreak(0);
+                    userStreakRepository.save(streak);
+                });
+    }
+
+    private static long daysMissed(LocalDate lastActivity, LocalDate day) {
+        return ChronoUnit.DAYS.between(lastActivity, day) - 1;
     }
 
     private com.kuraflow.gamification.dto.UserStreakDto convertToDto(UserStreak streak) {

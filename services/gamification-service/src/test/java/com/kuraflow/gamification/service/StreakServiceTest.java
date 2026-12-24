@@ -15,6 +15,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -77,7 +79,7 @@ class StreakServiceTest {
                 .currentStreak(1)
                 .longestStreak(1)
                 .streakFreezes(0)
-                .lastActivity(LocalDate.now(java.time.ZoneOffset.UTC))
+                .lastActivity(LocalDate.now(ZoneOffset.UTC))
                 .totalXp(65)
                 .totalLessonsCompleted(1)
                 .totalPerfectScores(1)
@@ -112,6 +114,55 @@ class StreakServiceTest {
                 s.getCurrentStreak() == 4 &&
                 s.getLongestStreak() == 4
         ));
+    }
+
+    @Test
+    @DisplayName("cleanupExpiredStreaks: a freeze keeps the streak until the learner comes back")
+    void cleanup_FreezeSavesTheStreak() {
+        UserStreak streak = missedDays(1, 1);
+        when(userStreakRepository.findByUserId(streak.getUserId())).thenReturn(Optional.of(streak));
+
+        streakService.cleanupExpiredStreaks();
+        assertThat(streak.getCurrentStreak()).isEqualTo(5);
+
+        streakService.processActivity(streak.getUserId(), Instant.now(), 5, false, false);
+        assertThat(streak.getCurrentStreak()).isEqualTo(6);
+        assertThat(streak.getStreakFreezes()).isZero();
+    }
+
+    @Test
+    @DisplayName("cleanupExpiredStreaks: more missed days than freezes ends the streak and keeps the freezes")
+    void cleanup_NotEnoughFreezes() {
+        UserStreak streak = missedDays(2, 1);
+
+        streakService.cleanupExpiredStreaks();
+
+        assertThat(streak.getCurrentStreak()).isZero();
+        assertThat(streak.getStreakFreezes()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("cleanupExpiredStreaks: without freezes one missed day ends the streak")
+    void cleanup_NoFreezes() {
+        UserStreak streak = missedDays(1, 0);
+
+        streakService.cleanupExpiredStreaks();
+
+        assertThat(streak.getCurrentStreak()).isZero();
+    }
+
+    private UserStreak missedDays(int days, int freezes) {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        UserStreak streak = UserStreak.builder()
+                .userId(UUID.randomUUID())
+                .currentStreak(5)
+                .longestStreak(5)
+                .streakFreezes(freezes)
+                .lastActivity(today.minusDays(days + 1L))
+                .build();
+        when(userStreakRepository.findByCurrentStreakGreaterThanAndLastActivityBefore(0, today.minusDays(1)))
+                .thenReturn(List.of(streak));
+        return streak;
     }
 
     @Test
