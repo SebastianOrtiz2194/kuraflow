@@ -1,0 +1,44 @@
+/** The settings that this browser remembers. */
+const KEYS = {
+  course: 'kuraflow_learning_language',
+  goal: 'kuraflow_daily_xp_goal',
+  sounds: 'kuraflow_sound_effects',
+  notifications: 'kuraflow_push_enabled',
+} as const;
+
+type Preference = keyof typeof KEYS;
+
+const DEFAULT_GOAL = 50;
+const listeners = new Set<() => void>();
+
+export function readPreference(name: Preference): string | null {
+  return typeof window === 'undefined' ? null : localStorage.getItem(KEYS[name]);
+}
+
+/** Null forgets it. */
+export function savePreference(name: Preference, value: string | null) {
+  if (value === null) localStorage.removeItem(KEYS[name]);
+  else localStorage.setItem(KEYS[name], value);
+  listeners.forEach(listener => listener());
+}
+
+/** Calls back when a setting changes, in this tab or in another one. */
+export function onPreferenceChange(listener: () => void) {
+  listeners.add(listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('storage', listener);
+  };
+}
+
+export function dailyGoal(): number {
+  const saved = Number(readPreference('goal'));
+  return saved > 0 ? saved : DEFAULT_GOAL;
+}
+
+export const soundsAreOn = () => readPreference('sounds') !== 'false';
+
+/** The browser can take the permission away after you turned them on. */
+export const notificationsAreOn = () =>
+  readPreference('notifications') === 'true' && 'Notification' in window && Notification.permission === 'granted';

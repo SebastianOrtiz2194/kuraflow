@@ -17,9 +17,17 @@ export function urlBase64ToUint8Array(base64String: string) {
   return outputArray;
 }
 
+/** The person or the browser said no to notifications. */
+export class NotificationsBlockedError extends Error {}
+
 export async function subscribeToPushNotifications() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
     throw new Error('Push notifications are not supported by the browser.');
+  }
+
+  // Some browsers only ask right after the click, so this comes first.
+  if ((await Notification.requestPermission()) !== 'granted') {
+    throw new NotificationsBlockedError('Notifications are blocked.');
   }
 
   const registration = await navigator.serviceWorker.ready;

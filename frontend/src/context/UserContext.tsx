@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { useRouter } from 'next/navigation';
 import { getSrsDueCards, getUserInfo, getUserProfile, type SrsDueCard } from '@/lib/api';
 import { forgetStoredTokens, isSignedIn, onSignedOutElsewhere, signOut } from '@/lib/session';
+import { savePreference } from '@/lib/preferences';
 import { unsubscribeFromPushNotifications } from '@/lib/push';
 import type { UserInfo, UserProfile } from '@/lib/types';
 
@@ -15,7 +16,6 @@ interface UserContextType {
   /** Cards to review now, or null while we don't know. */
   dueCards: SrsDueCard[] | null;
   displayName: string;
-  avatarInitials: string;
   refreshUser: () => Promise<void>;
   logout: () => Promise<boolean>;
 }
@@ -65,7 +65,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [loadUserData]);
 
   const leave = useCallback(() => {
-    localStorage.removeItem('kuraflow_push_enabled');
+    savePreference('notifications', null);
     setUser(null);
     setProfile(null);
     setDueCards(null);
@@ -80,15 +80,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [fetchUserData]);
 
   const displayName = user?.displayName || profile?.displayName || 'Learner';
-
-  const avatarInitials = React.useMemo(() => {
-    if (!displayName || displayName === 'Learner') return 'KF';
-    const parts = displayName.trim().split(/\s+/);
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return displayName.slice(0, 2).toUpperCase();
-  }, [displayName]);
 
   const logout = async () => {
     await unsubscribeFromPushNotifications().catch(err => console.error('Failed to stop notifications:', err));
@@ -108,7 +99,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         currentStreak,
         dueCards,
         displayName,
-        avatarInitials,
         refreshUser: fetchUserData,
         logout,
       }}

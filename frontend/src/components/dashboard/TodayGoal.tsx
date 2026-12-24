@@ -2,14 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import type { UserProgressItem } from '@/lib/api';
+import { dailyGoal } from '@/lib/preferences';
 import { todayOf, type ActivityDay } from '@/lib/studyDays';
-
-const GOAL_KEY = 'kuraflow_daily_xp_goal';
-
-function dailyGoal(): number {
-  const saved = Number(localStorage.getItem(GOAL_KEY));
-  return saved > 0 ? saved : 50;
-}
 
 export function TodayGoal({ activity, progress }: { activity: ActivityDay[]; progress: UserProgressItem[] }) {
   const today = todayOf(activity);

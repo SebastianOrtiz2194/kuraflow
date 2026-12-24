@@ -9,6 +9,7 @@ import { FollowButton } from '@/components/people/FollowButton';
 import { useFollowing, type Following } from '@/components/people/useFollowing';
 import { Button } from '@/components/ui/Button';
 import { Message } from '@/components/ui/Message';
+import { Segments } from '@/components/ui/Segments';
 import { useUser } from '@/context/UserContext';
 import { getLeaderboard } from '@/lib/api';
 import type { LeaderboardEntry } from '@/lib/types';
@@ -82,11 +83,7 @@ export default function LeaderboardPage() {
           <h1>Leaderboard</h1>
           <p className="leaderboard-note">{board.note}</p>
         </div>
-        <div role="group" aria-label="Board" className="boards">
-          {BOARDS.map(({ id, label }) => (
-            <button key={id} type="button" aria-pressed={id === boardId} onClick={() => setBoardId(id)}>{label}</button>
-          ))}
-        </div>
+        <Segments label="Board" options={BOARDS} value={boardId} onChange={setBoardId} />
 
         {isFriends && <FindPeople following={following} />}
 
