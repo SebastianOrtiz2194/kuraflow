@@ -44,7 +44,7 @@ spring:
       group-id: user-service-group
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
       properties:
         # Only deserialize our own event classes (a wildcard lets a producer pick any class on the classpath).
         spring.json.trusted.packages: "com.kuraflow.shared.event"

@@ -1,6 +1,6 @@
 package com.kuraflow.content.service.seeder;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.kuraflow.content.dto.seed.SeedDataDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -1,6 +1,11 @@
 spring:
   application:
     name: progress-service
+  # The other services answer fast or not at all.
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 3s
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/KuraFlow}
     username: ${DB_USERNAME:KuraFlow}
@@ -21,7 +26,7 @@ spring:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
       acks: all
       retries: 3
     properties:

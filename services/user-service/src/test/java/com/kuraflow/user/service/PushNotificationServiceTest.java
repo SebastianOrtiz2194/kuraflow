@@ -1,6 +1,6 @@
 package com.kuraflow.user.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.kuraflow.user.entity.PushSubscription;
 import com.kuraflow.user.repository.PushSubscriptionRepository;
 import com.kuraflow.user.service.PushNotificationService.PushMessage;
