@@ -15,7 +15,7 @@ function Row({ href, lessons, state, label, note }: {
 }) {
   return (
     <li>
-      <Link href={href} className={`phone-lesson ${state === 'ahead' ? 'is-ahead' : ''}`}>
+      <Link href={href} prefetch={false} className={`phone-lesson ${state === 'ahead' ? 'is-ahead' : ''}`}>
         {lessons.map(lesson => <Sign key={lesson.id} text={signOf(lesson)} state={state} width={46} />)}
         <span className="phone-lesson-name">{label}</span>
         <span className="phone-lesson-note">{note}</span>

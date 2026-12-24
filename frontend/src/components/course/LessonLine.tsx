@@ -26,7 +26,7 @@ export function LessonLine({ course, lessons, scores, nextId, labelledBy }: Less
         const score = scores.get(lesson.id);
         return (
           <li key={lesson.id} className={`line-stop is-${state}`}>
-            <Link href={`/lesson/${lesson.id}`} aria-current={state === 'current' ? 'step' : undefined}>
+            <Link href={`/lesson/${lesson.id}`} prefetch={false} aria-current={state === 'current' ? 'step' : undefined}>
               <Sign text={signOf(lesson)} state={state} width={58} />
               <span className="line-text">
                 <strong>{lesson.title}</strong>

@@ -79,19 +79,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [showToast]);
 
   useEffect(() => {
+    // A new badge follows something that you did, so a timer is not needed.
     checkNewBadges();
-
-    const interval = setInterval(checkNewBadges, 15000);
-
-    const handleFocus = () => {
-      checkNewBadges();
-    };
-    window.addEventListener('focus', handleFocus);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', handleFocus);
-    };
+    window.addEventListener('focus', checkNewBadges);
+    return () => window.removeEventListener('focus', checkNewBadges);
   }, [pathname, checkNewBadges]);
 
   return (

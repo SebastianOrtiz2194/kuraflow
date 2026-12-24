@@ -49,7 +49,7 @@ function LevelDecks() {
           <ul className="deck-list">
             {list.map(deck => (
               <li key={deck.id}>
-                <Link href={`/flashcards/deck/${deck.id}`} className="deck">
+                <Link href={`/flashcards/deck/${deck.id}`} prefetch={false} className="deck">
                   <span className="deck-count"><strong>{deck.cardCount}</strong> cards</span>
                   <span className="deck-text">
                     <strong>{deck.title}</strong>
