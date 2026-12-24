@@ -36,16 +36,7 @@ public class StreakService {
     @Transactional
     public void processActivity(UUID userId, Instant activityTimestamp, int xpEarned,
                                 boolean newLessonCompleted, boolean newPerfectScore) {
-        UserStreak streak = userStreakRepository.findByUserId(userId)
-                .orElse(UserStreak.builder()
-                        .userId(userId)
-                        .currentStreak(0)
-                        .longestStreak(0)
-                        .streakFreezes(0)
-                        .totalXp(0)
-                        .totalLessonsCompleted(0)
-                        .totalPerfectScores(0)
-                        .build());
+        UserStreak streak = userStreakRepository.lockFor(userId);
 
         streak.setTotalXp(streak.getTotalXp() + xpEarned);
         
@@ -127,6 +118,17 @@ public class StreakService {
         badgeService.evaluateBadges(userId, eventType, java.util.Map.of());
     }
 
+    /** XP that is not for studying, so the streak stays the same. Returns the new total. */
+    @Transactional
+    public int addBonusXp(UUID userId, int xp) {
+        UserStreak streak = userStreakRepository.lockFor(userId);
+        streak.setTotalXp(streak.getTotalXp() + xp);
+        userStreakRepository.save(streak);
+        leaderboardService.addXp(userId, xp);
+        badgeService.evaluateBadges(userId, "BONUS_XP", java.util.Map.of());
+        return streak.getTotalXp();
+    }
+
     @Transactional(readOnly = true)
     public UserStreak getUserStreakEntity(UUID userId) {
         return userStreakRepository.findByUserId(userId)
@@ -147,7 +149,7 @@ public class StreakService {
 
     @Transactional
     public void purchaseFreeze(UUID userId) {
-        UserStreak streak = getUserStreakEntity(userId);
+        UserStreak streak = userStreakRepository.lockFor(userId);
         int cost = 100;
         
         if (streak.getTotalXp() < cost) {

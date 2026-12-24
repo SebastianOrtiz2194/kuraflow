@@ -1,5 +1,6 @@
 package com.kuraflow.gamification.consumer;
 
+import com.kuraflow.gamification.entity.QuestType;
 import com.kuraflow.gamification.service.ActivityHistoryService;
 import com.kuraflow.gamification.service.DailyQuestService;
 import com.kuraflow.gamification.service.StreakService;
@@ -42,10 +43,10 @@ public class KafkaEventConsumer {
                 event.isFirstCompletion() ? "Completed lesson" : "Practiced a lesson again", xpEarned, event.getTimestamp() != null ? event.getTimestamp() : Instant.now());
 
         try {
-            dailyQuestService.recordProgress(event.getUserId(), "LESSON_COUNT", 1);
-            dailyQuestService.recordProgress(event.getUserId(), "XP_EARNED", xpEarned);
+            dailyQuestService.recordProgress(event.getUserId(), QuestType.LESSON_COUNT, 1);
+            dailyQuestService.recordProgress(event.getUserId(), QuestType.XP_EARNED, xpEarned);
             if (event.getScore() >= 100.0) {
-                dailyQuestService.recordProgress(event.getUserId(), "PERFECT_SCORE", 1);
+                dailyQuestService.recordProgress(event.getUserId(), QuestType.PERFECT_SCORE, 1);
             }
         } catch (Exception e) {
             log.error("Failed to update daily quests for user {}", event.getUserId(), e);
@@ -72,8 +73,8 @@ public class KafkaEventConsumer {
             return;
         }
         try {
-            dailyQuestService.recordProgress(event.getUserId(), "REVIEW_COUNT", 1);
-            dailyQuestService.recordProgress(event.getUserId(), "XP_EARNED", xpEarned);
+            dailyQuestService.recordProgress(event.getUserId(), QuestType.REVIEW_COUNT, 1);
+            dailyQuestService.recordProgress(event.getUserId(), QuestType.XP_EARNED, xpEarned);
         } catch (Exception e) {
             log.error("Failed to update daily quests for user {}", event.getUserId(), e);
         }

@@ -1,5 +1,6 @@
 package com.kuraflow.gamification.consumer;
 
+import com.kuraflow.gamification.entity.QuestType;
 import com.kuraflow.gamification.service.ActivityHistoryService;
 import com.kuraflow.gamification.service.DailyQuestService;
 import com.kuraflow.gamification.service.StreakService;
@@ -40,7 +41,7 @@ class KafkaEventConsumerTest {
 
         verify(streakService).processActivity(userId, now, 15, true, true);
         verify(activityHistoryService).recordActivity(userId, "LESSON_COMPLETED", "Completed lesson", 15, now);
-        verify(dailyQuestService).recordProgress(userId, "XP_EARNED", 15);
+        verify(dailyQuestService).recordProgress(userId, QuestType.XP_EARNED, 15);
     }
 
     @Test
@@ -50,7 +51,7 @@ class KafkaEventConsumerTest {
 
         verify(streakService).processActivity(userId, now, 0, false, false);
         verify(activityHistoryService).recordActivity(userId, "LESSON_COMPLETED", "Practiced a lesson again", 0, now);
-        verify(dailyQuestService).recordProgress(userId, "LESSON_COUNT", 1);
+        verify(dailyQuestService).recordProgress(userId, QuestType.LESSON_COUNT, 1);
     }
 
     @Test
@@ -60,8 +61,8 @@ class KafkaEventConsumerTest {
 
         verify(streakService).processActivity(userId, now, 5, false, false);
         verify(activityHistoryService).recordActivity(userId, "REVIEW_COMPLETED", "Reviewed a flashcard", 5, now);
-        verify(dailyQuestService).recordProgress(userId, "REVIEW_COUNT", 1);
-        verify(dailyQuestService).recordProgress(userId, "XP_EARNED", 5);
+        verify(dailyQuestService).recordProgress(userId, QuestType.REVIEW_COUNT, 1);
+        verify(dailyQuestService).recordProgress(userId, QuestType.XP_EARNED, 5);
     }
 
     @Test

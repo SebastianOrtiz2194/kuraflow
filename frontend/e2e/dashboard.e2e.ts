@@ -29,6 +29,28 @@ test('the dashboard shows the cards to review and your place this week', async (
   await expect(page.getByRole('listitem').filter({ hasText: 'You' })).toHaveText('2You340 XP');
 });
 
+test('the XP of a finished quest is claimed once, and the leaderboard follows', async ({ page }) => {
+  await page.goto('/dashboard');
+  const quest = page.getByRole('listitem').filter({ hasText: 'Get 100% in a lesson' });
+  await expect(page.getByRole('listitem').filter({ hasText: 'Finish 2 lessons' })).toHaveText('Finish 2 lessons1 of 2+30 XP');
+
+  const ranking = page.waitForRequest('**/leaderboard/weekly');
+  await quest.getByRole('button', { name: 'Claim 50 XP' }).click();
+  await ranking;
+  await expect(quest).toHaveText('Get 100% in a lessonClaimed+50 XP');
+  await expect(page.getByRole('button', { name: /^Claim/ })).toHaveCount(0);
+});
+
+test('a claim that fails can be tried again', async ({ page }) => {
+  await page.route('**/quests/q4/claim', route => route.abort(), { times: 1 });
+  await page.goto('/dashboard');
+
+  await page.getByRole('button', { name: 'Claim 50 XP' }).click();
+  await expect(page.getByText('The XP is still waiting')).toBeVisible();
+  await page.getByRole('button', { name: 'Claim 50 XP' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Get 100% in a lesson' })).toContainText('Claimed');
+});
+
 test('on a phone, the line has a mark at the next lesson and stops at the end of the list', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/dashboard');

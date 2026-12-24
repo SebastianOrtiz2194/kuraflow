@@ -38,7 +38,7 @@
 }
 
 .dashboard-main,
-.dashboard-pair {
+.dashboard-cards {
   display: flex;
   flex-wrap: wrap;
   gap: 22px;
@@ -191,6 +191,29 @@
   margin-bottom: var(--spacing-2);
 }
 
+/* The rows keep their height when a button takes the place of the count. */
+.quest-list {
+  gap: 10px;
+}
+
+.quest-list .goal-row {
+  align-items: center;
+  min-height: 30px;
+  margin-bottom: 6px;
+}
+
+.quest-reward {
+  display: inline-block;
+  min-width: 58px;
+  color: var(--color-gold);
+  font-weight: 700;
+  text-align: right;
+}
+
+.quest-claim {
+  font-weight: 700;
+}
+
 .goal-count {
   color: var(--color-soft);
 }
@@ -302,7 +325,7 @@
     gap: 14px;
   }
 
-  .dashboard-pair {
+  .dashboard-cards {
     gap: 14px;
   }
 

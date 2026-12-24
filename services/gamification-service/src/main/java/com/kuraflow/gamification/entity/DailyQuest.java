@@ -28,14 +28,12 @@ public class DailyQuest {
     @Column(name = "quest_date", nullable = false)
     private LocalDate questDate;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "quest_type", nullable = false)
-    private String questType;
+    private QuestType questType;
 
     @Column(nullable = false)
     private String title;
-
-    @Column
-    private String description;
 
     @Column(name = "target_count", nullable = false)
     @Builder.Default
