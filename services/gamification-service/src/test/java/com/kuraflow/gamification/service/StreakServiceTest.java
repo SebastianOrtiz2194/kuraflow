@@ -17,7 +17,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,7 +51,7 @@ class StreakServiceTest {
     @DisplayName("processActivity: First time activity starts 1-day streak and emits event")
     void processActivity_FirstTimeStartsStreak() {
         UUID userId = UUID.randomUUID();
-        when(userStreakRepository.findByUserId(userId)).thenReturn(Optional.empty());
+        when(userStreakRepository.lockFor(userId)).thenReturn(UserStreak.builder().userId(userId).build());
         when(userStreakRepository.save(any(UserStreak.class))).thenAnswer(i -> i.getArgument(0));
 
         streakService.processActivity(userId, Instant.now(), 20, true, true);
@@ -84,7 +83,7 @@ class StreakServiceTest {
                 .totalLessonsCompleted(1)
                 .totalPerfectScores(1)
                 .build();
-        when(userStreakRepository.findByUserId(userId)).thenReturn(Optional.of(existing));
+        when(userStreakRepository.lockFor(userId)).thenReturn(existing);
 
         streakService.processActivity(userId, Instant.now(), 0, false, false);
 
@@ -105,7 +104,7 @@ class StreakServiceTest {
                 .lastActivity(LocalDate.now().minusDays(1))
                 .build();
 
-        when(userStreakRepository.findByUserId(userId)).thenReturn(Optional.of(existing));
+        when(userStreakRepository.lockFor(userId)).thenReturn(existing);
         when(userStreakRepository.save(any(UserStreak.class))).thenAnswer(i -> i.getArgument(0));
 
         streakService.processActivity(userId, Instant.now(), 15, false, false);
@@ -120,7 +119,7 @@ class StreakServiceTest {
     @DisplayName("cleanupExpiredStreaks: a freeze keeps the streak until the learner comes back")
     void cleanup_FreezeSavesTheStreak() {
         UserStreak streak = missedDays(1, 1);
-        when(userStreakRepository.findByUserId(streak.getUserId())).thenReturn(Optional.of(streak));
+        when(userStreakRepository.lockFor(streak.getUserId())).thenReturn(streak);
 
         streakService.cleanupExpiredStreaks();
         assertThat(streak.getCurrentStreak()).isEqualTo(5);
@@ -175,7 +174,7 @@ class StreakServiceTest {
                 .streakFreezes(0)
                 .build();
 
-        when(userStreakRepository.findByUserId(userId)).thenReturn(Optional.of(existing));
+        when(userStreakRepository.lockFor(userId)).thenReturn(existing);
 
         streakService.purchaseFreeze(userId);
 
@@ -194,7 +193,7 @@ class StreakServiceTest {
                 .streakFreezes(0)
                 .build();
 
-        when(userStreakRepository.findByUserId(userId)).thenReturn(Optional.of(existing));
+        when(userStreakRepository.lockFor(userId)).thenReturn(existing);
 
         assertThatThrownBy(() -> streakService.purchaseFreeze(userId))
                 .isInstanceOf(IllegalStateException.class)
