@@ -1,6 +1,7 @@
 package com.kuraflow.progress.service.impl;
 
 import com.kuraflow.progress.client.FlashcardCatalog;
+import com.kuraflow.progress.dto.CardScheduleResponse;
 import com.kuraflow.progress.dto.SrsDeckSummaryResponse;
 import com.kuraflow.progress.dto.SrsReviewRequest;
 import com.kuraflow.progress.dto.SrsStatsResponse;
@@ -24,6 +25,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -73,7 +75,7 @@ class SrsServiceImplTest {
     void reviewCard_LowQualityResets() {
         givenCard(card(2, 6, OffsetDateTime.now().minusHours(1)));
 
-        SrsCard result = review(SrsServiceImpl.MIN_PASSING_QUALITY - 1);
+        SrsCard result = review(ReviewSchedule.MIN_PASSING_QUALITY - 1);
 
         assertThat(result.getRepetitions()).isEqualTo(0);
         assertThat(result.getIntervalDays()).isEqualTo(1);
@@ -122,6 +124,43 @@ class SrsServiceImplTest {
 
         verify(srsCardRepository, never()).saveAndFlush(any());
         verifyNoInteractions(kafkaEventPublisher);
+    }
+
+    @Test
+    @DisplayName("getSchedules: promises for each rating the date that the review then saves")
+    void promisedDaysMatchTheSavedReview() {
+        SrsCard due = card(2, 6, OffsetDateTime.now().minusHours(1));
+        when(srsCardRepository.findByUserIdAndFlashcardIdIn(userId, List.of(cardId))).thenReturn(List.of(due));
+        givenCard(due);
+
+        CardScheduleResponse promise = srsService.getSchedules(userId, List.of(cardId)).get(0);
+        SrsCard saved = review(4);
+
+        assertThat(promise.daysByQuality()).containsEntry(4, 15);
+        assertThat(saved.getIntervalDays()).isEqualTo(15);
+    }
+
+    @Test
+    @DisplayName("getSchedules: a card never reviewed comes back tomorrow, in the order asked")
+    void newCardsComeBackTomorrow() {
+        UUID other = UUID.randomUUID();
+        when(srsCardRepository.findByUserIdAndFlashcardIdIn(userId, List.of(other, cardId))).thenReturn(List.of());
+
+        List<CardScheduleResponse> schedules = srsService.getSchedules(userId, List.of(other, cardId));
+
+        assertThat(schedules).extracting(CardScheduleResponse::flashcardId).containsExactly(other, cardId);
+        assertThat(schedules).allSatisfy(schedule -> {
+            assertThat(schedule.nextReview()).isNull();
+            assertThat(schedule.daysByQuality().values()).containsOnly(1);
+        });
+    }
+
+    @Test
+    @DisplayName("getSchedules: refuses more cards than a deck can have")
+    void tooManyCards() {
+        List<UUID> cards = Stream.generate(UUID::randomUUID).limit(SrsServiceImpl.MAX_CARDS_PER_REQUEST + 1).toList();
+
+        assertThatThrownBy(() -> srsService.getSchedules(userId, cards)).isInstanceOf(IllegalArgumentException.class);
     }
 
     private void givenCard(SrsCard card) {

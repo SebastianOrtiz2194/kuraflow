@@ -127,6 +127,12 @@ export interface SrsCard {
   status: string;
 }
 
+export interface CardSchedule {
+  flashcardId: string;
+  nextReview: string | null;
+  daysByQuality: Record<number, number>;
+}
+
 export interface LeaderboardEntry {
   rank: number;
   userId: string;

@@ -1,6 +1,7 @@
 package com.kuraflow.progress.service.impl;
 
 import com.kuraflow.progress.client.FlashcardCatalog;
+import com.kuraflow.progress.dto.CardScheduleResponse;
 import com.kuraflow.progress.dto.SrsDeckSummaryResponse;
 import com.kuraflow.progress.dto.SrsReviewRequest;
 import com.kuraflow.progress.dto.SrsStatsResponse;
@@ -15,19 +16,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 @Service
 @RequiredArgsConstructor
 public class SrsServiceImpl implements SrsService {
 
-    static final int MIN_PASSING_QUALITY = 3;
+    static final int MAX_CARDS_PER_REQUEST = 100;
     static final int REVIEW_XP = 5;
 
     private final SrsCardRepository srsCardRepository;
@@ -56,14 +58,10 @@ public class SrsServiceImpl implements SrsService {
         return transaction.execute(status -> {
             OffsetDateTime now = OffsetDateTime.now();
             SrsCard card = srsCardRepository.findLockedByUserIdAndFlashcardId(userId, flashcardId)
-                    .orElseGet(() -> SrsCard.builder()
-                            .userId(userId)
-                            .flashcardId(flashcardId)
-                            .nextReview(now)
-                            .build());
+                    .orElseGet(() -> newCard(userId, flashcardId));
 
-            int xpAwarded = isDue(card, now) ? REVIEW_XP : 0;
-            schedule(card, quality, now);
+            int xpAwarded = ReviewSchedule.isDue(card, now) ? REVIEW_XP : 0;
+            apply(ReviewSchedule.after(card, quality, now), card, now);
 
             return new Review(
                     srsCardRepository.saveAndFlush(card),
@@ -77,50 +75,49 @@ public class SrsServiceImpl implements SrsService {
         });
     }
 
-    private static boolean isDue(SrsCard card, OffsetDateTime now) {
-        return card.getNextReview() == null || !card.getNextReview().isAfter(now);
-    }
-
-    private static void schedule(SrsCard card, int quality, OffsetDateTime now) {
-        int repetitions = card.getRepetitions();
-        BigDecimal easeFactor = card.getEaseFactor();
-        int intervalDays = card.getIntervalDays();
-
-        if (quality >= MIN_PASSING_QUALITY) {
-            if (repetitions == 0) {
-                intervalDays = 1;
-            } else if (repetitions == 1) {
-                intervalDays = 6;
-            } else {
-                intervalDays = (int) Math.round(intervalDays * easeFactor.doubleValue());
-            }
-            repetitions++;
-        } else {
-            repetitions = 0;
-            intervalDays = 1;
-        }
-
-        double easeFactorValue = easeFactor.doubleValue() + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
-        if (easeFactorValue < 1.3) {
-            easeFactorValue = 1.3;
-        }
-
-        card.setRepetitions(repetitions);
-        card.setIntervalDays(intervalDays);
-        card.setEaseFactor(BigDecimal.valueOf(easeFactorValue).setScale(2, RoundingMode.HALF_UP));
+    private static void apply(ReviewSchedule schedule, SrsCard card, OffsetDateTime now) {
+        card.setRepetitions(schedule.repetitions());
+        card.setIntervalDays(schedule.intervalDays());
+        card.setEaseFactor(schedule.easeFactor());
         card.setLastReviewed(now);
-        card.setNextReview(now.plusDays(intervalDays));
+        card.setNextReview(schedule.nextReview());
 
-        if (intervalDays > 21) {
+        if (schedule.intervalDays() > 21) {
             card.setStatus("GRADUATED");
-        } else if (intervalDays > 0) {
+        } else if (schedule.intervalDays() > 0) {
             card.setStatus("REVIEW");
         } else {
             card.setStatus("LEARNING");
         }
     }
 
+    private static SrsCard newCard(UUID userId, UUID flashcardId) {
+        return SrsCard.builder().userId(userId).flashcardId(flashcardId).nextReview(null).build();
+    }
+
     private record Review(SrsCard card, ReviewCompletedEvent event) {}
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CardScheduleResponse> getSchedules(UUID userId, List<UUID> flashcardIds) {
+        if (flashcardIds.size() > MAX_CARDS_PER_REQUEST) {
+            throw new IllegalArgumentException("Ask for at most " + MAX_CARDS_PER_REQUEST + " cards at a time");
+        }
+
+        Map<UUID, SrsCard> reviewed = srsCardRepository.findByUserIdAndFlashcardIdIn(userId, flashcardIds).stream()
+                .collect(Collectors.toMap(SrsCard::getFlashcardId, Function.identity()));
+        OffsetDateTime now = OffsetDateTime.now();
+
+        return flashcardIds.stream()
+                .map(id -> reviewed.getOrDefault(id, newCard(userId, id)))
+                .map(card -> new CardScheduleResponse(card.getFlashcardId(), card.getNextReview(), daysByQuality(card, now)))
+                .toList();
+    }
+
+    private static Map<Integer, Integer> daysByQuality(SrsCard card, OffsetDateTime now) {
+        return IntStream.rangeClosed(0, 5).boxed().collect(Collectors.toMap(
+                Function.identity(), quality -> ReviewSchedule.after(card, quality, now).daysFrom(now)));
+    }
 
     @Override
     @Transactional(readOnly = true)
