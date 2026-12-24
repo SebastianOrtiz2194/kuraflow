@@ -2,6 +2,7 @@ package com.kuraflow.gamification.consumer;
 
 import com.kuraflow.gamification.entity.QuestType;
 import com.kuraflow.gamification.service.ActivityHistoryService;
+import com.kuraflow.gamification.service.BadgeFacts;
 import com.kuraflow.gamification.service.DailyQuestService;
 import com.kuraflow.gamification.service.StreakService;
 import com.kuraflow.shared.events.LessonCompletedEvent;
@@ -39,7 +40,7 @@ class KafkaEventConsumerTest {
     void awardsTheXpInTheEvent() {
         consumer.handleLessonCompleted(lesson(100.0, 15, true, true));
 
-        verify(streakService).processActivity(userId, now, 15, true, true);
+        verify(streakService).processActivity(userId, now, 15, true, true, new BadgeFacts(true, false, 200, 0));
         verify(activityHistoryService).recordActivity(userId, "LESSON_COMPLETED", "Completed lesson", 15, now);
         verify(dailyQuestService).recordProgress(userId, QuestType.XP_EARNED, 15);
     }
@@ -49,7 +50,7 @@ class KafkaEventConsumerTest {
     void repeatedLessonEarnsNothing() {
         consumer.handleLessonCompleted(lesson(100.0, 0, false, false));
 
-        verify(streakService).processActivity(userId, now, 0, false, false);
+        verify(streakService).processActivity(userId, now, 0, false, false, new BadgeFacts(true, false, null, 0));
         verify(activityHistoryService).recordActivity(userId, "LESSON_COMPLETED", "Practiced a lesson again", 0, now);
         verify(dailyQuestService).recordProgress(userId, QuestType.LESSON_COUNT, 1);
     }
@@ -59,7 +60,7 @@ class KafkaEventConsumerTest {
     void awardsTheXpInTheReview() {
         consumer.handleReviewCompleted(review(5));
 
-        verify(streakService).processActivity(userId, now, 5, false, false);
+        verify(streakService).processActivity(userId, now, 5, false, false, BadgeFacts.NONE);
         verify(activityHistoryService).recordActivity(userId, "REVIEW_COMPLETED", "Reviewed a flashcard", 5, now);
         verify(dailyQuestService).recordProgress(userId, QuestType.REVIEW_COUNT, 1);
         verify(dailyQuestService).recordProgress(userId, QuestType.XP_EARNED, 5);
@@ -70,7 +71,7 @@ class KafkaEventConsumerTest {
     void earlyReviewEarnsNothing() {
         consumer.handleReviewCompleted(review(0));
 
-        verify(streakService).processActivity(userId, now, 0, false, false);
+        verify(streakService).processActivity(userId, now, 0, false, false, BadgeFacts.NONE);
         verify(activityHistoryService).recordActivity(userId, "REVIEW_COMPLETED", "Practised a flashcard early", 0, now);
         verifyNoInteractions(dailyQuestService);
     }
@@ -93,6 +94,8 @@ class KafkaEventConsumerTest {
                 .xpAwarded(xpAwarded)
                 .firstCompletion(firstCompletion)
                 .firstPerfectScore(firstPerfectScore)
+                .moduleComplete(true)
+                .seconds(200)
                 .timestamp(now)
                 .build();
     }

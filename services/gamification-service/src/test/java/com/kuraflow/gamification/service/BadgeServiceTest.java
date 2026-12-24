@@ -1,111 +1,123 @@
 package com.kuraflow.gamification.service;
 
 import com.kuraflow.gamification.entity.Badge;
+import com.kuraflow.gamification.entity.UserBadge;
 import com.kuraflow.gamification.entity.UserStreak;
 import com.kuraflow.gamification.repository.BadgeRepository;
 import com.kuraflow.gamification.repository.UserBadgeRepository;
 import com.kuraflow.gamification.repository.UserStreakRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
-@ExtendWith(MockitoExtension.class)
+/** With the badges that the migrations really create. */
+@DataJpaTest
+@Import(BadgeService.class)
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Testcontainers(disabledWithoutDocker = true)
 class BadgeServiceTest {
 
-    @Mock
-    private BadgeRepository badgeRepository;
+    @Container
+    @SuppressWarnings("resource")
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
-    @Mock
-    private UserBadgeRepository userBadgeRepository;
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
+    }
 
-    @Mock
-    private UserStreakRepository userStreakRepository;
-
-    @Mock
+    @MockBean
     private LeaderboardService leaderboardService;
-
-    @Mock
+    @MockBean
     private KafkaTemplate<String, Object> kafkaTemplate;
 
-    @InjectMocks
+    @Autowired
     private BadgeService badgeService;
+    @Autowired
+    private BadgeRepository badgeRepository;
+    @Autowired
+    private UserBadgeRepository userBadgeRepository;
+    @Autowired
+    private UserStreakRepository userStreakRepository;
 
-    @BeforeEach
-    void setUp() {
-        ReflectionTestUtils.setField(badgeService, "badgeEarnedTopic", "badge.earned");
+    private final UUID userId = UUID.randomUUID();
+
+    @Test
+    @DisplayName("Every badge can be earned")
+    void everyBadgeCanBeEarned() {
+        givenTotals(365, 10_000, 75, 5);
+
+        badgeService.evaluateBadges(userId, new BadgeFacts(true, true, 299, 50));
+
+        assertThat(earned()).containsExactlyInAnyOrderElementsOf(badgeRepository.findAll().stream().map(Badge::getCode).toList());
     }
 
     @Test
-    @DisplayName("evaluateBadges: Awards badge when user meets streak criteria and emits event")
-    void evaluateBadges_StreakBadgeAwarded() {
-        UUID userId = UUID.randomUUID();
-        UUID badgeId = UUID.randomUUID();
+    @DisplayName("A new learner has none, and just missing a target is not enough")
+    void targetsAreExact() {
+        givenTotals(2, 999, 0, 0);
 
-        Badge badge = Badge.builder()
-                .id(badgeId)
-                .code("STREAK_7")
-                .name("Week One")
-                .xpReward(100)
-                .criteria(Map.of("type", "streak", "threshold", 7))
-                .build();
+        badgeService.evaluateBadges(userId, new BadgeFacts(false, false, 300, 49));
 
-        UserStreak streak = UserStreak.builder()
-                .userId(userId)
-                .currentStreak(7)
-                .totalXp(200)
-                .build();
-
-        when(badgeRepository.findAll()).thenReturn(List.of(badge));
-        when(userStreakRepository.findByUserId(userId)).thenReturn(Optional.of(streak));
-        when(userBadgeRepository.existsByUserIdAndBadgeId(userId, badgeId)).thenReturn(false);
-
-        badgeService.evaluateBadges(userId, "ACTIVITY", Map.of());
-
-        verify(userBadgeRepository).save(any());
-        verify(userStreakRepository).save(argThat(s -> s.getTotalXp() == 300));
-        verify(leaderboardService).syncTotalXp(userId, 300);
-        verify(kafkaTemplate).send(eq("badge.earned"), eq(userId.toString()), any());
+        assertThat(earned()).isEmpty();
     }
 
     @Test
-    @DisplayName("evaluateBadges: Skips badge if already owned")
-    void evaluateBadges_SkipsAlreadyOwned() {
-        UUID userId = UUID.randomUUID();
-        UUID badgeId = UUID.randomUUID();
+    @DisplayName("A module, a level, a quick lesson and 50 known cards each give their own badge")
+    void newFactsGiveTheirBadge() {
+        givenTotals(0, 0, 0, 0);
 
-        Badge badge = Badge.builder()
-                .id(badgeId)
-                .code("STREAK_3")
-                .criteria(Map.of("type", "streak", "threshold", 3))
-                .build();
+        badgeService.evaluateBadges(userId, new BadgeFacts(true, false, null, 0));
+        assertThat(earned()).containsExactly("MODULE_COMPLETE");
+        badgeService.evaluateBadges(userId, new BadgeFacts(false, true, null, 0));
+        assertThat(earned()).containsExactlyInAnyOrder("MODULE_COMPLETE", "LEVEL_UP");
+        badgeService.evaluateBadges(userId, new BadgeFacts(false, false, 240, 0));
+        assertThat(earned()).contains("QUICK_LEARNER").hasSize(3);
+        badgeService.evaluateBadges(userId, new BadgeFacts(false, false, null, 50));
+        assertThat(earned()).contains("SRS_MASTER");
+    }
 
-        UserStreak streak = UserStreak.builder()
-                .userId(userId)
-                .currentStreak(5)
-                .build();
+    @Test
+    @DisplayName("A badge is given once, with its XP, and the learner hears about it")
+    void aBadgeIsGivenOnce() {
+        givenTotals(0, 200, 0, 0);
 
-        when(badgeRepository.findAll()).thenReturn(List.of(badge));
-        when(userStreakRepository.findByUserId(userId)).thenReturn(Optional.of(streak));
-        when(userBadgeRepository.existsByUserIdAndBadgeId(userId, badgeId)).thenReturn(true);
+        badgeService.evaluateBadges(userId, new BadgeFacts(true, false, null, 0));
+        badgeService.evaluateBadges(userId, new BadgeFacts(true, false, null, 0));
 
-        badgeService.evaluateBadges(userId, "ACTIVITY", Map.of());
+        assertThat(earned()).containsExactly("MODULE_COMPLETE");
+        assertThat(userStreakRepository.findByUserId(userId)).get().extracting(UserStreak::getTotalXp).isEqualTo(450);
+        verify(leaderboardService, times(1)).syncTotalXp(userId, 450);
+        verify(kafkaTemplate, times(1)).send(eq("badge.earned"), eq(userId.toString()), any());
+    }
 
-        verify(userBadgeRepository, never()).save(any());
-        verify(kafkaTemplate, never()).send(anyString(), anyString(), any());
+    private void givenTotals(int currentStreak, int totalXp, int lessons, int perfectScores) {
+        userStreakRepository.saveAndFlush(UserStreak.builder().userId(userId).currentStreak(currentStreak).totalXp(totalXp)
+                .totalLessonsCompleted(lessons).totalPerfectScores(perfectScores).build());
+    }
+
+    private List<String> earned() {
+        return userBadgeRepository.findByUserId(userId).stream().map(UserBadge::getBadge).map(Badge::getCode).toList();
     }
 }

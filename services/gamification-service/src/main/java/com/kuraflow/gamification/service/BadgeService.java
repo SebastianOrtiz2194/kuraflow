@@ -14,8 +14,8 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
@@ -33,58 +33,36 @@ public class BadgeService {
     private String badgeEarnedTopic;
 
     @Transactional
-    public void evaluateBadges(UUID userId, String eventType, Map<String, Object> eventData) {
-        log.info("Evaluating badges for user {} on event {}", userId, eventType);
-        
-        List<Badge> allBadges = badgeRepository.findAll();
+    public void evaluateBadges(UUID userId, BadgeFacts facts) {
         UserStreak streak = userStreakRepository.findByUserId(userId).orElse(null);
-
         if (streak == null) {
             log.warn("No streak record found for user {}, skipping badge evaluation", userId);
             return;
         }
 
-        for (Badge badge : allBadges) {
-            if (userBadgeRepository.existsByUserIdAndBadgeId(userId, badge.getId())) {
-                continue;
-            }
-
-            if (isEligible(badge, streak, eventType, eventData)) {
+        Set<UUID> earned = userBadgeRepository.findBadgeIdsByUserId(userId);
+        for (Badge badge : badgeRepository.findAll()) {
+            if (!earned.contains(badge.getId()) && isEligible(badge.getCriteria(), streak, facts)) {
                 awardBadge(userId, badge, streak);
             }
         }
     }
 
-    private boolean isEligible(Badge badge, UserStreak streak, String eventType, Map<String, Object> eventData) {
-        Map<String, Object> criteria = badge.getCriteria();
-        String type = (String) criteria.get("type");
-        Object thresholdObj = criteria.get("threshold");
-        Integer threshold = thresholdObj instanceof Integer ? (Integer) thresholdObj : 
-                           (thresholdObj instanceof Long ? ((Long) thresholdObj).intValue() : 0);
+    private static boolean isEligible(Map<String, Object> criteria, UserStreak streak, BadgeFacts facts) {
+        int threshold = ((Number) criteria.get("threshold")).intValue();
+        String kind = criteria.containsKey("subtype") ? criteria.get("type") + "/" + criteria.get("subtype") : (String) criteria.get("type");
 
-        switch (type) {
-            case "streak":
-                return streak.getCurrentStreak() >= threshold;
-            case "xp":
-                return streak.getTotalXp() >= threshold;
-            case "completion":
-                String subtype = (String) criteria.get("subtype");
-                if ("module".equals(subtype)) {
-                    return false; 
-                }
-                if ("level".equals(subtype)) {
-                    return "LEVEL_UP".equals(eventType);
-                }
-                return streak.getTotalLessonsCompleted() >= threshold;
-            case "mastery":
-                String masterySubtype = (String) criteria.get("subtype");
-                if ("perfect_score".equals(masterySubtype)) {
-                    return streak.getTotalPerfectScores() >= threshold;
-                }
-                return false;
-            default:
-                return false;
-        }
+        return switch (kind) {
+            case "streak" -> streak.getCurrentStreak() >= threshold;
+            case "xp" -> streak.getTotalXp() >= threshold;
+            case "completion" -> streak.getTotalLessonsCompleted() >= threshold;
+            case "completion/module" -> facts.moduleComplete();
+            case "completion/level" -> facts.levelComplete();
+            case "mastery/perfect_score" -> streak.getTotalPerfectScores() >= threshold;
+            case "mastery/speed" -> facts.quickSeconds() != null && facts.quickSeconds() < threshold * 60;
+            case "mastery/srs" -> facts.knownCards() >= threshold;
+            default -> throw new IllegalStateException("Nobody knows how to earn a badge of the kind " + kind);
+        };
     }
 
     private void awardBadge(UUID userId, Badge badge, UserStreak streak) {

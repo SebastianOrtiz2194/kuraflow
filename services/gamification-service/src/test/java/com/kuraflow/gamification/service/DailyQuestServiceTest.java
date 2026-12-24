@@ -135,7 +135,7 @@ class DailyQuestServiceTest {
     void keepsXpFromBoth() throws Exception {
         atOnce(() -> {
             streakService.addBonusXp(userId, 10);
-            streakService.processActivity(userId, Instant.now(), 5, false, false);
+            streakService.processActivity(userId, Instant.now(), 5, false, false, BadgeFacts.NONE);
             return null;
         });
 

@@ -2,6 +2,7 @@ package com.kuraflow.gamification.consumer;
 
 import com.kuraflow.gamification.entity.QuestType;
 import com.kuraflow.gamification.service.ActivityHistoryService;
+import com.kuraflow.gamification.service.BadgeFacts;
 import com.kuraflow.gamification.service.DailyQuestService;
 import com.kuraflow.gamification.service.StreakService;
 import com.kuraflow.shared.events.LessonCompletedEvent;
@@ -38,7 +39,7 @@ public class KafkaEventConsumer {
         
         int xpEarned = event.getXpAwarded();
         streakService.processActivity(event.getUserId(), event.getTimestamp(), xpEarned,
-                event.isFirstCompletion(), event.isFirstPerfectScore());
+                event.isFirstCompletion(), event.isFirstPerfectScore(), BadgeFacts.of(event));
         activityHistoryService.recordActivity(event.getUserId(), "LESSON_COMPLETED",
                 event.isFirstCompletion() ? "Completed lesson" : "Practiced a lesson again", xpEarned, event.getTimestamp() != null ? event.getTimestamp() : Instant.now());
 
@@ -65,7 +66,7 @@ public class KafkaEventConsumer {
                 event.getUserId(), event.getCardId(), event.getQuality());
         
         int xpEarned = event.getXpAwarded();
-        streakService.processActivity(event.getUserId(), event.getTimestamp(), xpEarned, false, false);
+        streakService.processActivity(event.getUserId(), event.getTimestamp(), xpEarned, false, false, BadgeFacts.of(event));
         activityHistoryService.recordActivity(event.getUserId(), "REVIEW_COMPLETED",
                 xpEarned > 0 ? "Reviewed a flashcard" : "Practised a flashcard early", xpEarned, event.getTimestamp() != null ? event.getTimestamp() : Instant.now());
 

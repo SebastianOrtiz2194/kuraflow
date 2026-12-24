@@ -54,7 +54,7 @@ class StreakServiceTest {
         when(userStreakRepository.lockFor(userId)).thenReturn(UserStreak.builder().userId(userId).build());
         when(userStreakRepository.save(any(UserStreak.class))).thenAnswer(i -> i.getArgument(0));
 
-        streakService.processActivity(userId, Instant.now(), 20, true, true);
+        streakService.processActivity(userId, Instant.now(), 20, true, true, BadgeFacts.NONE);
 
         verify(userStreakRepository).save(argThat(s ->
                 s.getCurrentStreak() == 1 &&
@@ -65,7 +65,7 @@ class StreakServiceTest {
         ));
 
         verify(leaderboardService).addXp(userId, 20);
-        verify(badgeService).evaluateBadges(eq(userId), eq("LESSON_COMPLETED"), any());
+        verify(badgeService).evaluateBadges(userId, BadgeFacts.NONE);
         verify(kafkaTemplate).send(eq("streak.updated"), eq(userId.toString()), any());
     }
 
@@ -85,7 +85,7 @@ class StreakServiceTest {
                 .build();
         when(userStreakRepository.lockFor(userId)).thenReturn(existing);
 
-        streakService.processActivity(userId, Instant.now(), 0, false, false);
+        streakService.processActivity(userId, Instant.now(), 0, false, false, BadgeFacts.NONE);
 
         assertThat(existing.getTotalXp()).isEqualTo(65);
         assertThat(existing.getTotalLessonsCompleted()).isEqualTo(1);
@@ -107,7 +107,7 @@ class StreakServiceTest {
         when(userStreakRepository.lockFor(userId)).thenReturn(existing);
         when(userStreakRepository.save(any(UserStreak.class))).thenAnswer(i -> i.getArgument(0));
 
-        streakService.processActivity(userId, Instant.now(), 15, false, false);
+        streakService.processActivity(userId, Instant.now(), 15, false, false, BadgeFacts.NONE);
 
         verify(userStreakRepository).save(argThat(s ->
                 s.getCurrentStreak() == 4 &&
@@ -127,7 +127,7 @@ class StreakServiceTest {
                 .build();
         when(userStreakRepository.lockFor(streak.getUserId())).thenReturn(streak);
 
-        streakService.processActivity(streak.getUserId(), Instant.now(), 5, false, false);
+        streakService.processActivity(streak.getUserId(), Instant.now(), 5, false, false, BadgeFacts.NONE);
 
         assertThat(streak.getCurrentStreak()).isEqualTo(6);
         assertThat(streak.getStreakFreezes()).isZero();
