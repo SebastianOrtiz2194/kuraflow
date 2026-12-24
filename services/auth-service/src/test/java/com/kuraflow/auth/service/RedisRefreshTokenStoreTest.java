@@ -47,18 +47,48 @@ class RedisRefreshTokenStoreTest {
     void rotatesTheCurrentToken() {
         store.create(USER, "s1", "t1", TTL);
 
-        assertThat(store.rotateOrRevokeSession(USER, "s1", "t1", "t2", TTL)).isTrue();
-        assertThat(store.rotateOrRevokeSession(USER, "s1", "t2", "t3", TTL)).isTrue();
+        assertThat(store.rotateOrRevokeSession(USER, "s1", "t1", "t2", TTL)).contains("t2");
+        assertThat(store.rotateOrRevokeSession(USER, "s1", "t2", "t3", TTL)).contains("t3");
         assertThat(redis.getExpire(RedisRefreshTokenStore.KEY_PREFIX + "s1")).isPositive();
     }
 
     @Test
     void reusingAnOldTokenRevokesTheWholeSession() {
         store.create(USER, "s2", "t1", TTL);
-        assertThat(store.rotateOrRevokeSession(USER, "s2", "t1", "t2", TTL)).isTrue();
+        assertThat(store.rotateOrRevokeSession(USER, "s2", "t1", "t2", TTL)).contains("t2");
+        redis.delete(RedisRefreshTokenStore.PREVIOUS_PREFIX + "s2");
 
-        assertThat(store.rotateOrRevokeSession(USER, "s2", "t1", "t3", TTL)).isFalse();
-        assertThat(store.rotateOrRevokeSession(USER, "s2", "t2", "t4", TTL)).isFalse();
+        assertThat(store.rotateOrRevokeSession(USER, "s2", "t1", "t3", TTL)).isEmpty();
+        assertThat(store.rotateOrRevokeSession(USER, "s2", "t2", "t4", TTL)).isEmpty();
+    }
+
+    @Test
+    void theTokenBeforeGetsTheSameAnswerForHalfAMinute() {
+        store.create(USER, "s4", "t1", TTL);
+        assertThat(store.rotateOrRevokeSession(USER, "s4", "t1", "t2", TTL)).contains("t2");
+
+        assertThat(store.rotateOrRevokeSession(USER, "s4", "t1", "t3", TTL)).contains("t2");
+        assertThat(redis.getExpire(RedisRefreshTokenStore.PREVIOUS_PREFIX + "s4")).isBetween(1L, 30L);
+        assertThat(store.rotateOrRevokeSession(USER, "s4", "t2", "t4", TTL)).contains("t4");
+    }
+
+    @Test
+    void anOlderTokenRevokesTheSessionAtOnce() {
+        store.create(USER, "s5", "t1", TTL);
+        assertThat(store.rotateOrRevokeSession(USER, "s5", "t1", "t2", TTL)).contains("t2");
+        assertThat(store.rotateOrRevokeSession(USER, "s5", "t2", "t3", TTL)).contains("t3");
+
+        assertThat(store.rotateOrRevokeSession(USER, "s5", "t1", "t4", TTL)).isEmpty();
+        assertThat(store.rotateOrRevokeSession(USER, "s5", "t2", "t4", TTL)).isEmpty();
+    }
+
+    @Test
+    void aClosedSessionHasNoSecondChance() {
+        store.create(USER, "s6", "t1", TTL);
+        assertThat(store.rotateOrRevokeSession(USER, "s6", "t1", "t2", TTL)).contains("t2");
+        store.revoke("s6");
+
+        assertThat(store.rotateOrRevokeSession(USER, "s6", "t1", "t3", TTL)).isEmpty();
     }
 
     @Test
@@ -66,8 +96,8 @@ class RedisRefreshTokenStoreTest {
         store.create(USER, "s3", "t1", TTL);
         store.revoke("s3");
 
-        assertThat(store.rotateOrRevokeSession(USER, "s3", "t1", "t2", TTL)).isFalse();
-        assertThat(store.rotateOrRevokeSession(USER, "never-created", "t1", "t2", TTL)).isFalse();
+        assertThat(store.rotateOrRevokeSession(USER, "s3", "t1", "t2", TTL)).isEmpty();
+        assertThat(store.rotateOrRevokeSession(USER, "never-created", "t1", "t2", TTL)).isEmpty();
     }
 
     @Test
@@ -77,13 +107,13 @@ class RedisRefreshTokenStoreTest {
         store.create(hana, "hana-phone", "t1", TTL);
         store.create(hana, "hana-laptop", "t1", TTL);
         store.create(ken, "ken-phone", "t1", TTL);
-        assertThat(store.rotateOrRevokeSession(hana, "hana-laptop", "t1", "t2", TTL)).isTrue();
+        assertThat(store.rotateOrRevokeSession(hana, "hana-laptop", "t1", "t2", TTL)).contains("t2");
 
         store.revokeAll(hana);
 
-        assertThat(store.rotateOrRevokeSession(hana, "hana-phone", "t1", "t2", TTL)).isFalse();
-        assertThat(store.rotateOrRevokeSession(hana, "hana-laptop", "t2", "t3", TTL)).isFalse();
-        assertThat(store.rotateOrRevokeSession(ken, "ken-phone", "t1", "t2", TTL)).isTrue();
+        assertThat(store.rotateOrRevokeSession(hana, "hana-phone", "t1", "t2", TTL)).isEmpty();
+        assertThat(store.rotateOrRevokeSession(hana, "hana-laptop", "t2", "t3", TTL)).isEmpty();
+        assertThat(store.rotateOrRevokeSession(ken, "ken-phone", "t1", "t2", TTL)).contains("t2");
     }
 
     @Test

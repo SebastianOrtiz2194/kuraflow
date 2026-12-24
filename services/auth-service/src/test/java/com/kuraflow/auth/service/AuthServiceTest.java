@@ -26,6 +26,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -131,15 +132,13 @@ class AuthServiceTest {
     void refresh_RotatesTheRefreshToken() {
         String oldToken = jwtUtils.generateRefreshToken("user@kuraflow.com", "session-1", "token-1");
         when(userDetailsService.loadUserByUsername("user@kuraflow.com")).thenReturn(user);
-        when(refreshTokenStore.rotateOrRevokeSession(eq(user.getId()), eq("session-1"), eq("token-1"), anyString(), eq(REFRESH_TTL))).thenReturn(true);
+        when(refreshTokenStore.rotateOrRevokeSession(eq(user.getId()), eq("session-1"), eq("token-1"), anyString(), eq(REFRESH_TTL))).thenReturn(Optional.of("token-2"));
 
         SessionTokens response = authService.refresh(oldToken);
 
-        ArgumentCaptor<String> nextTokenId = ArgumentCaptor.forClass(String.class);
-        verify(refreshTokenStore).rotateOrRevokeSession(eq(user.getId()), eq("session-1"), eq("token-1"), nextTokenId.capture(), eq(REFRESH_TTL));
         RefreshTokenClaims rotated = jwtUtils.parseRefreshToken(response.refreshToken());
         assertThat(rotated.sessionId()).isEqualTo("session-1");
-        assertThat(rotated.tokenId()).isEqualTo(nextTokenId.getValue()).isNotEqualTo("token-1");
+        assertThat(rotated.tokenId()).isEqualTo("token-2");
         assertThat(response.accessToken()).isNotBlank();
     }
 
@@ -157,7 +156,7 @@ class AuthServiceTest {
     void refresh_ReusedTokenIsRejected() {
         String reused = jwtUtils.generateRefreshToken("user@kuraflow.com", "session-1", "token-1");
         when(userDetailsService.loadUserByUsername("user@kuraflow.com")).thenReturn(user);
-        when(refreshTokenStore.rotateOrRevokeSession(eq(user.getId()), eq("session-1"), eq("token-1"), anyString(), eq(REFRESH_TTL))).thenReturn(false);
+        when(refreshTokenStore.rotateOrRevokeSession(eq(user.getId()), eq("session-1"), eq("token-1"), anyString(), eq(REFRESH_TTL))).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> authService.refresh(reused))
                 .isInstanceOf(InvalidRefreshTokenException.class)
