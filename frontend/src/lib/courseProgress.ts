@@ -46,10 +46,10 @@ export async function loadCourseProgress(languageCode: string): Promise<CoursePr
 }
 
 /** Falls back to the title when the lesson has no short name or sign yet. */
-export function shortTitleOf(lesson: LessonResponse): string {
+export function shortTitleOf(lesson: Pick<LessonResponse, 'title' | 'shortTitle'>): string {
   return lesson.shortTitle || lesson.title;
 }
 
-export function signOf(lesson: LessonResponse): string {
+export function signOf(lesson: Pick<LessonResponse, 'title' | 'sign'>): string {
   return lesson.sign || lesson.title.slice(0, 1);
 }

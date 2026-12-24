@@ -17,6 +17,11 @@ export function courseCharacter(languageCode: string): string {
   return languageCode in COURSES ? COURSES[languageCode as Course['code']].character : languageCode.toUpperCase();
 }
 
+/** Lessons don't say their language, but only the Japanese ones have a Japanese sign. */
+export function courseOfSign(sign: string): Course['code'] {
+  return /[\u3040-\u30ff\u4e00-\u9fff]/.test(sign) ? 'ja' : 'en';
+}
+
 const LANGUAGE_KEY = 'kuraflow_learning_language';
 
 /** The language chosen in the settings. It is saved as a name, like "English (CEFR)". */

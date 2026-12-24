@@ -54,12 +54,15 @@ const lessons = [
   { id: 'family', moduleId: 'words', title: 'Family Members', shortTitle: 'Family', sign: '家', description: 'Talk about your family', sortOrder: 2, estimatedMinutes: 12, xpReward: 15 },
 ];
 
+/** One step of each kind. */
 const lesson: LessonDetailResponse = {
   ...lessons[1],
   contents: [
-    { id: 'c1', contentType: 'EXPLANATION', sortOrder: 1, title: 'What を does', body: { html: '<p>を marks the <strong>direct object</strong>.</p>', tips: ['It sounds like "o".'] } },
+    { id: 'c1', contentType: 'EXPLANATION', sortOrder: 1, title: 'What を does', body: { html: '<p>を marks the <strong>direct object</strong>.</p><table><tr><th>Food</th><td>パン</td></tr></table>', tips: ['It sounds like "o".'] } },
     { id: 'c2', contentType: 'EXAMPLE', sortOrder: 2, title: null, body: { japanese: '水を飲みます。', reading: 'みずをのみます。', english: 'I drink water.' } },
-    { id: 'c3', contentType: 'QUIZ_MCQ', sortOrder: 3, title: null, body: { question: 'パン__食べます', options: ['を', 'が', 'は'], correctIndex: 0, explanation: 'Bread is what you eat.' } },
+    { id: 'c3', contentType: 'QUIZ_MCQ', sortOrder: 3, title: 'Pick the particle', body: { question: 'パン ＿ 食べます。', options: ['が', 'を', 'は'], correct: 1, explanation: 'Bread is what you eat.' } },
+    { id: 'c4', contentType: 'QUIZ_FILLBLANK', sortOrder: 4, title: 'Fill in the gap', body: { sentence: 'He ___ like coffee.', answer: "doesn't", alternatives: ['does not'], explanation: 'He, she and it take doesn’t.' } },
+    { id: 'c5', contentType: 'QUIZ_REORDER', sortOrder: 5, title: 'Build the sentence', body: { words: ['を', '水', '飲みます'], correct: ['水', 'を', '飲みます'], translation: 'I drink water.' } },
   ],
 };
 
@@ -122,7 +125,8 @@ function answer(path: string, query: URLSearchParams): unknown {
   if (path === '/content/levels') return page(levels);
   if (path === '/content/modules') return page(modules);
   if (path === '/content/lessons') return page(lessons.filter(item => item.moduleId === query.get('moduleId')));
-  if (path.startsWith('/content/lessons/')) return lesson;
+  if (path.startsWith('/content/lessons/')) return { ...lesson, ...lessons.find(item => path.endsWith(`/${item.id}`)) };
+  if (path.startsWith('/progress/lessons/')) return { lessonId: 'wo', bestScore: 100, attempts: 1, xpAwarded: 20 };
   if (path === '/content/flashcards/decks') return [{ id: 'deck-1', moduleId: 'words', title: 'First Words', description: 'Family and food', cardCount: 2 }];
   if (path === '/content/flashcards/batch') return cards;
   if (path === '/content/flashcards') return page(cards);

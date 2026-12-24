@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { Cat } from '@/components/brand/Cat';
 import { NextLesson } from '@/components/dashboard/NextLesson';
 import { PhoneLessons } from '@/components/dashboard/PhoneLessons';
 import { ReviewDeck } from '@/components/dashboard/ReviewDeck';
@@ -12,6 +11,7 @@ import { PhoneRoute } from '@/components/route/PhoneRoute';
 import { WideRoute } from '@/components/route/WideRoute';
 import { WeekStamps } from '@/components/stamps/WeekStamps';
 import { Button } from '@/components/ui/Button';
+import { Message } from '@/components/ui/Message';
 import { useUser } from '@/context/UserContext';
 import { useStudyData } from '@/lib/useStudyData';
 import { useIsPhone } from '@/lib/useMediaQuery';
@@ -32,12 +32,9 @@ export default function DashboardPage() {
   if (failed) {
     return (
       <MainLayout>
-        <div className="dashboard-message">
-          <Cat mood="oops" size={140} />
-          <h1>Your lessons didn’t load</h1>
-          <p>Check your connection and try again.</p>
+        <Message mood="oops" title="Your lessons didn’t load" text="Check your connection and try again.">
           <Button size="lg" onClick={retry}>Try again</Button>
-        </div>
+        </Message>
       </MainLayout>
     );
   }
@@ -73,11 +70,7 @@ export default function DashboardPage() {
   if (!progress) {
     return (
       <MainLayout>
-        <div className="dashboard-message">
-          <Cat mood="asleep" size={140} />
-          <h1>{hello}</h1>
-          <p>There are no lessons here yet. Come back soon.</p>
-        </div>
+        <Message mood="asleep" title={hello} text="There are no lessons here yet. Come back soon." />
       </MainLayout>
     );
   }

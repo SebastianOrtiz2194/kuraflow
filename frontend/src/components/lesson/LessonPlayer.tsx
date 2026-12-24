@@ -1,259 +1,173 @@
-'use client';
-
-import React, { useState, useCallback } from 'react';
-import { LessonDetailResponse, ExplanationBody, ExampleBody, MCQBody, FillInTheBlankBody, ReorderBody } from '@/lib/types';
-import { useQuizScore } from '@/lib/useQuizScore';
-import { ExplanationRenderer } from './ExplanationRenderer';
-import { ExampleRenderer } from './ExampleRenderer';
-import { MultipleChoiceQuiz } from '../quiz/MultipleChoiceQuiz';
-import { FillInTheBlankQuiz } from '../quiz/FillInTheBlankQuiz';
-import { SentenceReorderingQuiz } from '../quiz/SentenceReorderingQuiz';
-import { XPToast, ConfettiBurst, ScoreBar, StreakIndicator } from '../quiz/ScoreFeedback';
-import { LessonComplete } from './LessonComplete';
-import { ProgressBar } from '@/components/ui/ProgressBar';
-import { Button } from '@/components/ui/Button';
-import { saveLessonProgress } from '@/lib/api';
-import { useToast } from '@/components/ui/Toast';
-import { sounds } from '@/lib/soundEffects';
+import React, { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { X } from 'lucide-react';
+import { Cat } from '@/components/brand/Cat';
+import { useToast } from '@/components/ui/Toast';
+import { saveLessonProgress } from '@/lib/api';
+import { signOf } from '@/lib/courseProgress';
+import { isExercise, scoreLesson, solutionOf } from '@/lib/exercises';
+import { sounds } from '@/lib/soundEffects';
+import type { LessonContentResponse, LessonDetailResponse } from '@/lib/types';
+import { useShortcuts } from '@/lib/useShortcuts';
+import { ChoiceExercise } from './ChoiceExercise';
+import { Example } from './Example';
+import { Explanation } from './Explanation';
+import { GapExercise } from './GapExercise';
+import { LessonComplete, type SaveState } from './LessonComplete';
+import { OrderExercise } from './OrderExercise';
 import './LessonPlayer.css';
 
-const QUIZ_CONTENT_TYPES: ReadonlySet<string> = new Set(['QUIZ_MCQ', 'QUIZ_FILLBLANK', 'QUIZ_REORDER']);
-
-interface LessonPlayerProps {
-  lesson: LessonDetailResponse;
-  onExit?: () => void;
+export interface ExerciseProps<Body> {
+  body: Body;
+  title: string;
+  isChecked: boolean;
+  /** Says if the answer is right. Null while there is nothing to check. */
+  onAnswer: (isRight: boolean | null) => void;
 }
 
-export function LessonPlayer({ lesson, onExit }: LessonPlayerProps) {
-  const [currentStep, setCurrentStep] = useState(0);
-  const [isComplete, setIsComplete] = useState(false);
-  const [solvedSteps, setSolvedSteps] = useState<ReadonlySet<number>>(new Set());
+const TITLES: Record<LessonContentResponse['contentType'], string> = {
+  EXPLANATION: 'How it works',
+  EXAMPLE: 'Example',
+  QUIZ_MCQ: 'Choose the right answer',
+  QUIZ_FILLBLANK: 'Fill in the gap',
+  QUIZ_REORDER: 'Build the sentence',
+};
+
+function StepContent({ content, sign, isChecked, onAnswer }: {
+  content: LessonContentResponse;
+  sign: string;
+} & Pick<ExerciseProps<unknown>, 'isChecked' | 'onAnswer'>) {
+  const title = content.title || TITLES[content.contentType];
+  switch (content.contentType) {
+    case 'EXPLANATION':
+      return <Explanation body={content.body} title={title} sign={sign} />;
+    case 'EXAMPLE':
+      return <Example body={content.body} title={title} />;
+    case 'QUIZ_MCQ':
+      return <ChoiceExercise body={content.body} title={title} isChecked={isChecked} onAnswer={onAnswer} />;
+    case 'QUIZ_FILLBLANK':
+      return <GapExercise body={content.body} title={title} isChecked={isChecked} onAnswer={onAnswer} />;
+    case 'QUIZ_REORDER':
+      return <OrderExercise body={content.body} title={title} isChecked={isChecked} onAnswer={onAnswer} />;
+  }
+}
+
+/** One step at a time: read, answer, see why, go on. The first answer counts for the score. */
+export function LessonPlayer({ lesson, onRestart }: { lesson: LessonDetailResponse; onRestart: () => void }) {
+  const router = useRouter();
   const { checkNewBadges } = useToast();
+  const [step, setStep] = useState(0);
+  const [answer, setAnswer] = useState<boolean | null>(null);
+  const [isChecked, setIsChecked] = useState(false);
+  const [rightSteps, setRightSteps] = useState<Record<number, boolean>>({});
+  const [saveState, setSaveState] = useState<SaveState | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
 
-  const quizScore = useQuizScore(lesson.xpReward);
-  const [showXPToast, setShowXPToast] = useState(false);
-  const [xpToastKey, setXpToastKey] = useState(0);
-  const [showConfetti, setShowConfetti] = useState(false);
-  const [confettiKey, setConfettiKey] = useState(0);
-  const [streak, setStreak] = useState(0);
+  const content = lesson.contents[step];
+  const total = lesson.contents.length;
+  const needsCheck = isExercise(content) && !isChecked;
+  const solution = isChecked && isExercise(content) ? solutionOf(content) : null;
 
-  const totalSteps = lesson.contents.length;
-  const progress = totalSteps > 0 ? ((currentStep + 1) / totalSteps) * 100 : 0;
-  const currentContent = lesson.contents[currentStep];
-  const canGoNext = !QUIZ_CONTENT_TYPES.has(currentContent.contentType) || solvedSteps.has(currentStep);
+  const save = async () => {
+    setSaveState({ status: 'saving' });
+    try {
+      const { xpAwarded } = await saveLessonProgress(lesson.id, { score: scoreLesson(lesson.contents, rightSteps) });
+      setSaveState({ status: 'saved', xp: xpAwarded });
+      // Badges are given a moment after the lesson is saved.
+      setTimeout(checkNewBadges, 1500);
+    } catch (error) {
+      console.error('The lesson could not be saved:', error);
+      setSaveState({ status: 'failed' });
+    }
+  };
 
-  const goNext = useCallback(async () => {
-    if (currentStep < totalSteps - 1) {
-      setCurrentStep((prev) => prev + 1);
+  const goOn = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (needsCheck) {
+      if (answer === null) return;
+      setIsChecked(true);
+      setRightSteps(before => ({ ...before, [step]: answer }));
+      if (answer) sounds.playCorrect();
+      else sounds.playIncorrect();
+    } else if (step < total - 1) {
+      setStep(step + 1);
+      setAnswer(null);
+      setIsChecked(false);
     } else {
-      setIsComplete(true);
       sounds.playCelebration();
-      const finalScore = quizScore.totalQuizSteps > 0 ? quizScore.score : 100;
-      
-      await saveLessonProgress(lesson.id, {
-        score: finalScore,
-      });
-
-      setTimeout(() => {
-        checkNewBadges();
-      }, 1000);
+      save();
     }
-  }, [currentStep, totalSteps, lesson.id, quizScore, checkNewBadges]);
+  };
 
-  const goPrev = useCallback(() => {
-    if (currentStep > 0) {
-      setCurrentStep((prev) => prev - 1);
-    }
-  }, [currentStep]);
+  useShortcuts(event => {
+    const isOnControl = event.target instanceof HTMLElement && event.target.closest('a, button, input');
+    if (event.key === 'Enter' && !isOnControl) form.current?.requestSubmit();
+  });
 
-  const handleRestart = useCallback(() => {
-    setCurrentStep(0);
-    setIsComplete(false);
-    setSolvedSteps(new Set());
-    quizScore.reset();
-    setStreak(0);
-  }, [quizScore]);
+  // Each step starts at its top: in the field if there is one, so you can write at once.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const field = stage.current?.querySelector<HTMLElement>('input[type="text"]') ?? stage.current;
+    field?.focus({ preventScroll: true });
+  }, [step]);
 
-  const handleQuizCorrect = useCallback(() => {
-    setSolvedSteps((prev) => new Set(prev).add(currentStep));
-  }, [currentStep]);
-
-  const handleQuizResult = useCallback((stepIndex: number, contentType: string, isCorrect: boolean) => {
-    quizScore.recordAttempt(stepIndex, contentType, isCorrect);
-
-    if (isCorrect) {
-      sounds.playCorrect();
-      setXpToastKey((prev) => prev + 1);
-      setShowXPToast(true);
-      setTimeout(() => setShowXPToast(false), 2000);
-
-      setConfettiKey((prev) => prev + 1);
-      setShowConfetti(true);
-      setTimeout(() => setShowConfetti(false), 2200);
-
-      setStreak((prev) => prev + 1);
-    } else {
-      sounds.playIncorrect();
-      setStreak(0);
-    }
-  }, [quizScore]);
-
-  if (isComplete) {
+  if (saveState) {
+    const exercises = lesson.contents.filter(isExercise).length;
     return (
       <LessonComplete
-        lessonTitle={lesson.title}
-        xpEarned={quizScore.totalQuizSteps > 0 ? quizScore.earnedXP : lesson.xpReward}
-        totalSteps={totalSteps}
-        score={quizScore.totalQuizSteps > 0 ? quizScore.score : 100}
-        firstTryCorrectCount={quizScore.perfectAnswers}
-        totalQuizSteps={quizScore.totalQuizSteps}
-        onRestart={handleRestart}
-        onExit={onExit}
+        lesson={lesson}
+        right={Object.values(rightSteps).filter(Boolean).length}
+        exercises={exercises}
+        saveState={saveState}
+        onSaveAgain={save}
+        onRestart={onRestart}
       />
     );
   }
 
   return (
-    <div className="lesson-player">
-      <XPToast key={`xp-${xpToastKey}`} xpAmount={Math.round(lesson.xpReward / Math.max(quizScore.totalQuizSteps, 1))} visible={showXPToast} />
-      <ConfettiBurst key={`conf-${confettiKey}`} active={showConfetti} />
-
-      <header className="lesson-player-header">
-        <button className="lesson-exit-btn" onClick={onExit} aria-label="Exit lesson">
-          <X size={20} />
+    <form ref={form} className="lesson" onSubmit={goOn}>
+      <header className="lesson-header">
+        <button
+          type="button"
+          className="lesson-leave"
+          aria-label="Leave the lesson"
+          onClick={() => (window.history.length > 1 ? router.back() : router.push('/dashboard'))}
+        >
+          <X size={24} aria-hidden="true" />
         </button>
-
-        <div className="lesson-progress-wrapper">
-          <ProgressBar
-            value={progress}
-            variant="primary"
-            size="sm"
-          />
+        <h1>{lesson.title}</h1>
+        <p>Step {step + 1} of {total}</p>
+        <div aria-hidden="true" className="lesson-steps">
+          {lesson.contents.map((item, index) => (
+            <span key={item.id} className={index < step || (index === step && isChecked) ? 'is-done' : index === step ? 'is-now' : ''} />
+          ))}
         </div>
-
-        <span className="lesson-step-counter">
-          {currentStep + 1} / {totalSteps}
-        </span>
       </header>
 
-      <div className="lesson-meta-bar">
-        <h1 className="lesson-player-title">{lesson.title}</h1>
-        <div className="lesson-meta-pills">
-          <StreakIndicator streak={streak} />
-          <span className="meta-pill">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <circle cx="7" cy="7" r="6" />
-              <path d="M7 3.5V7L9.5 8.5" />
-            </svg>
-            {lesson.estimatedMinutes} min
-          </span>
-          <span className="meta-pill meta-pill--xp">
-            +{lesson.xpReward} XP
-          </span>
-        </div>
+      <div ref={stage} key={content.id} tabIndex={-1} role="group" aria-label={`Step ${step + 1} of ${total}`} className="lesson-stage">
+        <StepContent content={content} sign={signOf(lesson)} isChecked={isChecked} onAnswer={setAnswer} />
       </div>
 
-      {quizScore.totalQuizSteps > 0 && (
-        <div className="lesson-score-bar-wrapper">
-          <ScoreBar
-            score={quizScore.score}
-            correctCount={quizScore.attempts.filter((a) => a.isCorrect).length}
-            totalQuizSteps={quizScore.totalQuizSteps}
-          />
+      <footer className={`lesson-footer ${solution ? (answer ? 'is-right' : 'is-mistake') : ''}`}>
+        <div className="lesson-footer-inner">
+          <div role="status" className="lesson-result">
+            {solution && (
+              <>
+                <Cat mood={answer ? 'happy' : 'oops'} size={62} />
+                <div>
+                  <p className="lesson-result-title">{answer ? 'That’s right' : <>The answer is “{solution.answer}”</>}</p>
+                  {solution.note && <p>{solution.note}</p>}
+                </div>
+              </>
+            )}
+          </div>
+          <button type="submit" className="btn btn-primary btn-lg" disabled={needsCheck && answer === null}>
+            {needsCheck ? 'Check' : step < total - 1 ? 'Continue' : 'Finish lesson'}
+          </button>
         </div>
-      )}
-
-      <div className="lesson-content-area" key={currentStep}>
-        {renderContent(currentContent, currentStep, handleQuizCorrect, handleQuizResult)}
-      </div>
-
-      <footer className="lesson-nav-footer">
-        <Button
-          variant="outline"
-          onClick={goPrev}
-          disabled={currentStep === 0}
-          className="lesson-nav-btn"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M10 3L5 8L10 13" />
-          </svg>
-          Previous
-        </Button>
-
-        <Button
-          variant="primary"
-          onClick={goNext}
-          disabled={!canGoNext}
-          className={`lesson-nav-btn lesson-nav-btn--next ${!canGoNext ? 'locked' : ''}`}
-        >
-          {currentStep === totalSteps - 1 ? 'Complete' : 'Next'}
-          {currentStep < totalSteps - 1 && (
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M6 3L11 8L6 13" />
-            </svg>
-          )}
-          {currentStep === totalSteps - 1 && (
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 8.5L6.5 12L13 4" />
-            </svg>
-          )}
-        </Button>
       </footer>
-    </div>
+    </form>
   );
-}
-
-function renderContent(
-  content: LessonDetailResponse['contents'][0], 
-  stepIndex: number,
-  onCorrect: () => void,
-  onResult: (stepIndex: number, contentType: string, isCorrect: boolean) => void
-) {
-  switch (content.contentType) {
-    case 'EXPLANATION':
-      return (
-        <ExplanationRenderer
-          title={content.title}
-          body={content.body as ExplanationBody}
-        />
-      );
-    case 'EXAMPLE':
-      return (
-        <ExampleRenderer
-          title={content.title}
-          body={content.body as ExampleBody}
-        />
-      );
-    case 'QUIZ_MCQ':
-      return (
-        <MultipleChoiceQuiz
-          body={content.body as MCQBody}
-          onCorrect={onCorrect}
-          onResult={(isCorrect) => onResult(stepIndex, content.contentType, isCorrect)}
-        />
-      );
-    case 'QUIZ_FILLBLANK':
-      return (
-        <FillInTheBlankQuiz
-          body={content.body as FillInTheBlankBody}
-          onCorrect={onCorrect}
-          onResult={(isCorrect) => onResult(stepIndex, content.contentType, isCorrect)}
-        />
-      );
-    case 'QUIZ_REORDER':
-      return (
-        <SentenceReorderingQuiz
-          body={content.body as ReorderBody}
-          onCorrect={onCorrect}
-          onResult={(isCorrect) => onResult(stepIndex, content.contentType, isCorrect)}
-        />
-      );
-    default:
-      return (
-        <div className="unsupported-content">
-          <p>Content type &quot;{content.contentType}&quot; is not yet supported.</p>
-        </div>
-      );
-  }
 }

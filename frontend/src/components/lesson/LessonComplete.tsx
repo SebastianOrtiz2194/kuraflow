@@ -1,175 +1,82 @@
-'use client';
-
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { InkTexture, Stamp } from '@/components/stamps/Stamp';
+import { stampsOf } from '@/components/stamps/WeekStamps';
 import { Button } from '@/components/ui/Button';
-import './LessonComplete.css';
+import { getLessons } from '@/lib/api';
+import { chosenCourse } from '@/lib/courses';
+import { todayOf, weekdayOf } from '@/lib/studyDays';
+import type { LessonDetailResponse, LessonResponse } from '@/lib/types';
 
-const RING_RADIUS = 44;
+export type SaveState = { status: 'saving' | 'failed' } | { status: 'saved'; xp: number };
 
 interface LessonCompleteProps {
-  lessonTitle: string;
-  xpEarned: number;
-  totalSteps: number;
-  score?: number;
-  firstTryCorrectCount?: number;
-  totalQuizSteps?: number;
-  onRestart?: () => void;
-  onExit?: () => void;
+  lesson: LessonDetailResponse;
+  right: number;
+  exercises: number;
+  saveState: SaveState;
+  onSaveAgain: () => void;
+  onRestart: () => void;
 }
 
-export function LessonComplete({
-  lessonTitle,
-  xpEarned,
-  totalSteps,
-  score = 100,
-  firstTryCorrectCount = 0,
-  totalQuizSteps = 0,
-  onRestart,
-  onExit,
-}: LessonCompleteProps) {
-  const [animatedXP, setAnimatedXP] = useState(0);
-  const [animatedScore, setAnimatedScore] = useState(0);
-  const [showContent, setShowContent] = useState(false);
+function resultWords(right: number, exercises: number): string {
+  if (exercises === 0) return 'You read all of it.';
+  if (right === exercises) return `All ${exercises} answers were right.`;
+  return `${right} of ${exercises} answers were right. Practise again to get them all.`;
+}
 
+/** The lesson after this one in the same module, or null at its end. */
+function useNextLesson({ id, moduleId }: LessonDetailResponse): LessonResponse | null {
+  const [next, setNext] = useState<LessonResponse | null>(null);
   useEffect(() => {
-    const timer = setTimeout(() => setShowContent(true), 300);
-    return () => clearTimeout(timer);
-  }, []);
+    let isCurrent = true;
+    getLessons(moduleId)
+      .then(lessons => {
+        const inOrder = lessons.sort((a, b) => a.sortOrder - b.sortOrder);
+        const position = inOrder.findIndex(item => item.id === id);
+        if (isCurrent) setNext(position < 0 ? null : inOrder[position + 1] ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      isCurrent = false;
+    };
+  }, [id, moduleId]);
+  return next;
+}
 
-  useEffect(() => {
-    if (!showContent) return;
-
-    const duration = 1200;
-    const steps = 30;
-    const increment = xpEarned / steps;
-    let current = 0;
-    let step = 0;
-
-    const interval = setInterval(() => {
-      step++;
-      current = Math.min(Math.round(increment * step), xpEarned);
-      setAnimatedXP(current);
-      if (step >= steps) clearInterval(interval);
-    }, duration / steps);
-
-    return () => clearInterval(interval);
-  }, [showContent, xpEarned]);
-
-  useEffect(() => {
-    if (!showContent) return;
-
-    const duration = 1400;
-    const steps = 35;
-    const increment = score / steps;
-    let current = 0;
-    let step = 0;
-
-    const interval = setInterval(() => {
-      step++;
-      current = Math.min(Math.round(increment * step), score);
-      setAnimatedScore(current);
-      if (step >= steps) clearInterval(interval);
-    }, duration / steps);
-
-    return () => clearInterval(interval);
-  }, [showContent, score]);
-
-  const getMessage = () => {
-    if (score >= 90) return { emoji: '🎌', text: 'Outstanding! You nailed this lesson.' };
-    if (score >= 70) return { emoji: '💪', text: 'Great effort! Keep pushing forward.' };
-    if (score >= 50) return { emoji: '📖', text: 'Good try! A review could help solidify the concepts.' };
-    return { emoji: '🔄', text: 'Don\'t worry! Practice makes perfect. Try again!' };
-  };
-
-  const message = getMessage();
-
-  const circumference = 2 * Math.PI * RING_RADIUS;
-  const strokeOffset = circumference - (circumference * animatedScore) / 100;
-
-  const getScoreColor = () => {
-    if (score >= 80) return 'var(--color-correct)';
-    if (score >= 50) return 'var(--color-gold)';
-    return 'var(--color-seal)';
-  };
+/** The end of a lesson puts the stamp of the day on the page. */
+export function LessonComplete({ lesson, right, exercises, saveState, onSaveAgain, onRestart }: LessonCompleteProps) {
+  const next = useNextLesson(lesson);
+  const art = stampsOf(chosenCourse())[weekdayOf(todayOf([]))];
 
   return (
     <div className="lesson-complete">
-      <div className={`lesson-complete-content ${showContent ? 'lesson-complete-content--visible' : ''}`}>
-        <div className="complete-score-ring-wrapper">
-          <svg className="complete-score-ring" width="120" height="120" viewBox="0 0 100 100">
-            <circle
-              className="score-ring-bg"
-              cx="50" cy="50" r={RING_RADIUS}
-              fill="none"
-              stroke="var(--color-line)"
-              strokeWidth="6"
-            />
-            <circle
-              className="score-ring-fill"
-              cx="50" cy="50" r={RING_RADIUS}
-              fill="none"
-              stroke={getScoreColor()}
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeOffset}
-              transform="rotate(-90 50 50)"
-            />
-          </svg>
-          <div className="score-ring-value">
-            <span className="score-ring-number">{animatedScore}</span>
-            <span className="score-ring-percent">%</span>
-          </div>
-        </div>
+      <InkTexture />
+      <div className="lesson-complete-stamp"><Stamp kind="studied" art={art} size={188} rotate={-8} texture /></div>
+      <h1>Lesson done</h1>
+      <p className="lesson-complete-name">{lesson.title}</p>
+      <p>{resultWords(right, exercises)}</p>
 
-        <h1 className="complete-title">Lesson Complete!</h1>
-        <p className="complete-subtitle">{lessonTitle}</p>
-
-        <div className="complete-stats">
-          <div className="complete-stat">
-            <span className="complete-stat-value complete-stat-value--xp">
-              +{animatedXP}
-            </span>
-            <span className="complete-stat-label">XP Earned</span>
-          </div>
-          <div className="complete-stat-divider" />
-          <div className="complete-stat">
-            <span className="complete-stat-value">{totalSteps}</span>
-            <span className="complete-stat-label">Steps</span>
-          </div>
-          {totalQuizSteps > 0 && (
-            <>
-              <div className="complete-stat-divider" />
-              <div className="complete-stat">
-                <span className="complete-stat-value">{firstTryCorrectCount}/{totalQuizSteps}</span>
-                <span className="complete-stat-label">Perfect</span>
-              </div>
-            </>
-          )}
-        </div>
-
-        <div className="complete-message">
-          <span className="complete-message-emoji">{message.emoji}</span>
-          <p>{message.text}</p>
-        </div>
-
-        <div className="complete-actions">
-          <Button variant="primary" size="lg" onClick={onExit} className="complete-action-btn">
-            Continue Learning
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M6 3L11 8L6 13" />
-            </svg>
-          </Button>
-          <Button variant="outline" onClick={onRestart} className="complete-action-btn">
-            Review Again
-          </Button>
-        </div>
+      <div role="status" className="lesson-complete-xp">
+        {saveState.status === 'saving' && 'Saving your progress'}
+        {saveState.status === 'saved' && (saveState.xp > 0 ? `You earned ${saveState.xp} XP` : 'You already have the XP for this lesson')}
+        {saveState.status === 'failed' && 'Your progress isn’t saved. Check your connection.'}
       </div>
 
-      <div className="complete-particles" aria-hidden="true">
-        {Array.from({ length: 12 }).map((_, i) => (
-          <span key={i} className={`particle particle--${i}`} />
-        ))}
+      <div className="lesson-complete-actions">
+        {saveState.status === 'failed' ? (
+          <Button size="lg" onClick={onSaveAgain}>Save again</Button>
+        ) : (
+          next && (
+            <Link href={`/lesson/${next.id}`} replace className="btn btn-primary btn-lg">
+              <span>Next: {next.title}</span>
+            </Link>
+          )
+        )}
+        <Link href="/dashboard" className={`btn btn-lg ${next || saveState.status === 'failed' ? 'btn-outline' : 'btn-primary'}`}>
+          Back to the dashboard
+        </Link>
+        <Button variant="ghost" size="lg" onClick={onRestart}>Practise again</Button>
       </div>
     </div>
   );
