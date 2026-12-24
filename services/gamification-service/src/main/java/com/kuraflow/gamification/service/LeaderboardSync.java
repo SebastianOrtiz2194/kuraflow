@@ -11,6 +11,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.redis.core.DefaultTypedTuple;
 import org.springframework.data.redis.core.ZSetOperations.TypedTuple;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -35,7 +36,11 @@ public class LeaderboardSync {
     private final UserStreakRepository userStreakRepository;
     private final XpEntryRepository xpEntryRepository;
 
-    /** The XP is safe already, so a problem with Redis only delays the leaderboard. */
+    /**
+     * The XP is safe already, so a problem with Redis only delays the leaderboard. This has its own thread: the
+     * request still has its connection to the database here, and must not wait for a second one or for Redis.
+     */
+    @Async
     @TransactionalEventListener
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
     public void onXpChanged(XpChanged change) {

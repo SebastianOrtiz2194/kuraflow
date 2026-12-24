@@ -10,7 +10,8 @@ const HOUR = 60 * 60 * 1000;
 export const queryClient = new QueryClient({
   defaultOptions: {
     // Pages have their own button to try again, and a study session must not change while you are in it.
-    queries: { retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false },
+    // Also without a connection: the service worker may have the answer, and if not, the page says so.
+    queries: { retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false, networkMode: 'always' },
   },
 });
 

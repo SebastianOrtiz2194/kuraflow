@@ -36,7 +36,7 @@ export function NotificationsButton({ className, children }: { className: string
 
 function NotificationsDialog({ onClose }: { onClose: () => void }) {
   const { refreshUser } = useUser();
-  const { data: items, failed, retry } = useLoad('notifications', getNotifications);
+  const { data: items, failed, retry } = useLoad('notifications', getNotifications, { once: true });
   const hasNew = items?.some(item => item.isNew) ?? false;
 
   useEffect(() => {

@@ -54,6 +54,25 @@ test('the notifications open from the menu, and are not new after that', async (
   expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
 });
 
+test('news that came since the last look are new when the list opens again', async ({ page }) => {
+  await page.goto('/settings');
+  const open = page.getByRole('button', { name: /^Notifications/ });
+  const read = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/users/notifications/read'));
+  await open.click();
+  await read;
+  await page.keyboard.press('Escape');
+
+  const order: string[] = [];
+  page.on('response', response => {
+    if (response.url().endsWith('/users/notifications')) order.push('list');
+  });
+  page.on('request', request => {
+    if (request.method() === 'POST' && request.url().endsWith('/users/notifications/read')) order.push('read');
+  });
+  await open.click();
+  await expect.poll(() => order).toEqual(['list', 'read']);
+});
+
 test('on a phone, the notifications are one tap from the profile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/profile');

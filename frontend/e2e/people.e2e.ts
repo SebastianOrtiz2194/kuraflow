@@ -17,6 +17,15 @@ test('the leaderboard shows the first three, everybody else and you', async ({ p
   await expect(page.getByRole('list', { name: 'Everybody else' })).toContainText('Tom Reed');
 });
 
+test('without a connection, the leaderboard says so', async ({ page, context }) => {
+  await page.goto('/leaderboard');
+  await expect(page.getByRole('list', { name: 'First three' })).toBeVisible();
+  await page.route('**/leaderboard/alltime', route => route.abort());
+  await context.setOffline(true);
+  await page.getByText('All time', { exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+});
+
 test('you can follow and unfollow from the leaderboard', async ({ page }) => {
   await page.goto('/leaderboard');
   await expect(page.getByRole('button', { name: 'Following Ana Ruiz' })).toHaveAttribute('aria-pressed', 'true');

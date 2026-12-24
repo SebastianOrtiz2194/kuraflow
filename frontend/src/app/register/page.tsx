@@ -41,7 +41,7 @@ export default function RegisterPage() {
   return (
     <AuthLayout title="Create your account" footer={<>Already have one? <Link href="/login">Sign in</Link></>}>
       <form onSubmit={handleSubmit}>
-        <Input label="Name" hint="Other people see it on the leaderboard." autoComplete="nickname" value={name} onChange={event => setName(event.target.value)} required />
+        <Input label="Name" hint="Other people see it on the leaderboard." autoComplete="nickname" maxLength={100} value={name} onChange={event => setName(event.target.value)} required />
         <Input label="Email" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required />
         <Input
           label="Password"

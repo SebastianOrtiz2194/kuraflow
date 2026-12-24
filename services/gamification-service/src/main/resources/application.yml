@@ -1,6 +1,11 @@
 spring:
   application:
     name: gamification-service
+  # One thread for the leaderboards, so an older score never replaces a newer one.
+  task:
+    execution:
+      pool:
+        core-size: 1
   # The other services answer fast or not at all.
   http:
     clients:

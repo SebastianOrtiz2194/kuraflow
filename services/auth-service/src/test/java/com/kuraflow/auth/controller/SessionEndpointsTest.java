@@ -25,6 +25,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -68,6 +69,16 @@ class SessionEndpointsTest {
         assertThat(cookies.get(2)).startsWith("kf_session=").contains("Max-Age=604800").doesNotContain("HttpOnly");
         long expiresAt = Long.parseLong(cookies.get(2).replaceAll("kf_session=(\\d+);.*", "$1"));
         assertThat(expiresAt).isBetween(Instant.now().getEpochSecond() + 880, Instant.now().getEpochSecond() + 900);
+    }
+
+    @Test
+    @DisplayName("A name that doesn't fit in the profile makes no account")
+    void refusesLongNames() throws Exception {
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"hana@kuraflow.com\",\"password\":\"Password123!\",\"displayName\":\"" + "a".repeat(101) + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authService);
     }
 
     @Test

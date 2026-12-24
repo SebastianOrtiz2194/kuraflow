@@ -1,7 +1,6 @@
 package com.kuraflow.gamification.service;
 
 import com.kuraflow.gamification.dto.UserStreakDto;
-import com.kuraflow.gamification.dto.UserStreakDto;
 import com.kuraflow.gamification.entity.UserStreak;
 import com.kuraflow.gamification.entity.XpReason;
 import com.kuraflow.gamification.repository.UserStreakRepository;
@@ -137,6 +136,24 @@ class StreakServiceTest {
 
         assertThat(streak.getCurrentStreak()).isEqualTo(6);
         assertThat(streak.getStreakFreezes()).isZero();
+    }
+
+    @Test
+    @DisplayName("processActivity: a streak that ended already starts again, and keeps its freezes")
+    void processActivity_KeepsFreezesOfAnEndedStreak() {
+        UserStreak streak = UserStreak.builder()
+                .userId(UUID.randomUUID())
+                .currentStreak(0)
+                .longestStreak(5)
+                .streakFreezes(1)
+                .lastActivity(LocalDate.now(ZoneOffset.UTC).minusDays(2))
+                .build();
+        when(userStreakRepository.lockFor(streak.getUserId())).thenReturn(streak);
+
+        streakService.processActivity(streak.getUserId(), XpReason.LESSON, "lesson", 5, Instant.now(), false, false, BadgeFacts.NONE);
+
+        assertThat(streak.getCurrentStreak()).isEqualTo(1);
+        assertThat(streak.getStreakFreezes()).isEqualTo(1);
     }
 
     @Test

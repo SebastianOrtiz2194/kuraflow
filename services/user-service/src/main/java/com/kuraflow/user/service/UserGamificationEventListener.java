@@ -42,6 +42,9 @@ public class UserGamificationEventListener {
 
     @KafkaHandler
     public void handleStreakReminder(StreakReminderEvent event) {
+        if (userRepository.markReminded(event.getUserId(), event.getTimestamp()) == 0) {
+            return;
+        }
         pushNotificationService.send(event.getUserId(), new PushMessage(
                 "Your " + event.getCurrentStreak() + " day streak ends today",
                 "One lesson or one review keeps it.", "/dashboard"));

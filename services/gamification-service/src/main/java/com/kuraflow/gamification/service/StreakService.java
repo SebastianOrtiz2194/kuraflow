@@ -63,7 +63,8 @@ public class StreakService {
             } else if (activityDate.isAfter(lastActivityDate.plusDays(1))) {
                 long daysMissed = daysMissed(lastActivityDate, activityDate);
 
-                if (streak.getStreakFreezes() >= daysMissed) {
+                // A streak that ended already can't be saved, so its freezes stay for the next one.
+                if (streak.getCurrentStreak() > 0 && streak.getStreakFreezes() >= daysMissed) {
                     log.info("Streak rescued by {} freezes for user {}", daysMissed, userId);
                     streak.setStreakFreezes((int) (streak.getStreakFreezes() - daysMissed));
                     streak.setCurrentStreak(streak.getCurrentStreak() + 1);

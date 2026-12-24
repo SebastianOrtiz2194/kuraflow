@@ -1,17 +1,22 @@
 package com.kuraflow.gamification;
 
+import com.kuraflow.gamification.dto.ActivityHeatmapDto;
 import com.kuraflow.gamification.dto.ActivityItemDto;
 import com.kuraflow.gamification.dto.DailyQuestDto;
+import com.kuraflow.gamification.dto.LeaderboardEntryDto;
 import com.kuraflow.gamification.dto.UserBadgeDto;
 import com.kuraflow.gamification.dto.UserProfileDto;
 import com.kuraflow.gamification.entity.XpEntry;
+import com.kuraflow.gamification.entity.XpReason;
 import com.kuraflow.gamification.repository.XpEntryRepository;
 import com.kuraflow.gamification.service.ActivityHistoryService;
 import com.kuraflow.gamification.service.DailyQuestService;
 import com.kuraflow.gamification.service.LeaderboardService;
 import com.kuraflow.gamification.service.LeaderboardSync;
+import com.kuraflow.gamification.service.OldHistoryImport;
 import com.kuraflow.gamification.service.PeopleService;
 import com.kuraflow.gamification.service.ProfileService;
+import com.kuraflow.gamification.service.StreakService;
 import com.kuraflow.shared.events.LessonCompletedEvent;
 import com.kuraflow.shared.events.ProfileChangedEvent;
 import com.kuraflow.shared.events.ReviewCompletedEvent;
@@ -27,6 +32,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -37,22 +43,29 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.awaitility.Awaitility.await;
 
 /** From the message that progress-service sends to everything that the learner sees, with nothing faked in between. */
 @AutoConfigureMockMvc
-@SpringBootTest(properties = "jwt.secret=test-secret-that-is-at-least-32-bytes-long")
+@SpringBootTest(properties = {
+        "jwt.secret=test-secret-that-is-at-least-32-bytes-long",
+        "spring.datasource.hikari.maximum-pool-size=2", "spring.datasource.hikari.connection-timeout=5000"})
 @Testcontainers(disabledWithoutDocker = true)
 class LessonToXpIntegrationTest {
 
@@ -95,6 +108,14 @@ class LessonToXpIntegrationTest {
     private XpEntryRepository xpEntryRepository;
     @Autowired
     private StringRedisTemplate redis;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private DataSource dataSource;
+    @Autowired
+    private StreakService streakService;
+    @Autowired
+    private OldHistoryImport oldHistoryImport;
 
     private final UUID userId = UUID.randomUUID();
 
@@ -133,7 +154,7 @@ class LessonToXpIntegrationTest {
         assertThat(activityHistoryService.getRecentActivities(userId)).extracting(ActivityItemDto::xpEarned).containsExactlyInAnyOrder(20, 5);
         assertThat(read("badge.earned", 2)).anyMatch(message -> message.contains("FIRST_LESSON")).anyMatch(message -> message.contains("PERFECT_SCORE"));
         assertThat(read("user.profile-changed-dlt", 1)).containsExactly("{this is not JSON");
-        assertThat(xpEntryRepository.findAll()).extracting(XpEntry::getAmount).containsExactlyInAnyOrder(20, 5, 20, 50);
+        assertThat(entriesOf(userId)).extracting(XpEntry::getAmount).containsExactlyInAnyOrder(20, 5, 20, 50);
 
         redis.getConnectionFactory().getConnection().serverCommands().flushAll();
         assertThat(profileService.getUserProfile(userId).getGlobalRank()).isNull();
@@ -144,9 +165,52 @@ class LessonToXpIntegrationTest {
     }
 
     @Test
+    @DisplayName("XP that comes with a request needs one connection, and is on the leaderboard soon after")
+    void bonusXpReachesTheLeaderboard() throws SQLException {
+        try (Connection busy = dataSource.getConnection()) {
+            assertThat(busy.isValid(1)).isTrue();
+            streakService.addBonusXp(userId, 30, XpReason.QUEST, "quest");
+        }
+
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                assertThat(leaderboardService.getWeeklyLeaderboard(userId).getCurrentUser()).extracting(LeaderboardEntryDto::getScore).isEqualTo(30L));
+    }
+
+    @Test
+    @DisplayName("Study days from before the ledger come over once, with the same total and the same week")
+    void oldStudyDaysComeOver() {
+        Instant now = Instant.now();
+        LocalDate today = LocalDate.ofInstant(now, ZoneOffset.UTC);
+        LocalDate longAgo = today.minusDays(40);
+        jdbc.update("INSERT INTO gamification_schema.user_streaks (user_id, total_xp) VALUES (?, 70)", userId);
+        jdbc.update("INSERT INTO gamification_schema.xp_entries (user_id, amount, reason, source, created_at) VALUES (?, 70, 'BEFORE', 'total', NOW())", userId);
+        redis.opsForHash().putAll("activity:daily:" + userId, Map.of(today.toString(), "3:30", longAgo.toString(), "2:25"));
+        redis.opsForList().rightPushAll("activity:" + userId, List.of(
+                "{\"type\":\"REVIEW_COMPLETED\",\"description\":\"Reviewed a flashcard\",\"xpEarned\":5,\"timestamp\":\"" + now + "\"}",
+                "{\"type\":\"LESSON_COMPLETED\",\"description\":\"Completed lesson\",\"xpEarned\":20,\"timestamp\":\"" + now + "\"}"));
+
+        oldHistoryImport.importAll();
+        oldHistoryImport.importAll();
+        leaderboardSync.rebuild();
+
+        assertThat(entriesOf(userId)).extracting(XpEntry::getAmount).containsExactlyInAnyOrder(70, -55, 20, 5, 5, 25, 0);
+        assertThat(activityHistoryService.getHeatmap(userId, 60)).filteredOn(day -> day.getCount() > 0)
+                .extracting(ActivityHeatmapDto::getDate, ActivityHeatmapDto::getCount, ActivityHeatmapDto::getXp)
+                .containsExactly(tuple(longAgo, 2, 25), tuple(today, 3, 30));
+        assertThat(activityHistoryService.getRecentActivities(userId)).extracting(ActivityItemDto::description)
+                .containsExactly("Reviewed a flashcard", "Completed lesson");
+        assertThat(leaderboardService.getWeeklyLeaderboard(userId).getCurrentUser().getScore()).isEqualTo(30);
+        assertThat(leaderboardService.getAllTimeLeaderboard(userId).getCurrentUser().getScore()).isEqualTo(70);
+    }
+
+    @Test
     @DisplayName("The web app knows this version of the API")
     void apiDescriptionIsUpToDate() throws Exception {
         ApiDescription.isUpToDate(mvc, "gamification");
+    }
+
+    private List<XpEntry> entriesOf(UUID learner) {
+        return xpEntryRepository.findAll().stream().filter(entry -> entry.getUserId().equals(learner)).toList();
     }
 
     private static void sendBytes(String topic, String text) {

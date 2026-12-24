@@ -55,6 +55,14 @@ describe('syncSettings', () => {
     expect(dailyGoal()).toBe(20);
   });
 
+  it('ignores an old answer when the last change was saved on its way', async () => {
+    const saving = changeSettings(() => savePreference('goal', '20'));
+    const before = settingsVersion();
+    await saving;
+    await syncSettings('hana', ACCOUNT, before);
+    expect(dailyGoal()).toBe(20);
+  });
+
   it('keeps a change that was made offline, and saves it later', async () => {
     await syncSettings('hana', ACCOUNT, settingsVersion());
     isOnline = false;

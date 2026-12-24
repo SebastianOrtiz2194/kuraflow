@@ -32,7 +32,7 @@ public class PushNotificationService {
     public PushNotificationService(PushSubscriptionRepository repository, ObjectMapper objectMapper,
                                    @Value("${vapid.public.key}") String publicKey,
                                    @Value("${vapid.private.key}") String privateKey,
-                                   @Value("${vapid.subject}") String subject) throws GeneralSecurityException {
+                                   @Value("${vapid.subject}") String subject) {
         this(repository, objectMapper, createPushService(publicKey, privateKey, subject));
     }
 
@@ -42,7 +42,7 @@ public class PushNotificationService {
         this.pushService = pushService;
     }
 
-    private static PushService createPushService(String publicKey, String privateKey, String subject) throws GeneralSecurityException {
+    private static PushService createPushService(String publicKey, String privateKey, String subject) {
         if (publicKey.isBlank() || privateKey.isBlank()) {
             log.info("Browser notifications are off: there are no VAPID keys");
             return null;
@@ -50,7 +50,12 @@ public class PushNotificationService {
         if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             Security.addProvider(new BouncyCastleProvider());
         }
-        return new PushService(publicKey, privateKey, subject);
+        try {
+            return new PushService(publicKey, privateKey, subject);
+        } catch (GeneralSecurityException | RuntimeException e) {
+            log.error("Browser notifications are off: the VAPID keys are not valid", e);
+            return null;
+        }
     }
 
     public void send(UUID userId, PushMessage message) {
