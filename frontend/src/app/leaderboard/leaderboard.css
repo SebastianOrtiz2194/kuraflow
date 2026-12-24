@@ -44,7 +44,6 @@
   align-items: flex-end;
   gap: var(--spacing-4);
   margin-bottom: var(--spacing-12);
-  height: 300px;
 }
 
 .podium-item {
@@ -62,7 +61,7 @@
 
 .podium-rank {
   font-size: 2rem;
-  margin-bottom: var(--spacing-2);
+  margin-bottom: var(--spacing-4);
 }
 
 .podium-avatar-wrapper {
@@ -86,7 +85,7 @@
 
 .podium-crown {
   position: absolute;
-  top: -20px;
+  top: -1.75rem;
   left: 50%;
   transform: translateX(-50%);
   font-size: 1.5rem;
@@ -211,10 +210,6 @@
 }
 
 @media (max-width: 640px) {
-  .podium-container {
-    height: 250px;
-  }
-  
   .podium-avatar {
     width: 60px;
     height: 60px;

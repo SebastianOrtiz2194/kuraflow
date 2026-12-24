@@ -42,6 +42,11 @@
   --danger-color: var(--accent);
   --bg-color: var(--background);
   --primary-light: #e8f4fd;
+  --primary-rgb: 99, 102, 241;
+  --primary-color-rgb: var(--primary-rgb);
+  --secondary-color: var(--secondary);
+  --danger-color-rgb: 244, 63, 94;
+  --text-muted: var(--muted-foreground);
 
   --danger: #ef4444;
   --danger-light: #fee2e2;
@@ -74,6 +79,7 @@
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   --shadow-premium: 0 20px 25px -5px rgb(0 0 0 / 0.05), 0 8px 10px -6px rgb(0 0 0 / 0.05);
 }
 
@@ -102,6 +108,7 @@
   --muted: #1e293b;
   --muted-foreground: #94a3b8;
   --primary-light: rgba(129, 140, 248, 0.15);
+  --primary-rgb: 129, 140, 248;
 
   --text-tertiary: #64748b;
   --surface: #1e293b;
