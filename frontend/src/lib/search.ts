@@ -1,119 +1,67 @@
-import { getLanguages, getLevels, getModules, getLessons, getFlashcardDecks } from './api';
+import { loadLevels, type LevelWithModules } from './courseProgress';
+import { COURSES } from './courses';
 
 export interface SearchResultItem {
   id: string;
   type: 'lesson' | 'flashcard' | 'module';
   title: string;
   description: string;
+  /** The level, and the module if it is inside one. */
   category: string;
-  badgeText?: string;
+  badgeText: string;
   href: string;
-  meta?: {
-    estimatedMinutes?: number;
-    xpReward?: number;
-    cardCount?: number;
-    levelCode?: string;
-  };
 }
 
-let searchIndexRequest: Promise<SearchResultItem[]> | null = null;
-
-export function fetchSearchIndex(): Promise<SearchResultItem[]> {
-  if (!searchIndexRequest) {
-    searchIndexRequest = buildSearchIndex().then((items) => {
-      if (items.length === 0) searchIndexRequest = null;
-      return items;
-    });
-  }
-  return searchIndexRequest;
+/** Everything that the search can find in both courses. The courses are shared with the other pages. */
+export async function fetchSearchIndex(): Promise<SearchResultItem[]> {
+  const courses = await Promise.all(Object.keys(COURSES).map(code =>
+    loadLevels(code).then(levels => itemsOf(code, levels), error => {
+      console.error('The search has no lessons of a course:', error);
+      return [];
+    })));
+  return courses.flat();
 }
 
-async function buildSearchIndex(): Promise<SearchResultItem[]> {
-  const items: SearchResultItem[] = [];
-
-  try {
-    const languages = await getLanguages().catch(() => []);
-    
-    for (const lang of languages) {
-      const levels = await getLevels(lang.id).catch(() => []);
-      for (const lvl of levels) {
-        const modules = await getModules(lvl.id).catch(() => []);
-        for (const mod of modules) {
-          items.push({
-            id: `mod-${mod.id}`,
-            type: 'module',
-            title: mod.title,
-            description: mod.description,
-            category: lvl.code,
-            badgeText: 'Module',
-            href: `/lessons?course=${lang.code}&level=${lvl.id}`,
-            meta: {
-              levelCode: lvl.code,
-            },
-          });
-
-          const lessonsPromise = getLessons(mod.id).catch(() => []);
-          const decksPromise = getFlashcardDecks(mod.id).catch(() => []);
-
-          const [lessons, decks] = await Promise.all([lessonsPromise, decksPromise]);
-
-          for (const lsn of lessons) {
-            items.push({
-              id: lsn.id,
-              type: 'lesson',
-              title: lsn.title,
-              description: lsn.description || `Learn ${lsn.title}`,
-              category: `${lvl.code} • ${mod.title}`,
-              badgeText: `${lsn.estimatedMinutes} min`,
-              href: `/lesson/${lsn.id}`,
-              meta: {
-                estimatedMinutes: lsn.estimatedMinutes,
-                xpReward: lsn.xpReward,
-                levelCode: lvl.code,
-              },
-            });
-          }
-
-          for (const dck of decks) {
-            items.push({
-              id: dck.id,
-              type: 'flashcard',
-              title: dck.title,
-              description: dck.description || `Spaced repetition flashcard deck for ${mod.title}`,
-              category: `${lvl.code} • ${mod.title}`,
-              badgeText: `${dck.cardCount} cards`,
-              href: `/flashcards/deck/${dck.id}`,
-              meta: {
-                cardCount: dck.cardCount,
-                levelCode: lvl.code,
-              },
-            });
-          }
-        }
-      }
-    }
-  } catch (error) {
-    console.error('Error building search index:', error);
-  }
-
-  return items;
+export function itemsOf(courseCode: string, levels: LevelWithModules[]): SearchResultItem[] {
+  return levels.flatMap(level => level.modules.flatMap(module => {
+    const category = `${level.code} • ${module.title}`;
+    return [
+      {
+        id: `mod-${module.id}`,
+        type: 'module' as const,
+        title: module.title,
+        description: module.description ?? '',
+        category: level.code,
+        badgeText: 'Module',
+        href: `/lessons?course=${courseCode}&level=${level.id}`,
+      },
+      ...module.lessons.map(lesson => ({
+        id: lesson.id,
+        type: 'lesson' as const,
+        title: lesson.title,
+        description: lesson.description ?? '',
+        category,
+        badgeText: `${lesson.estimatedMinutes} min`,
+        href: `/lesson/${lesson.id}`,
+      })),
+      ...module.decks.map(deck => ({
+        id: deck.id,
+        type: 'flashcard' as const,
+        title: deck.title,
+        description: deck.description ?? '',
+        category,
+        badgeText: `${deck.cardCount} cards`,
+        href: `/flashcards/deck/${deck.id}`,
+      })),
+    ];
+  }));
 }
 
-export function searchCatalog(
-  items: SearchResultItem[],
-  query: string,
-  filterType: 'all' | 'lessons' | 'flashcards' = 'all'
-): SearchResultItem[] {
-  if (!query.trim()) return [];
-
-  const cleanQuery = query.toLowerCase().trim();
-  const queryWords = cleanQuery.split(/\s+/);
-
-  return items.filter((item) => {
-    if (filterType === 'lessons' && item.type !== 'lesson') return false;
-    if (filterType === 'flashcards' && item.type !== 'flashcard') return false;
-
-    const searchableText = `${item.title} ${item.description} ${item.category} ${item.badgeText || ''}`.toLowerCase();
-    return queryWords.every((word) => searchableText.includes(word));
+export function searchCatalog(items: SearchResultItem[], query: string): SearchResultItem[] {
+  const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return items.filter(item => {
+    const text = `${item.title} ${item.description} ${item.category} ${item.badgeText}`.toLowerCase();
+    return words.every(word => text.includes(word));
   });
 }

@@ -56,8 +56,9 @@ function goToLogin() {
 }
 
 /** `fetch` for our API: it sends the session, and renews it when the access token has expired. */
-export async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
-  const send = () => fetch(url, { ...init, credentials: 'include' });
+export async function apiFetch(request: string | Request, init: RequestInit = {}): Promise<Response> {
+  // A request can be read only once, and it may have to go out twice.
+  const send = () => fetch(request instanceof Request ? request.clone() : request, { ...init, credentials: 'include' });
 
   const cookie = sessionCookie();
   if (cookie === null) return send();

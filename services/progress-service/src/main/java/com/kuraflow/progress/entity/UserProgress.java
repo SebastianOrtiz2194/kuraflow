@@ -1,5 +1,6 @@
 package com.kuraflow.progress.entity;
 
+import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -32,6 +33,7 @@ public class UserProgress {
     private String status = "NOT_STARTED";
 
     @Column(precision = 5, scale = 2)
+    @Nullable
     private BigDecimal score;
 
     @Builder.Default
@@ -42,12 +44,15 @@ public class UserProgress {
     private Integer xpEarned = 0;
 
     @Column(name = "started_at")
+    @Nullable
     private OffsetDateTime startedAt;
 
     @Column(name = "completed_at")
+    @Nullable
     private OffsetDateTime completedAt;
 
     @UpdateTimestamp
     @Column(name = "last_accessed")
+    @Nullable
     private OffsetDateTime lastAccessed;
 }

@@ -46,9 +46,8 @@ test('on a phone, the bar shows the open page and the settings are one tap from 
 
 test('the notifications open from the menu, and are not new after that', async ({ page }) => {
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Notifications (1 new)' }).click();
-
   const read = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/users/notifications/read'));
+  await page.getByRole('button', { name: 'Notifications (1 new)' }).click();
   const list = page.getByRole('dialog', { name: 'Notifications' }).getByRole('listitem');
   await expect(list).toHaveText([/^Kenji Abe follows you.*NewToday$/, /New badge: First Steps/]);
   await read;

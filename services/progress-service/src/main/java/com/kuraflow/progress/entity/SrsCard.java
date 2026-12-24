@@ -1,5 +1,6 @@
 package com.kuraflow.progress.entity;
 
+import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -42,6 +43,7 @@ public class SrsCard {
     private OffsetDateTime nextReview = OffsetDateTime.now();
 
     @Column(name = "last_reviewed")
+    @Nullable
     private OffsetDateTime lastReviewed;
 
     @Column(length = 15)

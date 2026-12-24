@@ -10,4 +10,6 @@ import java.util.UUID;
 @Repository
 public interface FlashcardDeckRepository extends JpaRepository<FlashcardDeck, UUID> {
     List<FlashcardDeck> findByModuleId(UUID moduleId);
+
+    List<FlashcardDeck> findByModule_Level_Language_IdOrderByCreatedAt(UUID languageId);
 }

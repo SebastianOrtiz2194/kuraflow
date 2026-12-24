@@ -1,5 +1,6 @@
 package com.kuraflow.auth;
 
+import com.kuraflow.testsupport.ApiDescription;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,5 +56,11 @@ class OpenAddressesTest {
         mvc.perform(get("/api/auth/nothing")).andExpect(status().isNotFound()).andExpect(jsonPath("$.message").value("There is nothing at this address"));
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
         mvc.perform(get("/actuator/env")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("The web app knows this version of the API")
+    void apiDescriptionIsUpToDate() throws Exception {
+        ApiDescription.isUpToDate(mvc, "auth");
     }
 }

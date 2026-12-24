@@ -10,13 +10,16 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "e2e": "playwright test",
-    "e2e:app": "playwright test -c playwright.app.config.ts"
+    "e2e:app": "playwright test -c playwright.app.config.ts",
+    "api:types": "for service in auth user content progress gamification; do openapi-typescript api/$service.json -o src/lib/apiTypes/$service.ts; done"
   },
   "dependencies": {
     "@serwist/build": "^9.5.11",
     "@serwist/next": "^9.5.11",
+    "@tanstack/react-query": "^5.108.9",
     "lucide-react": "^1.47.0",
     "next": "16.2.2",
+    "openapi-fetch": "^0.17.0",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
@@ -30,6 +33,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.2",
     "eslint-config-prettier": "^10.1.8",
+    "openapi-typescript": "^7.13.0",
     "prettier": "^3.8.1",
     "sharp": "^0.35.2",
     "stylelint": "^16.26.1",

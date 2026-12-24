@@ -1,5 +1,8 @@
 import type { Page, Route } from '@playwright/test';
 import type { AppNotification, CardSchedule, DailyQuest, FlashcardResponse, LessonDetailResponse, UserInfo, UserProfile } from '../src/lib/types';
+import type { components } from '../src/lib/apiTypes/content';
+
+type Course = components['schemas']['CourseResponse'];
 
 /** Small answers in the shape of the real API, so the pages can be checked without the services. */
 export const user: UserInfo = {
@@ -137,6 +140,20 @@ const history = [
   { type: 'LESSON_COMPLETED', description: 'Completed lesson', xpEarned: 20, timestamp: '2026-12-22T09:00:00Z' },
 ];
 
+function courseWith(code: string): Course {
+  return {
+    language: languages.find(language => language.code === code)!,
+    levels: levels.map(level => ({
+      level,
+      modules: modules.filter(item => item.levelId === level.id).map(item => ({
+        module: item,
+        lessons: lessons.filter(({ moduleId }) => moduleId === item.id),
+        decks: decks.filter(({ moduleId }) => moduleId === item.id),
+      })),
+    })),
+  };
+}
+
 const page = (content: unknown[]) => ({ content, totalElements: content.length, totalPages: 1, number: 0, size: 100 });
 
 function answer(path: string, query: URLSearchParams): unknown {
@@ -168,13 +185,10 @@ function answer(path: string, query: URLSearchParams): unknown {
   if (path === '/progress/srs/cards/due') return dueCards;
   if (path === '/progress/srs/stats') return { started: 8, familiar: 11, known: 5, dueNow: 1, dueWithinADay: 3 };
   if (path === '/progress/srs/schedule') return schedule.filter(item => query.get('cardIds')!.split(',').includes(item.flashcardId));
-  if (path === '/content/languages') return languages;
-  if (path === '/content/levels') return page(levels);
-  if (path === '/content/modules') return page(modules.filter(item => item.levelId === query.get('levelId')));
+  if (path.startsWith('/content/courses/')) return courseWith(path.split('/').pop()!);
   if (path === '/content/lessons') return page(lessons.filter(item => item.moduleId === query.get('moduleId')));
   if (path.startsWith('/content/lessons/')) return { ...lesson, ...lessons.find(item => path.endsWith(`/${item.id}`)) };
   if (path.startsWith('/progress/lessons/')) return { lessonId: 'wo', bestScore: 100, attempts: 1, xpAwarded: 20 };
-  if (path === '/content/flashcards/decks') return decks.filter(deck => deck.moduleId === query.get('moduleId'));
   if (path === '/content/flashcards/batch') return cards.filter(card => query.get('ids')!.split(',').includes(card.id));
   if (/^\/progress\/srs\/cards\/[^/]+\/review$/.test(path)) return dueCards[0];
   if (path === '/content/flashcards') return page(cards);

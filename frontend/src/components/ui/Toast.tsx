@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import { BadgeSeal } from '@/components/badges/BadgeSeal';
 import { Cat } from '@/components/brand/Cat';
-import { getUserProfile } from '@/lib/api';
+import { fetchProfile } from '@/lib/queries';
 import { isSignedIn } from '@/lib/session';
 import './Toast.css';
 
@@ -45,7 +45,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const checkNewBadges = useCallback(async () => {
     try {
       if (!isSignedIn()) return;
-      const profile = await getUserProfile();
+      const profile = await fetchProfile();
       const badges = profile.badges || [];
       const seenBadgesKey = `kuraflow_seen_badges_${profile.userId || 'default'}`;
       const localSeen = localStorage.getItem(seenBadgesKey);

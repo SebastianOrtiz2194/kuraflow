@@ -1,7 +1,5 @@
 const API_URLS = [
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api',
-  process.env.NEXT_PUBLIC_GAMIFICATION_URL,
-  process.env.NEXT_PUBLIC_USERS_URL,
 ];
 
 /** Only scripts that carry the nonce run, and the page only talks to our API. */

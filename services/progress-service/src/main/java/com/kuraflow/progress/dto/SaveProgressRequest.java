@@ -1,5 +1,6 @@
 package com.kuraflow.progress.dto;
 
+import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -17,5 +18,6 @@ public class SaveProgressRequest {
 
     /** How long the lesson took. Older versions of the app don't send it. */
     @Min(value = 0, message = "Seconds cannot be less than 0")
+    @Nullable
     private Integer seconds;
 }

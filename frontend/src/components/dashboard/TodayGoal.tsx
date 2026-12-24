@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import type { UserProgressItem } from '@/lib/api';
+import type { UserProgressItem } from '@/lib/types';
 import { dailyGoal, DEFAULT_GOAL } from '@/lib/preferences';
 import { localDay, todayOf, type ActivityDay } from '@/lib/studyDays';
 import { usePreference } from '@/lib/usePreference';

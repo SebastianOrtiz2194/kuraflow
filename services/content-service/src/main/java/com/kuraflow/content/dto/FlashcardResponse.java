@@ -1,5 +1,6 @@
 package com.kuraflow.content.dto;
 
+import jakarta.annotation.Nullable;
 import java.util.Map;
 import java.util.UUID;
 
@@ -8,6 +9,6 @@ public record FlashcardResponse(
     UUID deckId,
     Map<String, Object> front,
     Map<String, Object> back,
-    String[] tags,
-    Integer sortOrder
+    @Nullable String[] tags,
+    @Nullable Integer sortOrder
 ) {}

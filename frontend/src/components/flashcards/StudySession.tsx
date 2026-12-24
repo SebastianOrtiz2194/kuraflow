@@ -180,7 +180,7 @@ function StudyRound({ cards, schedules, onNextRound }: {
 export function StudySession({ deckId = null }: { deckId?: string | null }) {
   const [round, setRound] = useState(1);
   const [practise, setPractise] = useState(false);
-  const { data, failed, retry } = useLoad(`${deckId ?? 'due'} ${round}`, () => loadCards(deckId));
+  const { data, failed, retry } = useLoad(`${deckId ?? 'due'} ${round}`, () => loadCards(deckId), { once: true });
 
   if (failed) {
     return (

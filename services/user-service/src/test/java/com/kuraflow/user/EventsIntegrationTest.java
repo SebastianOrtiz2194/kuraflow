@@ -2,6 +2,7 @@ package com.kuraflow.user;
 
 import com.kuraflow.shared.event.BadgeEarnedEvent;
 import com.kuraflow.shared.event.UserRegisteredEvent;
+import com.kuraflow.testsupport.ApiDescription;
 import com.kuraflow.user.dto.NotificationResponse;
 import com.kuraflow.user.entity.User;
 import com.kuraflow.user.repository.UserRepository;
@@ -13,9 +14,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.kafka.ConfluentKafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -30,6 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** The messages of auth-service and gamification-service become a profile and a notification. */
+@AutoConfigureMockMvc
 @SpringBootTest(properties = "jwt.secret=test-secret-that-is-at-least-32-bytes-long")
 @Testcontainers(disabledWithoutDocker = true)
 class EventsIntegrationTest {
@@ -49,6 +53,8 @@ class EventsIntegrationTest {
         registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
     }
 
+    @Autowired
+    private MockMvc mvc;
     @Autowired
     private UserRepository userRepository;
     @Autowired
@@ -71,6 +77,12 @@ class EventsIntegrationTest {
 
         await().atMost(Duration.ofSeconds(40)).untilAsserted(() -> assertThat(notificationService.latest(userId))
                 .extracting(NotificationResponse::title).containsExactlyInAnyOrder("New badge: Getting Started", "New badge: Perfect 10"));
+    }
+
+    @Test
+    @DisplayName("The web app knows this version of the API")
+    void apiDescriptionIsUpToDate() throws Exception {
+        ApiDescription.isUpToDate(mvc, "user");
     }
 
     private static void send(String topic, Object event) {

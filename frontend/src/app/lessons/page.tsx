@@ -9,9 +9,7 @@ import { SearchButton } from '@/components/layout/Search';
 import { Button } from '@/components/ui/Button';
 import { Message } from '@/components/ui/Message';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { loadLessons } from '@/lib/courseProgress';
 import { useLevelPicker } from '@/lib/useLevelPicker';
-import { useLoad } from '@/lib/useLoad';
 import '../skeleton.css';
 import './lessons.css';
 
@@ -21,23 +19,20 @@ const loading = (
 
 function LevelLessons() {
   const { course, progress, levelId, failed, retry, show } = useLevelPicker();
-  // The level that you are in came with the progress. Others load when you open them.
-  const isLoaded = levelId === progress?.level.id;
-  const other = useLoad(isLoaded ? null : levelId, () => loadLessons(levelId!));
-  const modules = isLoaded ? progress?.modules : other.data;
   const level = progress?.levels.find(item => item.id === levelId);
+  const modules = level?.modules;
 
-  if (failed || other.failed) {
+  if (failed) {
     return (
       <Message small mood="oops" title="The lessons didn’t load" text="Check your connection and try again.">
-        <Button size="lg" onClick={failed ? retry : other.retry}>Try again</Button>
+        <Button size="lg" onClick={retry}>Try again</Button>
       </Message>
     );
   }
   if (!course) return loading;
 
   const lessons = modules?.flatMap(item => item.lessons) ?? [];
-  const scores = new Map(progress?.progress.filter(item => item.status === 'COMPLETED').map(item => [item.lessonId, item.score]));
+  const scores = new Map(progress?.progress.filter(item => item.status === 'COMPLETED').map(item => [item.lessonId, item.score ?? null]));
   const next = lessons.find(lesson => !scores.has(lesson.id)) ?? null;
   const doneCount = lessons.filter(lesson => scores.has(lesson.id)).length;
 

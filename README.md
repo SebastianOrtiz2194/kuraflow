@@ -50,6 +50,7 @@ Solid lines are REST calls and dotted lines are Kafka events. The services share
 - **No XP counts twice.** Every change is a line in a ledger with a unique source, and the leaderboards can be built again from it. [Code](services/gamification-service/src/main/java/com/kuraflow/gamification/service/XpService.java) · [Test](services/gamification-service/src/test/java/com/kuraflow/gamification/LessonToXpIntegrationTest.java)
 - **Password reset links work only once**, for 30 minutes. Redis keeps only a hash of each link, and a new password ends every session of the account. [Code](services/auth-service/src/main/java/com/kuraflow/auth/service/PasswordResetService.java) · [Test](services/auth-service/src/test/java/com/kuraflow/auth/service/RedisPasswordResetStoreTest.java)
 - **Failed events are retried** with growing delays, then moved to a dead-letter topic, so one bad message never stops the others. [Code](services/shared-lib/src/main/java/com/kuraflow/shared/kafka/EventListenerAutoConfiguration.java)
+- **The web app takes its types from the services.** Each service compares its API with a [description](frontend/api), and a test fails when it is out of date. `scripts/update-api.sh` writes it again. [Client](frontend/src/lib/api.ts)
 - **Rate limits fit the request:** by address before sign-in, by user after it. The tests run against a real Redis. [Test](services/gateway-service/src/test/java/com/kuraflow/gateway/RateLimitTest.java)
 
 ## Run it

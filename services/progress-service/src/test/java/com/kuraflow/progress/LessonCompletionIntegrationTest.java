@@ -4,6 +4,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.kuraflow.progress.client.LessonCatalog;
 import com.kuraflow.progress.client.LessonCatalog.LessonPlace;
+import com.kuraflow.testsupport.ApiDescription;
 import com.kuraflow.shared.security.JwtClaims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -92,6 +93,12 @@ class LessonCompletionIntegrationTest {
         assertThat(first.get("moduleComplete").asBoolean()).isTrue();
         assertThat(first.get("levelComplete").asBoolean()).isFalse();
         assertThat(new ObjectMapper().readTree(messages.get(1).value()).get("xpAwarded").asInt()).isZero();
+    }
+
+    @Test
+    @DisplayName("The web app knows this version of the API")
+    void apiDescriptionIsUpToDate() throws Exception {
+        ApiDescription.isUpToDate(mockMvc, "progress");
     }
 
     private org.springframework.test.web.servlet.ResultActions finish(int score) throws Exception {

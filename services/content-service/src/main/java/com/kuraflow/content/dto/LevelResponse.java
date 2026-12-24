@@ -1,5 +1,6 @@
 package com.kuraflow.content.dto;
 
+import jakarta.annotation.Nullable;
 import java.util.UUID;
 
 public record LevelResponse(
@@ -7,7 +8,7 @@ public record LevelResponse(
     UUID languageId,
     String code,
     String name,
-    String description,
+    @Nullable String description,
     Integer sortOrder,
     Integer totalXpRequired
 ) {}

@@ -1,14 +1,19 @@
-import { getFlashcardDecks, getLanguages, getLessons, getLevels, getModules, getUserProgressList, type UserProgressItem } from './api';
-import type { FlashcardDeckResponse, LessonResponse, LevelResponse, ModuleResponse } from './types';
+import { fetchCourse, fetchProgress } from './queries';
+import type { FlashcardDeckResponse, LessonResponse, LevelResponse, ModuleResponse, UserProgressItem } from './types';
 
 export interface ModuleWithLessons extends ModuleResponse {
   lessons: LessonResponse[];
+  decks: FlashcardDeckResponse[];
+}
+
+export interface LevelWithModules extends LevelResponse {
+  modules: ModuleWithLessons[];
 }
 
 export interface CourseProgress {
   /** All the levels of the course, and the one that the learner is in. */
-  levels: LevelResponse[];
-  level: LevelResponse;
+  levels: LevelWithModules[];
+  level: LevelWithModules;
   modules: ModuleWithLessons[];
   lessons: LessonResponse[];
   done: Set<string>;
@@ -19,28 +24,23 @@ export interface CourseProgress {
   progress: UserProgressItem[];
 }
 
-const bySortOrder = (a: { sortOrder: number }, b: { sortOrder: number }) => a.sortOrder - b.sortOrder;
-
-export async function loadLessons(levelId: string): Promise<ModuleWithLessons[]> {
-  const modules = (await getModules(levelId)).sort(bySortOrder);
-  return Promise.all(
-    modules.map(async item => ({ ...item, lessons: (await getLessons(item.id)).sort(bySortOrder) }))
-  );
+export async function loadLevels(languageCode: string): Promise<LevelWithModules[]> {
+  const { levels } = await fetchCourse(languageCode);
+  return levels.map(({ level, modules }) => ({
+    ...level,
+    modules: modules.map(({ module, lessons, decks }) => ({ ...module, lessons, decks })),
+  }));
 }
 
 /** The level that the learner is in: the first one with something left to do. */
 export async function loadCourseProgress(languageCode: string): Promise<CourseProgress | null> {
-  const [languages, progress] = await Promise.all([getLanguages(), getUserProgressList()]);
-  const language = languages.find(item => item.code === languageCode) ?? languages[0];
-  if (!language) return null;
-
+  const [levels, progress] = await Promise.all([loadLevels(languageCode), fetchProgress()]);
   const done = new Set(progress.filter(item => item.status === 'COMPLETED').map(item => item.lessonId));
-  let current: CourseProgress | null = null;
   const finished: LessonResponse[] = [];
+  let current: CourseProgress | null = null;
 
-  const levels = (await getLevels(language.id)).sort(bySortOrder);
   for (const level of levels) {
-    const modules = await loadLessons(level.id);
+    const { modules } = level;
     const lessons = modules.flatMap(item => item.lessons);
     if (lessons.length === 0) continue;
 
@@ -50,16 +50,6 @@ export async function loadCourseProgress(languageCode: string): Promise<CoursePr
     if (next) break;
   }
   return current;
-}
-
-export interface ModuleWithDecks extends ModuleResponse {
-  decks: FlashcardDeckResponse[];
-}
-
-export async function loadDecks(levelId: string): Promise<ModuleWithDecks[]> {
-  const modules = (await getModules(levelId)).sort(bySortOrder);
-  const withDecks = await Promise.all(modules.map(async item => ({ ...item, decks: await getFlashcardDecks(item.id) })));
-  return withDecks.filter(item => item.decks.length > 0);
 }
 
 /** Falls back to the title when the lesson has no short name or sign yet. */
