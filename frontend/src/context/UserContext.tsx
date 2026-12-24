@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { useRouter } from 'next/navigation';
 import { getSrsDueCards, getUserInfo, getUserProfile, type SrsDueCard } from '@/lib/api';
 import { forgetStoredTokens, isSignedIn, onSignedOutElsewhere, signOut } from '@/lib/session';
+import { settingsVersion, syncSettings } from '@/lib/accountSettings';
 import { savePreference } from '@/lib/preferences';
 import { stopNotificationsOfOthers, unsubscribeFromPushNotifications } from '@/lib/push';
 import type { UserInfo, UserProfile } from '@/lib/types';
@@ -40,6 +41,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
+      const version = settingsVersion();
       const [infoData, profileData, dueData] = await Promise.all([
         getUserInfo().catch(() => null),
         getUserProfile().catch(() => null),
@@ -47,6 +49,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ]);
 
       if (infoData) {
+        syncSettings(infoData.id, infoData.settings, version).catch(error => console.error('Failed to save the settings:', error));
         setUser(infoData);
         stopNotificationsOfOthers(infoData.id).catch(error => console.error('Failed to stop notifications:', error));
       }

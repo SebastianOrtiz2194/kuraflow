@@ -1,8 +1,8 @@
 import type { Page, Route } from '@playwright/test';
-import type { CardSchedule, DailyQuest, FlashcardResponse, LessonDetailResponse, UserInfo, UserProfile } from '../src/lib/types';
+import type { AppNotification, CardSchedule, DailyQuest, FlashcardResponse, LessonDetailResponse, UserInfo, UserProfile } from '../src/lib/types';
 
 /** Small answers in the shape of the real API, so the pages can be checked without the services. */
-const user: UserInfo = {
+export const user: UserInfo = {
   id: 'user-1',
   email: 'hana@example.com',
   displayName: 'Hana Mori',
@@ -14,7 +14,14 @@ const user: UserInfo = {
   createdAt: '2026-01-05T08:00:00Z',
   followersCount: 2,
   followingCount: 1,
+  unreadNotifications: 1,
+  settings: null,
 };
+
+const notifications: AppNotification[] = [
+  { id: 'n1', type: 'FOLLOWER', subject: 'user-2', title: 'Kenji Abe follows you', body: 'Find them on the leaderboard, with your friends.', createdAt: new Date().toISOString(), isNew: true },
+  { id: 'n2', type: 'BADGE', subject: 'STREAK_3', title: 'New badge: First Steps', body: 'Maintain a 3-day streak', createdAt: '2026-12-20T09:00:00Z', isNew: false },
+];
 
 export const profile: UserProfile = {
   userId: 'user-1',
@@ -134,6 +141,9 @@ const page = (content: unknown[]) => ({ content, totalElements: content.length, 
 
 function answer(path: string, query: URLSearchParams): unknown {
   if (path === '/users/me') return user;
+  if (path === '/users/me/settings') return {};
+  if (path === '/users/notifications') return notifications;
+  if (path === '/users/notifications/read') return {};
   if (path === '/gamification/profile/me') return profile;
   if (path === '/gamification/profile/me/history') return history;
   if (path === '/gamification/profile/me/heatmap') return activityDays(Number(query.get('days')));

@@ -5,11 +5,16 @@ const KEYS = {
   sounds: 'kuraflow_sound_effects',
   /** The id of the person who turned them on. */
   notifications: 'kuraflow_push_owner',
+  reminderEmails: 'kuraflow_reminder_emails',
+  /** The id of the person that these settings belong to. */
+  owner: 'kuraflow_settings_owner',
+  /** The account doesn't have the last change yet. */
+  unsaved: 'kuraflow_settings_unsaved',
 } as const;
 
 type Preference = keyof typeof KEYS;
 
-const DEFAULT_GOAL = 50;
+export const DEFAULT_GOAL = 50;
 const listeners = new Set<() => void>();
 
 export function readPreference(name: Preference): string | null {
@@ -39,6 +44,8 @@ export function dailyGoal(): number {
 }
 
 export const soundsAreOn = () => readPreference('sounds') !== 'false';
+
+export const remindersAreOn = () => readPreference('reminderEmails') !== 'false';
 
 /** The browser can take the permission away after you turned them on. */
 export const notificationsAreOn = () =>

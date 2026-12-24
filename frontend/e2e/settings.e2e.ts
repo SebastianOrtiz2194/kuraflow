@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signInAsHana, useFakeApi } from './fakeApi';
+import { signInAsHana, useFakeApi, user } from './fakeApi';
 
 test.beforeEach(async ({ page, baseURL }) => {
   await useFakeApi(page, baseURL!);
@@ -18,6 +18,28 @@ test('the course and the goal are saved at once and change the dashboard', async
   await expect(page.getByRole('radio', { name: 'English' })).toBeChecked();
   await page.goto('/dashboard');
   await expect(page.getByText('Earn 100 XP')).toBeVisible();
+});
+
+test('the settings come from the account, and go back to it', async ({ page }) => {
+  await page.route('**/api/users/me', route => route.fulfill({
+    json: { ...user, settings: { course: 'en', dailyGoal: 100, sounds: false, theme: 'dark', reminderEmails: true } },
+    headers: { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' },
+  }));
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'English' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /^100 XP/ })).toBeChecked();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  const saved = page.waitForRequest(request => request.method() === 'PUT' && request.url().endsWith('/users/me/settings'));
+  await page.getByRole('switch', { name: 'Reminder emails' }).click();
+  expect((await saved).postDataJSON()).toEqual({ course: 'en', dailyGoal: 100, sounds: false, theme: 'dark', reminderEmails: false });
+});
+
+test('a change without a connection stays in this browser and says so', async ({ page }) => {
+  await page.route('**/api/users/me/settings', route => route.abort());
+  await page.getByText('150 XP').click();
+  await expect(page.getByText('Saved only in this browser')).toBeVisible();
+  await expect(page.getByRole('radio', { name: /^150 XP/ })).toBeChecked();
 });
 
 test('sounds can be turned off with the keyboard, and stay off', async ({ page }) => {
