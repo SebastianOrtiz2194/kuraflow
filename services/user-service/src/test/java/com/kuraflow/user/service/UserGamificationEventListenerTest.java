@@ -20,6 +20,8 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -80,6 +82,7 @@ class UserGamificationEventListenerTest {
     @Test
     @DisplayName("A reminder goes to the browser and by email")
     void remindsByEmail() {
+        when(userRepository.markReminded(eq(userId), any())).thenReturn(1);
         when(userSettingsRepository.findById(userId)).thenReturn(Optional.empty());
         when(userRepository.findById(userId)).thenReturn(Optional.of(User.builder().id(userId).email("hana@kuraflow.com").displayName("Hana").build()));
 
@@ -92,12 +95,23 @@ class UserGamificationEventListenerTest {
     @Test
     @DisplayName("Who turned off reminder emails gets none")
     void respectsTheSettings() {
+        when(userRepository.markReminded(eq(userId), any())).thenReturn(1);
         when(userSettingsRepository.findById(userId)).thenReturn(Optional.of(UserSettings.builder().userId(userId).reminderEmails(false).build()));
 
         listener.handleStreakReminder(reminder());
 
         verify(pushNotificationService).send(userId, REMINDER);
         verifyNoInteractions(emailService);
+    }
+
+    @Test
+    @DisplayName("The same reminder twice is sent once")
+    void remindsOnce() {
+        when(userRepository.markReminded(eq(userId), any())).thenReturn(0);
+
+        listener.handleStreakReminder(reminder());
+
+        verifyNoInteractions(pushNotificationService, emailService);
     }
 
     private BadgeEarnedEvent badge() {

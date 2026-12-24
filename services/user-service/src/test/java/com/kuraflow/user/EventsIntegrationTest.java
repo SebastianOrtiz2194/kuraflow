@@ -77,6 +77,11 @@ class EventsIntegrationTest {
 
         await().atMost(Duration.ofSeconds(40)).untilAsserted(() -> assertThat(notificationService.latest(userId))
                 .extracting(NotificationResponse::title).containsExactlyInAnyOrder("New badge: Getting Started", "New badge: Perfect 10"));
+
+        Instant evening = Instant.now();
+        assertThat(userRepository.markReminded(userId, evening)).isEqualTo(1);
+        assertThat(userRepository.markReminded(userId, evening)).isZero();
+        assertThat(userRepository.markReminded(userId, evening.plus(Duration.ofDays(1)))).isEqualTo(1);
     }
 
     @Test

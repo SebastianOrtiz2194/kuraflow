@@ -27,6 +27,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class PushNotificationServiceTest {
@@ -44,6 +45,15 @@ class PushNotificationServiceTest {
     @BeforeAll
     static void addCrypto() {
         Security.addProvider(new BouncyCastleProvider());
+    }
+
+    @Test
+    @DisplayName("Keys that are not valid turn the notifications off, and the service still starts")
+    void startsWithoutValidKeys() {
+        PushNotificationService off = new PushNotificationService(repository, new ObjectMapper(), "your_public_key", "your_private_key", "mailto:a@example.com");
+
+        assertThatCode(() -> off.send(userId, MESSAGE)).doesNotThrowAnyException();
+        verifyNoInteractions(repository);
     }
 
     @Test

@@ -69,8 +69,9 @@ jobs:
           node-version: '24'
           cache: 'npm'
           cache-dependency-path: './frontend/package-lock.json'
-      - name: Throwaway secrets for this run
+      - name: The settings of the README, with throwaway secrets
         run: |
+          cp .env.example .env
           echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env
           echo "DB_PASSWORD=$(openssl rand -hex 16)" >> .env
       - run: docker compose -f docker-compose.staging.yml up -d --build --wait --wait-timeout 300
