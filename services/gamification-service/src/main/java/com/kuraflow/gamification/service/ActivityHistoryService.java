@@ -27,7 +27,7 @@ public class ActivityHistoryService {
 
     @Transactional(readOnly = true)
     public List<ActivityItemDto> getRecentActivities(UUID userId) {
-        return xpEntryRepository.findTop20ByUserIdAndReasonInOrderByCreatedAtDescIdDesc(userId, XpReason.STUDY).stream()
+        return xpEntryRepository.findTop20ByUserIdAndReasonInOrderByCreatedAtDescIdDesc(userId, XpReason.HISTORY).stream()
                 .map(entry -> new ActivityItemDto(entry.getReason().getActivityType(), entry.getReason().getDescription(),
                         entry.getAmount(), entry.getCreatedAt()))
                 .toList();

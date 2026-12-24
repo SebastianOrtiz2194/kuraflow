@@ -32,6 +32,16 @@ public interface XpEntryRepository extends JpaRepository<XpEntry, Long> {
             """)
     int addOnce(UUID userId, int amount, String reason, String source, Instant at);
 
+    /** As many entries as things that somebody did on an old day. The first one has all the XP. */
+    @Modifying
+    @Query(nativeQuery = true, value = """
+            INSERT INTO gamification_schema.xp_entries (user_id, amount, reason, source, created_at)
+            SELECT CAST(:userId AS uuid), CASE WHEN n = 1 THEN CAST(:xp AS int) ELSE 0 END, 'EARLIER',
+                   CAST(:source AS text) || '/' || n, CAST(:at AS timestamptz)
+            FROM generate_series(1, CAST(:things AS int)) AS n
+            """)
+    void addOldDay(UUID userId, int things, int xp, String source, Instant at);
+
     List<XpEntry> findTop20ByUserIdAndReasonInOrderByCreatedAtDescIdDesc(UUID userId, Collection<XpReason> reasons);
 
     /** A freeze costs XP, but it doesn't take away what somebody earned. */
