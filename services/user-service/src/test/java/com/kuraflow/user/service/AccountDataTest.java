@@ -110,7 +110,7 @@ class AccountDataTest {
     }
 
     private UserProfileResponse profile(UUID userId) {
-        return userService.getOrProvisionOwnProfile(userId, null);
+        return userService.getOrProvisionOwnProfile(userId, null, null);
     }
 
     private UUID createUser(String name) {

@@ -15,6 +15,12 @@ public class CustomUserDetails implements UserDetails {
     private final UUID id;
     private final String email;
     private final String passwordHash;
+    /** Only known right after signing up, and null later. */
+    private final String name;
+
+    public CustomUserDetails(UUID id, String email, String passwordHash) {
+        this(id, email, passwordHash, null);
+    }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

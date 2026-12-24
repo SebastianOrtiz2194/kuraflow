@@ -10,6 +10,9 @@ import com.kuraflow.auth.util.JwtUtils.RefreshTokenClaims;
 import com.kuraflow.shared.event.UserRegisteredEvent;
 import com.kuraflow.shared.outbox.Outbox;
 import com.kuraflow.shared.security.CustomUserDetails;
+import com.kuraflow.shared.security.JwtClaims;
+import com.kuraflow.shared.security.JwtSecrets;
+import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -80,7 +83,7 @@ class AuthServiceTest {
         SessionTokens response = authService.register(request);
 
         assertThat(response.email()).isEqualTo("test@kuraflow.com");
-        assertThat(response.accessToken()).isNotBlank();
+        assertThat(nameIn(response.accessToken())).isEqualTo(request.getDisplayName());
         RefreshTokenClaims refresh = jwtUtils.parseRefreshToken(response.refreshToken());
         ArgumentCaptor<UserCredential> saved = ArgumentCaptor.forClass(UserCredential.class);
         verify(userCredentialRepository).save(saved.capture());
@@ -145,7 +148,7 @@ class AuthServiceTest {
     @Test
     @DisplayName("Refresh: an access token can't be used as a refresh token")
     void refresh_RejectsAccessTokens() {
-        String accessToken = jwtUtils.generateAccessToken(user.getId(), user.getEmail());
+        String accessToken = jwtUtils.generateAccessToken(user.getId(), user.getEmail(), null);
 
         assertThatThrownBy(() -> authService.refresh(accessToken)).isInstanceOf(InvalidRefreshTokenException.class);
         verifyNoInteractions(refreshTokenStore, userDetailsService);
@@ -189,5 +192,9 @@ class AuthServiceTest {
         authService.logout("not-a-jwt");
 
         verifyNoInteractions(refreshTokenStore);
+    }
+
+    private static String nameIn(String accessToken) {
+        return Jwts.parser().verifyWith(JwtSecrets.hmacKey(SECRET)).build().parseSignedClaims(accessToken).getPayload().get(JwtClaims.NAME, String.class);
     }
 }

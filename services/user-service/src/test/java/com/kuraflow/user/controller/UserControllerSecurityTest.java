@@ -82,7 +82,7 @@ class UserControllerSecurityTest {
 
     @Test
     void ownProfileComesFromTheTokenNotFromTheUrl() throws Exception {
-        when(userService.getOrProvisionOwnProfile(alice, "alice@kuraflow.dev"))
+        when(userService.getOrProvisionOwnProfile(alice, "alice@kuraflow.dev", null))
                 .thenReturn(UserProfileResponse.builder().id(alice).email("alice@kuraflow.dev").build());
 
         mockMvc.perform(get("/api/users/me").header("Authorization", aliceBearer(alice, JwtClaims.ACCESS_TOKEN)))

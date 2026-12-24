@@ -65,7 +65,7 @@ public class AuthService {
                 .timestamp(Instant.now())
                 .build());
 
-        return startSession(new CustomUserDetails(userId, credential.getEmail(), credential.getPasswordHash()));
+        return startSession(new CustomUserDetails(userId, credential.getEmail(), credential.getPasswordHash(), request.getDisplayName()));
     }
 
     public SessionTokens login(LoginRequest request) {
@@ -115,7 +115,7 @@ public class AuthService {
     private SessionTokens tokens(CustomUserDetails user, String sessionId, String tokenId) {
         return new SessionTokens(
                 user.getEmail(),
-                jwtUtils.generateAccessToken(user.getId(), user.getEmail()),
+                jwtUtils.generateAccessToken(user.getId(), user.getEmail(), user.getName()),
                 jwtUtils.generateRefreshToken(user.getEmail(), sessionId, tokenId));
     }
 
