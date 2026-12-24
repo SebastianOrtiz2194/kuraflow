@@ -6,7 +6,7 @@ import com.kuraflow.progress.dto.LessonCompletionResponse;
 import com.kuraflow.progress.dto.SaveProgressRequest;
 import com.kuraflow.progress.entity.UserProgress;
 import com.kuraflow.progress.repository.UserProgressRepository;
-import com.kuraflow.progress.service.KafkaEventPublisher;
+import com.kuraflow.progress.service.StudyEvents;
 import com.kuraflow.progress.service.ProgressService;
 import com.kuraflow.shared.events.LessonCompletedEvent;
 import com.kuraflow.shared.events.PracticeCompletedEvent;
@@ -32,25 +32,21 @@ public class ProgressServiceImpl implements ProgressService {
 
     private final UserProgressRepository userProgressRepository;
     private final LessonCatalog lessonCatalog;
-    private final KafkaEventPublisher kafkaEventPublisher;
+    private final StudyEvents studyEvents;
     private final TransactionTemplate transaction;
 
     @Override
     public LessonCompletionResponse saveLessonProgress(UUID userId, UUID lessonId, SaveProgressRequest request) {
         LessonPlace place = lessonCatalog.placeOf(lessonId);
 
-        Completion completion;
         try {
-            completion = recordCompletion(userId, lessonId, request, place);
+            return recordCompletion(userId, lessonId, request, place);
         } catch (DataIntegrityViolationException sameLessonCompletedConcurrently) {
-            completion = recordCompletion(userId, lessonId, request, place);
+            return recordCompletion(userId, lessonId, request, place);
         }
-
-        kafkaEventPublisher.publishLessonCompleted(completion.event());
-        return completion.response();
     }
 
-    private Completion recordCompletion(UUID userId, UUID lessonId, SaveProgressRequest request, LessonPlace place) {
+    private LessonCompletionResponse recordCompletion(UUID userId, UUID lessonId, SaveProgressRequest request, LessonPlace place) {
         BigDecimal score = request.getScore();
         return transaction.execute(status -> {
             UserProgress progress = userProgressRepository.findByUserIdAndLessonId(userId, lessonId)
@@ -74,20 +70,19 @@ public class ProgressServiceImpl implements ProgressService {
             userProgressRepository.saveAndFlush(progress);
             Set<UUID> done = userProgressRepository.findCompleted(userId, place.levelLessonIds());
 
-            return new Completion(
-                    new LessonCompletionResponse(lessonId, progress.getScore(), progress.getAttempts(), xpAwarded),
-                    LessonCompletedEvent.builder()
-                            .userId(userId)
-                            .lessonId(lessonId)
-                            .score(score.doubleValue())
-                            .xpAwarded(xpAwarded)
-                            .firstCompletion(firstCompletion)
-                            .firstPerfectScore(firstPerfectScore)
-                            .moduleComplete(done.containsAll(place.moduleLessonIds()))
-                            .levelComplete(done.containsAll(place.levelLessonIds()))
-                            .seconds(request.getSeconds())
-                            .timestamp(now.toInstant())
-                            .build());
+            studyEvents.lessonCompleted(LessonCompletedEvent.builder()
+                    .userId(userId)
+                    .lessonId(lessonId)
+                    .score(score.doubleValue())
+                    .xpAwarded(xpAwarded)
+                    .firstCompletion(firstCompletion)
+                    .firstPerfectScore(firstPerfectScore)
+                    .moduleComplete(done.containsAll(place.moduleLessonIds()))
+                    .levelComplete(done.containsAll(place.levelLessonIds()))
+                    .seconds(request.getSeconds())
+                    .timestamp(now.toInstant())
+                    .build());
+            return new LessonCompletionResponse(lessonId, progress.getScore(), progress.getAttempts(), xpAwarded);
         });
     }
 
@@ -98,8 +93,6 @@ public class ProgressServiceImpl implements ProgressService {
     private static BigDecimal best(BigDecimal previous, BigDecimal score) {
         return previous == null ? score : previous.max(score);
     }
-
-    private record Completion(LessonCompletionResponse response, LessonCompletedEvent event) {}
 
     @Override
     @Transactional(readOnly = true)
@@ -123,6 +116,7 @@ public class ProgressServiceImpl implements ProgressService {
     /** Practice earns nothing and changes no lesson, but it is a day of study. */
     @Override
     public void recordPractice(UUID userId) {
-        kafkaEventPublisher.publishPracticeCompleted(PracticeCompletedEvent.builder().userId(userId).timestamp(Instant.now()).build());
+        transaction.executeWithoutResult(status -> studyEvents.practiceCompleted(
+                PracticeCompletedEvent.builder().userId(userId).timestamp(Instant.now()).build()));
     }
 }

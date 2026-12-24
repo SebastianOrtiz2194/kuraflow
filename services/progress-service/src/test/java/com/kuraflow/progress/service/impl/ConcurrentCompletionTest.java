@@ -4,7 +4,7 @@ import com.kuraflow.progress.client.LessonCatalog;
 import com.kuraflow.progress.client.LessonCatalog.LessonPlace;
 import com.kuraflow.progress.dto.LessonCompletionResponse;
 import com.kuraflow.progress.dto.SaveProgressRequest;
-import com.kuraflow.progress.service.KafkaEventPublisher;
+import com.kuraflow.progress.service.StudyEvents;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.RepeatedTest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,7 +55,7 @@ class ConcurrentCompletionTest {
     @MockitoBean
     private LessonCatalog lessonCatalog;
     @MockitoBean
-    private KafkaEventPublisher kafkaEventPublisher;
+    private StudyEvents studyEvents;
 
     @RepeatedTest(10)
     @DisplayName("Two devices completing the same lesson at once earn its XP only once")

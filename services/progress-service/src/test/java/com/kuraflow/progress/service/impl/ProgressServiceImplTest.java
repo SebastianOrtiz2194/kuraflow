@@ -7,7 +7,7 @@ import com.kuraflow.progress.dto.SaveProgressRequest;
 import com.kuraflow.progress.entity.UserProgress;
 import com.kuraflow.progress.exception.LessonNotFoundException;
 import com.kuraflow.progress.repository.UserProgressRepository;
-import com.kuraflow.progress.service.KafkaEventPublisher;
+import com.kuraflow.progress.service.StudyEvents;
 import com.kuraflow.shared.events.LessonCompletedEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -50,13 +50,13 @@ class ProgressServiceImplTest {
     @Mock
     private LessonCatalog lessonCatalog;
     @Mock
-    private KafkaEventPublisher kafkaEventPublisher;
+    private StudyEvents studyEvents;
 
     private ProgressServiceImpl progressService;
 
     @BeforeEach
     void setUp() {
-        progressService = new ProgressServiceImpl(userProgressRepository, lessonCatalog, kafkaEventPublisher,
+        progressService = new ProgressServiceImpl(userProgressRepository, lessonCatalog, studyEvents,
                 new TransactionTemplate(mock(PlatformTransactionManager.class)));
     }
 
@@ -94,7 +94,7 @@ class ProgressServiceImplTest {
         complete(100);
         assertThat(publishedEvent().isFirstPerfectScore()).isTrue();
 
-        clearInvocations(kafkaEventPublisher);
+        clearInvocations(studyEvents);
         givenLesson(Optional.of(completedWith(100)));
         complete(100);
         assertThat(publishedEvent().isFirstPerfectScore()).isFalse();
@@ -108,12 +108,12 @@ class ProgressServiceImplTest {
         complete(80);
         assertThat(publishedEvent()).extracting(LessonCompletedEvent::isModuleComplete, LessonCompletedEvent::isLevelComplete).containsExactly(false, false);
 
-        clearInvocations(kafkaEventPublisher);
+        clearInvocations(studyEvents);
         when(userProgressRepository.findCompleted(eq(userId), anyCollection())).thenReturn(Set.of(lessonId, sameModule));
         complete(80);
         assertThat(publishedEvent()).extracting(LessonCompletedEvent::isModuleComplete, LessonCompletedEvent::isLevelComplete).containsExactly(true, false);
 
-        clearInvocations(kafkaEventPublisher);
+        clearInvocations(studyEvents);
         when(userProgressRepository.findCompleted(eq(userId), anyCollection())).thenReturn(Set.of(lessonId, sameModule, sameLevel));
         complete(80);
         assertThat(publishedEvent()).extracting(LessonCompletedEvent::isModuleComplete, LessonCompletedEvent::isLevelComplete).containsExactly(true, true);
@@ -127,7 +127,7 @@ class ProgressServiceImplTest {
 
         assertThatThrownBy(() -> complete(100)).isInstanceOf(LessonNotFoundException.class);
 
-        verifyNoInteractions(userProgressRepository, kafkaEventPublisher);
+        verifyNoInteractions(userProgressRepository, studyEvents);
     }
 
     @Test
@@ -166,7 +166,7 @@ class ProgressServiceImplTest {
 
     private LessonCompletedEvent publishedEvent() {
         ArgumentCaptor<LessonCompletedEvent> event = ArgumentCaptor.forClass(LessonCompletedEvent.class);
-        verify(kafkaEventPublisher).publishLessonCompleted(event.capture());
+        verify(studyEvents).lessonCompleted(event.capture());
         return event.getValue();
     }
 }

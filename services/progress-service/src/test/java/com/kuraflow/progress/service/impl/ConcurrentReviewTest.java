@@ -4,7 +4,7 @@ import com.kuraflow.progress.client.FlashcardCatalog;
 import com.kuraflow.progress.dto.SrsReviewRequest;
 import com.kuraflow.progress.entity.SrsCard;
 import com.kuraflow.progress.repository.SrsCardRepository;
-import com.kuraflow.progress.service.KafkaEventPublisher;
+import com.kuraflow.progress.service.StudyEvents;
 import com.kuraflow.shared.events.ReviewCompletedEvent;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.RepeatedTest;
@@ -59,7 +59,7 @@ class ConcurrentReviewTest {
     @MockitoBean
     private FlashcardCatalog flashcardCatalog;
     @MockitoBean
-    private KafkaEventPublisher kafkaEventPublisher;
+    private StudyEvents studyEvents;
 
     @RepeatedTest(10)
     @DisplayName("Two devices reviewing the same new card at once earn its XP only once")
@@ -106,7 +106,7 @@ class ConcurrentReviewTest {
 
     private List<Integer> awardedXp() {
         ArgumentCaptor<ReviewCompletedEvent> events = ArgumentCaptor.forClass(ReviewCompletedEvent.class);
-        verify(kafkaEventPublisher, times(2)).publishReviewCompleted(events.capture());
+        verify(studyEvents, times(2)).reviewCompleted(events.capture());
         return events.getAllValues().stream().map(ReviewCompletedEvent::getXpAwarded).toList();
     }
 }
