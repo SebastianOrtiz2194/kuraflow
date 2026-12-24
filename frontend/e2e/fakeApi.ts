@@ -40,11 +40,13 @@ const languages = [
 const levels = [
   { id: 'n5', languageId: 'ja', code: 'N5', name: 'Novice', description: 'First steps', sortOrder: 1, totalXpRequired: 1000 },
   { id: 'n4', languageId: 'ja', code: 'N4', name: 'Basic', description: 'Daily life', sortOrder: 2, totalXpRequired: 2000 },
+  { id: 'n3', languageId: 'ja', code: 'N3', name: 'Middle', description: 'Nothing here yet', sortOrder: 3, totalXpRequired: 3000 },
 ];
 
 const modules = [
   { id: 'grammar', levelId: 'n5', type: 'GRAMMAR', title: 'Basic Sentence Structure', description: 'Particles and verbs', sortOrder: 1, iconUrl: null },
   { id: 'words', levelId: 'n5', type: 'VOCABULARY', title: 'First Words', description: 'Family and food', sortOrder: 2, iconUrl: null },
+  { id: 'verbs', levelId: 'n4', type: 'GRAMMAR', title: 'Verb Forms', description: 'Join two actions', sortOrder: 1 },
 ];
 
 const lessons = [
@@ -52,6 +54,7 @@ const lessons = [
   { id: 'wo', moduleId: 'grammar', title: 'を (wo) Particle', shortTitle: 'wo', sign: 'を', description: 'The direct object', sortOrder: 2, estimatedMinutes: 10, xpReward: 20 },
   { id: 'food', moduleId: 'words', title: 'Food & Drink', shortTitle: 'Food', sign: '食', description: 'Words for every meal', sortOrder: 1, estimatedMinutes: 12, xpReward: 15 },
   { id: 'family', moduleId: 'words', title: 'Family Members', shortTitle: 'Family', sign: '家', description: 'Talk about your family', sortOrder: 2, estimatedMinutes: 12, xpReward: 15 },
+  { id: 'te', moduleId: 'verbs', title: 'て Form', shortTitle: 'te', sign: 'て', description: 'The form for requests', sortOrder: 1, estimatedMinutes: 15, xpReward: 25 },
 ];
 
 /** One step of each kind. */

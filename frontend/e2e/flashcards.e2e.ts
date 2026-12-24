@@ -65,8 +65,8 @@ test('you can look at the decks of another level and course', async ({ page }) =
   await expect(page.getByRole('heading', { name: '1 card to review' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Particles/ })).toBeVisible();
 
-  await page.getByRole('button', { name: 'N4' }).click();
-  await expect(page.getByRole('button', { name: 'N4' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'N3' }).click();
+  await expect(page.getByRole('button', { name: 'N3' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('heading', { name: 'No decks yet' })).toBeVisible();
 
   await page.getByRole('button', { name: 'English' }).click();

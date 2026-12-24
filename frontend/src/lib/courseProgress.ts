@@ -19,8 +19,8 @@ export interface CourseProgress {
 
 const bySortOrder = (a: { sortOrder: number }, b: { sortOrder: number }) => a.sortOrder - b.sortOrder;
 
-async function loadModules(level: LevelResponse): Promise<ModuleWithLessons[]> {
-  const modules = (await getModules(level.id)).sort(bySortOrder);
+export async function loadLessons(levelId: string): Promise<ModuleWithLessons[]> {
+  const modules = (await getModules(levelId)).sort(bySortOrder);
   return Promise.all(
     modules.map(async item => ({ ...item, lessons: (await getLessons(item.id)).sort(bySortOrder) }))
   );
@@ -37,7 +37,7 @@ export async function loadCourseProgress(languageCode: string): Promise<CoursePr
 
   const levels = (await getLevels(language.id)).sort(bySortOrder);
   for (const level of levels) {
-    const modules = await loadModules(level);
+    const modules = await loadLessons(level.id);
     const lessons = modules.flatMap(item => item.lessons);
     if (lessons.length === 0) continue;
 

@@ -43,10 +43,10 @@ async function buildSearchIndex(): Promise<SearchResultItem[]> {
             id: `mod-${mod.id}`,
             type: 'module',
             title: mod.title,
-            description: mod.description || `${mod.type.replace('_', ' ')} module in ${lvl.name || lvl.code}`,
+            description: mod.description,
             category: lvl.code,
-            badgeText: mod.type.replace('_', ' '),
-            href: `/lessons`,
+            badgeText: 'Module',
+            href: `/lessons?course=${lang.code}&level=${lvl.id}`,
             meta: {
               levelCode: lvl.code,
             },
@@ -82,7 +82,7 @@ async function buildSearchIndex(): Promise<SearchResultItem[]> {
               description: dck.description || `Spaced repetition flashcard deck for ${mod.title}`,
               category: `${lvl.code} • ${mod.title}`,
               badgeText: `${dck.cardCount} cards`,
-              href: `/flashcards`,
+              href: `/flashcards/deck/${dck.id}`,
               meta: {
                 cardCount: dck.cardCount,
                 levelCode: lvl.code,

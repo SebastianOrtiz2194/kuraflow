@@ -10,7 +10,7 @@ export interface Destination {
 }
 
 const dashboard: Destination = { label: 'Dashboard', href: '/dashboard', icon: 'cat', children: ['/streak'] };
-const lessons: Destination = { label: 'Lessons', href: '/lessons', icon: 'lessons', children: ['/lesson/', '/level/'] };
+const lessons: Destination = { label: 'Lessons', href: '/lessons', icon: 'lessons', children: ['/lesson/'] };
 const flashcards: Destination = { label: 'Flashcards', href: '/flashcards', icon: 'flashcards', children: ['/flashcards/'] };
 const leaderboard: Destination = { label: 'Leaderboard', href: '/leaderboard', icon: 'leaderboard' };
 const profile: Destination = { label: 'Profile', href: '/profile', icon: 'profile' };
