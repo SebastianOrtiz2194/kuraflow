@@ -61,7 +61,7 @@ export default function LoginPage() {
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
             <label className="input-label">Password</label>
-            <Link href="/forgot-password" style={{ fontSize: '0.75rem', color: 'var(--primary-color)', textDecoration: 'none', fontWeight: 500 }}>
+            <Link href="/forgot-password" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-action)', textDecoration: 'none', fontWeight: 500 }}>
               Forgot password?
             </Link>
           </div>
@@ -75,7 +75,7 @@ export default function LoginPage() {
           />
         </div>
 
-        {error && <div role="alert" style={{ color: 'var(--danger-color)', fontSize: '0.875rem', textAlign: 'center' }}>{error}</div>}
+        {error && <div role="alert" style={{ color: 'var(--color-seal-text)', fontSize: 'var(--text-base)', textAlign: 'center' }}>{error}</div>}
 
         <Button type="submit" variant="primary" size="lg" disabled={isLoading} style={{ marginTop: '0.5rem' }}>
           {isLoading ? 'Signing in...' : 'Sign In'}

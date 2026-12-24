@@ -342,9 +342,9 @@ export default function FlashcardsPage() {
         )}
 
         {!loadingFlashcards && inSession && deckComplete && (
-          <div className="review-complete glass-card shadow-xl">
+          <div className="review-complete shadow-lg">
             <div className="complete-icon">
-              <Sparkles size={48} className="text-amber-500 fill-amber-400 inline-block" />
+              <Sparkles size={48} className="text-gold fill-gold inline-block" />
             </div>
             <h2>Session complete</h2>
             <p>You reviewed {flashcards.length} {flashcards.length === 1 ? 'card' : 'cards'}.</p>
@@ -363,8 +363,8 @@ export default function FlashcardsPage() {
           <div className="review-session">
             <div className="review-progress-wrap" style={{ width: '100%', maxWidth: 500, margin: '0 auto 1.5rem auto' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <span style={{ fontWeight: 600, fontSize: '0.875rem' }}>
-                  Card {currentCardIndex + 1} <span style={{ color: 'var(--muted-foreground)', fontWeight: 400 }}>of {flashcards.length}</span>
+                <span style={{ fontWeight: 600, fontSize: 'var(--text-base)' }}>
+                  Card {currentCardIndex + 1} <span style={{ color: 'var(--color-soft)', fontWeight: 400 }}>of {flashcards.length}</span>
                 </span>
                 <Button variant="ghost" size="sm" onClick={handleBack} leftIcon={<ArrowLeft size={14} />}>
                   Exit

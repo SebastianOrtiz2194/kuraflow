@@ -128,6 +128,7 @@ The frontend reads `NEXT_PUBLIC_API_URL` from `frontend/.env.local`. The default
 ```bash
 (cd services && ./mvnw verify)                             # needs Docker for the integration tests
 (cd frontend && npm ci && npm run lint && npm test)
+(cd frontend && npx playwright install firefox && npm run build && npm run e2e)
 ```
 
 Both run on every pull request, along with a production build of the frontend.

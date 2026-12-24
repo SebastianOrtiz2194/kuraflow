@@ -1,0 +1,101 @@
+/* The only place with colours, sizes, corners and shadows. Stylelint blocks them everywhere else. */
+@theme static {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  /* Paper and ink */
+  --color-page: #f7f0e3;
+  --color-menu: #f1e7d5;
+  --color-card: #fffcf5;
+  --color-line: #e4d7c0;
+  --color-control-line: #8f7e6e;
+  --color-ink: #3d312b;
+  --color-soft: #6e5d51;
+
+  /* Indigo, for actions */
+  --color-action: #51608f;
+  --color-action-strong: #434f78;
+  --color-action-tint: #e9ecf4;
+  --color-on-action: #ffffff;
+
+  /* Persimmon, for the logo, what is next and mistakes */
+  --color-seal: #b84f34;
+  --color-seal-text: #a8432b;
+  --color-seal-tint: #f8e6dc;
+  --color-on-seal: #fff8ec;
+  --color-logo: #c9583a;
+
+  /* Sage, for what is done, and gold, for rewards */
+  --color-sage: #a9bda3;
+  --color-correct: #4e6b47;
+  --color-correct-tint: #e6eede;
+  --color-on-correct: #ffffff;
+  --color-gold: #8a5f12;
+  --color-gold-tint: #f8ebcb;
+
+  --color-shade: #462d19;
+
+  --font-title: var(--font-title-latin), var(--font-title-japanese), "Hiragino Maru Gothic ProN", sans-serif;
+  --font-sans: var(--font-text-latin), var(--font-text-japanese), "Hiragino Sans", "Noto Sans JP", sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.3125rem;
+  --text-2xl: 1.5625rem;
+  --text-3xl: 2.125rem;
+  --text-4xl: 2.5rem;
+
+  --radius-sm: 0.625rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.125rem;
+  --radius-xl: 1.5rem;
+  --radius-full: 9999px;
+
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-10: 2.5rem;
+  --spacing-12: 3rem;
+
+  --shadow-sm: 0 1px 0 var(--color-line);
+  --shadow-md: 0 5px 14px -8px color-mix(in srgb, var(--color-shade) 45%, transparent);
+  --shadow-lg: 0 14px 28px -14px color-mix(in srgb, var(--color-shade) 45%, transparent);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-page: #231e1b;
+  --color-menu: #1b1714;
+  --color-card: #2e2824;
+  --color-line: #463c35;
+  --color-control-line: #a89988;
+  --color-ink: #f2e8da;
+  --color-soft: #c4b5a4;
+
+  --color-action: #aebae3;
+  --color-action-strong: #c6cff0;
+  --color-action-tint: #3b4058;
+  --color-on-action: #1e2133;
+
+  --color-seal: #e58467;
+  --color-seal-text: #e58467;
+  --color-seal-tint: #47302a;
+  --color-on-seal: #2a1610;
+
+  --color-sage: #71866a;
+  --color-correct: #a9c79e;
+  --color-correct-tint: #343f30;
+  --color-on-correct: #1c2619;
+  --color-gold: #e6bc6a;
+  --color-gold-tint: #453820;
+
+  --color-shade: #000000;
+}

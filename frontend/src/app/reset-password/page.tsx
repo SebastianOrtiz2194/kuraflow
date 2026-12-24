@@ -74,7 +74,7 @@ export default function ResetPasswordPage() {
           required
         />
 
-        {error && <div role="alert" style={{ color: 'var(--danger-color)', fontSize: '0.875rem', textAlign: 'center' }}>{error}</div>}
+        {error && <div role="alert" style={{ color: 'var(--color-seal-text)', fontSize: 'var(--text-base)', textAlign: 'center' }}>{error}</div>}
 
         <Button type="submit" variant="primary" size="lg" disabled={isLoading || !token} style={{ marginTop: '0.5rem' }}>
           {isLoading ? 'Saving...' : 'Save New Password'}

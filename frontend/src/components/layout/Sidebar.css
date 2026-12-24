@@ -1,8 +1,8 @@
 .sidebar {
   width: 260px;
   height: 100vh;
-  background-color: var(--card);
-  border-right: 1px solid var(--border);
+  background-color: var(--color-card);
+  border-right: 1px solid var(--color-line);
   display: flex;
   flex-direction: column;
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -31,20 +31,18 @@
 }
 
 .logo-icon {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
 }
 
 .logo-text {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-weight: 800;
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
   letter-spacing: -0.02em;
+  color: var(--color-ink);
 }
 
 .collapse-toggle {
-  background: var(--muted);
+  background: var(--color-menu);
   border: none;
   width: 24px;
   height: 24px;
@@ -52,15 +50,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
+  color: var(--color-soft);
+  font-size: var(--text-xs);
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .collapse-toggle:hover {
-  background: var(--border);
-  color: var(--foreground);
+  background: var(--color-line);
+  color: var(--color-ink);
 }
 
 .sidebar-nav {
@@ -76,7 +74,7 @@
   align-items: center;
   padding: var(--spacing-3) var(--spacing-4);
   border-radius: var(--radius-md);
-  color: var(--muted-foreground);
+  color: var(--color-soft);
   font-weight: 500;
   transition: all 0.2s ease;
   position: relative;
@@ -85,17 +83,17 @@
 }
 
 .nav-link:hover {
-  background-color: var(--muted);
-  color: var(--foreground);
+  background-color: var(--color-menu);
+  color: var(--color-ink);
 }
 
 .nav-link.is-active {
-  background-color: rgba(99, 102, 241, 0.1);
-  color: var(--primary);
+  background-color: var(--color-action-tint);
+  color: var(--color-action);
 }
 
 .nav-icon {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   width: 24px;
   display: flex;
   justify-content: center;
@@ -106,18 +104,22 @@
   right: var(--spacing-4);
   width: 6px;
   height: 6px;
-  background-color: var(--primary);
+  background-color: var(--color-action);
   border-radius: var(--radius-full);
 }
 
 .sidebar-footer {
   padding: var(--spacing-3) var(--spacing-4);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--color-line);
   position: relative;
 }
 
 .user-brief-btn {
   display: flex;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
   align-items: center;
   gap: var(--spacing-3);
   padding: var(--spacing-2);
@@ -130,20 +132,20 @@
 
 .user-brief-btn:hover,
 .user-brief-btn.active {
-  background-color: var(--muted);
+  background-color: var(--color-menu);
 }
 
 .user-avatar {
   width: 40px;
   height: 40px;
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  background: var(--color-action);
   border-radius: var(--radius-full);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: var(--color-on-action);
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   position: relative;
   flex-shrink: 0;
 }
@@ -157,16 +159,16 @@
 
 .user-name {
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--foreground);
+  color: var(--color-ink);
 }
 
 .user-menu-chevron {
-  font-size: 0.65rem;
-  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  color: var(--color-soft);
   margin-left: auto;
 }
 
@@ -175,10 +177,10 @@
   bottom: 85px;
   left: var(--spacing-3);
   width: 260px;
-  background: var(--card);
-  border: 1px solid var(--border);
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
-  box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.35), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-lg);
   z-index: 50;
   overflow: hidden;
   animation: slideUp 0.15s ease-out;
@@ -206,10 +208,10 @@
   width: 46px;
   height: 46px;
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
-  color: white;
+  background: var(--color-action);
+  color: var(--color-on-action);
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -221,18 +223,18 @@
 }
 
 .user-menu-name {
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   font-weight: 700;
   margin: 0;
-  color: var(--foreground);
+  color: var(--color-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .user-menu-email {
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  color: var(--color-soft);
   display: block;
   white-space: nowrap;
   overflow: hidden;
@@ -242,7 +244,7 @@
 
 .user-menu-divider {
   height: 1px;
-  background: var(--border);
+  background: var(--color-line);
 }
 
 .user-menu-actions {
@@ -264,15 +266,15 @@
   text-align: left;
   cursor: pointer;
   transition: background-color 0.15s ease;
-  color: var(--foreground);
+  color: var(--color-ink);
 }
 
 .user-menu-item:hover {
-  background-color: var(--muted);
+  background-color: var(--color-menu);
 }
 
 .menu-item-icon {
-  font-size: 1.15rem;
+  font-size: var(--text-xl);
 }
 
 .menu-item-text {
@@ -281,19 +283,19 @@
 }
 
 .menu-item-title {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--color-ink);
 }
 
 .menu-item-desc {
-  font-size: 0.7rem;
-  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  color: var(--color-soft);
 }
 
 .user-menu-footer {
   padding: var(--spacing-2);
-  background: rgba(0, 0, 0, 0.04);
+  background: color-mix(in srgb, var(--color-shade) 4%, transparent);
 }
 
 .user-menu-logout-btn {
@@ -305,19 +307,19 @@
   border-radius: var(--radius-md);
   border: none;
   background: none;
-  color: #ef4444;
-  font-size: 0.825rem;
+  color: var(--color-seal-text);
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 
 .user-menu-logout-btn:hover {
-  background-color: rgba(239, 68, 68, 0.1);
+  background-color: var(--color-seal-tint);
 }
 
 .logout-icon {
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 
 @media (max-width: 768px) {

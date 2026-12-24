@@ -5,15 +5,15 @@
 }
 
 .example-title {
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--color-ink);
   margin-bottom: 0;
 }
 
 .example-card {
-  background: var(--card);
-  border: 1px solid var(--border);
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-xl);
   overflow: hidden;
   box-shadow: var(--shadow-md);
@@ -35,7 +35,7 @@
 }
 
 .example-japanese-section {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.04), rgba(99, 102, 241, 0.01));
+  background: var(--color-action-tint);
 }
 
 .example-lang-tag {
@@ -45,9 +45,9 @@
   width: 32px;
   height: 32px;
   border-radius: var(--radius-md);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 0.6875rem;
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.05em;
   flex-shrink: 0;
@@ -55,57 +55,57 @@
 }
 
 .example-lang-tag--en {
-  background: var(--secondary);
-  color: var(--secondary-foreground);
+  background: var(--color-correct);
+  color: var(--color-on-correct);
 }
 
 .example-japanese-text {
   flex: 1;
-  font-family: 'Noto Sans JP', sans-serif;
+  font-family: inherit;
   line-height: 2.2;
   letter-spacing: 0.03em;
 }
 
 .example-english-text {
   flex: 1;
-  font-size: 1.0625rem;
+  font-size: var(--text-lg);
   line-height: 1.6;
-  color: var(--card-foreground);
+  color: var(--color-ink);
   margin: 0;
   padding-top: 0.125rem;
 }
 
 .example-divider {
   height: 1px;
-  background: var(--border);
+  background: var(--color-line);
   margin: 0;
 }
 
 .example-audio-section {
   padding: 0.75rem 1.5rem;
-  border-top: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.01);
+  border-top: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-shade) 1%, transparent);
 }
 
 .example-notes {
   display: flex;
   gap: 0.75rem;
   padding: 1rem 1.25rem;
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(16, 185, 129, 0.05));
+  background: var(--color-action-tint);
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(99, 102, 241, 0.1);
+  border: 1px solid var(--color-action-tint);
 }
 
 .example-notes-icon {
-  font-size: 1rem;
+  font-size: var(--text-base);
   flex-shrink: 0;
   margin-top: 0.125rem;
 }
 
 .example-notes-text {
-  font-size: 0.9375rem;
+  font-size: var(--text-base);
   line-height: 1.6;
-  color: var(--muted-foreground);
+  color: var(--color-soft);
   margin: 0;
 }
 

@@ -18,7 +18,7 @@
 }
 
 .greeting-wave {
-  font-size: 2.5rem;
+  font-size: var(--text-4xl);
   animation: wave 2.5s ease-in-out infinite;
   transform-origin: 70% 70%;
   display: inline-block;
@@ -35,7 +35,7 @@
 }
 
 .greeting-title {
-  font-size: 2rem;
+  font-size: var(--text-3xl);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.2;
@@ -43,15 +43,12 @@
 }
 
 .gradient-text {
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--color-ink);
 }
 
 .greeting-subtitle {
-  color: var(--muted-foreground);
-  font-size: 1rem;
+  color: var(--color-soft);
+  font-size: var(--text-base);
 }
 
 .quick-stats {
@@ -65,8 +62,8 @@
   align-items: center;
   gap: var(--spacing-2);
   padding: var(--spacing-3) var(--spacing-4);
-  background-color: var(--card);
-  border: 1px solid var(--border);
+  background-color: var(--color-card);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-xl);
   transition: all 0.2s ease;
 }
@@ -77,18 +74,18 @@
 }
 
 .stat-emoji {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
 }
 
 .stat-number {
   font-weight: 800;
-  font-size: 1.125rem;
-  color: var(--foreground);
+  font-size: var(--text-lg);
+  color: var(--color-ink);
 }
 
 .stat-label {
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  color: var(--color-soft);
   font-weight: 500;
 }
 
@@ -124,30 +121,30 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
 }
 
 .card-icon-primary {
-  background: rgba(99, 102, 241, 0.12);
+  background: var(--color-action-tint);
 }
 
 .card-icon-secondary {
-  background: rgba(16, 185, 129, 0.12);
+  background: var(--color-correct-tint);
 }
 
 .card-icon-accent {
-  background: rgba(244, 63, 94, 0.12);
+  background: var(--color-seal-tint);
 }
 
 .card-title {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-weight: 700;
   margin-bottom: var(--spacing-1);
 }
 
 .card-description {
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
+  color: var(--color-soft);
+  font-size: var(--text-base);
   margin-bottom: var(--spacing-4);
 }
 
@@ -158,14 +155,14 @@
 .progress-meta {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  color: var(--color-soft);
   margin-bottom: var(--spacing-2);
 }
 
 .progress-percentage {
   font-weight: 700;
-  color: var(--foreground);
+  color: var(--color-ink);
 }
 
 .card-action-btn {
@@ -183,17 +180,17 @@
 }
 
 .module-tag {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   padding: 0.1875rem 0.5rem;
   border-radius: var(--radius-sm);
-  background-color: var(--muted);
-  color: var(--muted-foreground);
+  background-color: var(--color-menu);
+  color: var(--color-soft);
   font-weight: 500;
 }
 
 .module-tag.active {
-  background: rgba(99, 102, 241, 0.12);
-  color: var(--primary);
+  background: var(--color-action-tint);
+  color: var(--color-action);
   font-weight: 600;
 }
 
@@ -217,14 +214,14 @@
 }
 
 .srs-number {
-  font-size: 1.75rem;
+  font-size: var(--text-2xl);
   font-weight: 800;
-  color: var(--foreground);
+  color: var(--color-ink);
 }
 
 .srs-label {
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  color: var(--color-soft);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -233,7 +230,7 @@
 .srs-divider {
   width: 1px;
   height: 40px;
-  background-color: var(--border);
+  background-color: var(--color-line);
 }
 
 .continue-section {
@@ -249,7 +246,7 @@
 }
 
 .section-title {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   margin-bottom: 0;
 }
@@ -293,26 +290,26 @@
   position: absolute;
   inset: 0;
   opacity: 0.15;
-  background: radial-gradient(circle at 30% 50%, white, transparent 70%);
+  background: radial-gradient(circle at 30% 50%, var(--color-card), transparent 70%);
 }
 
 .lesson-visual-vocab {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  background: var(--color-action);
 }
 
 .lesson-visual-grammar {
-  background: linear-gradient(135deg, #10b981, #14b8a6);
+  background: var(--color-correct);
 }
 
 .lesson-visual-phrases {
-  background: linear-gradient(135deg, #f43f5e, #f97316);
+  background: var(--color-seal);
 }
 
 .lesson-emoji {
-  font-size: 3rem;
+  font-size: var(--text-4xl);
   position: relative;
   z-index: 1;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.15));
+  filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--color-shade) 15%, transparent));
 }
 
 .lesson-info {
@@ -328,14 +325,14 @@
 }
 
 .lesson-title {
-  font-size: 1rem;
+  font-size: var(--text-base);
   font-weight: 700;
   margin-bottom: 0;
 }
 
 .lesson-desc {
-  font-size: 0.8125rem;
-  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  color: var(--color-soft);
   line-height: 1.4;
 }
 
@@ -349,8 +346,8 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-  background-color: var(--card);
-  border: 1px solid var(--border);
+  background-color: var(--color-card);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
@@ -360,7 +357,7 @@
   align-items: center;
   gap: var(--spacing-4);
   padding: var(--spacing-4) var(--spacing-6);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--color-line);
   transition: background-color 0.15s ease;
 }
 
@@ -369,7 +366,7 @@
 }
 
 .activity-item:hover {
-  background-color: var(--muted);
+  background-color: var(--color-menu);
 }
 
 .activity-dot {
@@ -380,15 +377,15 @@
 }
 
 .dot-success {
-  background-color: var(--secondary);
+  background-color: var(--color-correct);
 }
 
 .dot-primary {
-  background-color: var(--primary);
+  background-color: var(--color-action);
 }
 
 .dot-warning {
-  background-color: #f59e0b;
+  background-color: var(--color-gold);
 }
 
 .activity-content {
@@ -399,18 +396,18 @@
 }
 
 .activity-text {
-  font-size: 0.875rem;
+  font-size: var(--text-base);
   font-weight: 500;
 }
 
 .activity-time {
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  color: var(--color-soft);
 }
 
 .activity-xp {
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   font-weight: 700;
-  color: var(--secondary);
+  color: var(--color-correct);
   white-space: nowrap;
 }

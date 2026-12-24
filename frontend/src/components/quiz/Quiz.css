@@ -2,11 +2,10 @@
   max-width: 800px;
   margin: 0 auto;
   padding: 2rem;
-  background: var(--card-bg, rgba(255, 255, 255, 0.05));
-  backdrop-filter: blur(12px);
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  background: var(--color-card);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-lg);
   animation: fadeInQuiz 0.5s ease-out;
 }
 
@@ -16,10 +15,10 @@
 }
 
 .quiz-question {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
   margin-bottom: 2rem;
-  color: var(--foreground);
+  color: var(--color-ink);
   text-align: center;
 }
 
@@ -34,25 +33,25 @@
   display: flex;
   align-items: center;
   padding: 1.25rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 2px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  color: var(--foreground);
+  background: transparent;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  color: var(--color-ink);
   text-align: left;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
 }
 
 .quiz-option:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: var(--primary-color, #3b82f6);
+  background: transparent;
+  border-color: var(--color-action);
   transform: translateX(4px);
 }
 
 .quiz-option.selected {
-  background: rgba(59, 130, 246, 0.1);
-  border-color: var(--primary-color, #3b82f6);
-  box-shadow: 0 0 15px rgba(59, 130, 246, 0.2);
+  background: var(--color-action-tint);
+  border-color: var(--color-action);
+  box-shadow: var(--shadow-md);
 }
 
 .option-indicator {
@@ -61,16 +60,16 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
+  background: transparent;
+  border-radius: var(--radius-sm);
   margin-right: 1rem;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--text-base);
 }
 
 .quiz-option.selected .option-indicator {
-  background: var(--primary-color, #3b82f6);
-  color: white;
+  background: var(--color-action);
+  color: var(--color-on-action);
 }
 
 .quiz-sentence-area {
@@ -82,7 +81,7 @@
 }
 
 .sentence-display {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   line-height: 1.6;
   text-align: center;
   display: flex;
@@ -94,20 +93,20 @@
 
 .blank-input {
   width: 120px;
-  background: rgba(255, 255, 255, 0.05);
+  background: transparent;
   border: none;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+  border-bottom: 2px solid var(--color-line);
   padding: 0.25rem 0.5rem;
-  color: var(--foreground);
-  font-size: 1.25rem;
+  color: var(--color-ink);
+  font-size: var(--text-xl);
   text-align: center;
   transition: all 0.3s ease;
 }
 
 .blank-input:focus {
   outline: none;
-  border-color: var(--primary-color, #3b82f6);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--color-action);
+  background: transparent;
 }
 
 .reorder-display-area {
@@ -120,9 +119,9 @@
 .selected-pool {
   min-height: 100px;
   padding: 1.5rem;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 16px;
-  border: 2px dashed rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--color-shade) 20%, transparent);
+  border-radius: var(--radius-lg);
+  border: 2px dashed var(--color-line);
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
@@ -136,7 +135,7 @@
 }
 
 .placeholder-text {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--color-card);
   font-style: italic;
 }
 
@@ -149,48 +148,48 @@
 
 .reorder-item {
   padding: 0.75rem 1.25rem;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
-  color: var(--foreground);
-  font-size: 1.125rem;
+  background: transparent;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+  font-size: var(--text-lg);
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .reorder-item:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.2);
+  background: transparent;
   transform: translateY(-2px);
 }
 
 .reorder-item.available {
-  background: rgba(59, 130, 246, 0.15);
-  border-color: rgba(59, 130, 246, 0.3);
+  background: var(--color-action-tint);
+  border-color: color-mix(in srgb, var(--color-action) 30%, transparent);
 }
 
 .quiz-submit-btn {
   width: 100%;
   padding: 1rem;
-  background: var(--primary-color, #3b82f6);
-  color: white;
+  background: var(--color-action);
+  color: var(--color-on-action);
   border: none;
-  border-radius: 16px;
-  font-size: 1.125rem;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-lg);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  box-shadow: var(--shadow-md);
 }
 
 .quiz-submit-btn:hover:not(:disabled) {
-  background: #2563eb;
+  background: var(--color-action);
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+  box-shadow: var(--shadow-md);
 }
 
 .quiz-submit-btn:disabled {
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.3);
+  background: transparent;
+  color: transparent;
   cursor: not-allowed;
   box-shadow: none;
 }
@@ -203,21 +202,21 @@
 .quiz-reset-btn {
   padding: 1rem 2rem;
   background: transparent;
-  color: var(--foreground);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 16px;
-  font-size: 1.125rem;
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-lg);
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .quiz-reset-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.05);
+  background: transparent;
 }
 
 .quiz-feedback {
   padding: 1.5rem;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -230,65 +229,65 @@
 }
 
 .quiz-feedback.correct {
-  background: rgba(34, 197, 94, 0.15);
-  border: 1px solid rgba(34, 197, 94, 0.3);
+  background: var(--color-correct-tint);
+  border: 1px solid color-mix(in srgb, var(--color-correct) 30%, transparent);
 }
 
 .quiz-feedback.incorrect {
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--color-seal-tint);
+  border: 1px solid color-mix(in srgb, var(--color-seal) 30%, transparent);
 }
 
 .feedback-message {
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
 }
 
-.correct .feedback-message { color: #4ade80; }
-.incorrect .feedback-message { color: #f87171; }
+.correct .feedback-message { color: var(--color-correct); }
+.incorrect .feedback-message { color: var(--color-seal-text); }
 
 .feedback-explanation {
-  font-size: 0.95rem;
-  color: rgba(255, 255, 255, 0.7);
+  font-size: var(--text-base);
+  color: var(--color-card);
   line-height: 1.5;
 }
 
 .quiz-retry-btn {
   align-self: flex-start;
   padding: 0.5rem 1.5rem;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
-  color: white;
+  background: transparent;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  color: var(--color-on-action);
   cursor: pointer;
 }
 
 .quiz-option.correct {
-  border-color: #22c55e !important;
-  background: rgba(34, 197, 94, 0.1) !important;
+  border-color: var(--color-correct) !important;
+  background: var(--color-correct-tint) !important;
 }
 
 .quiz-option.incorrect {
-  border-color: #ef4444 !important;
-  background: rgba(239, 68, 68, 0.1) !important;
+  border-color: var(--color-seal) !important;
+  background: var(--color-seal-tint) !important;
 }
 
 .blank-input.correct {
-  border-color: #22c55e;
-  color: #4ade80;
+  border-color: var(--color-correct);
+  color: var(--color-correct);
 }
 
 .blank-input.incorrect {
-  border-color: #ef4444;
-  color: #f87171;
+  border-color: var(--color-seal);
+  color: var(--color-seal-text);
 }
 
 .selected-pool.correct {
-  border-color: #22c55e;
+  border-color: var(--color-correct);
   border-style: solid;
 }
 
 .selected-pool.incorrect {
-  border-color: #ef4444;
+  border-color: var(--color-seal);
   border-style: solid;
 }

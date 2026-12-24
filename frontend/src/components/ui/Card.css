@@ -1,8 +1,8 @@
 .card {
-  background-color: var(--card);
-  color: var(--card-foreground);
+  background-color: var(--color-card);
+  color: var(--color-ink);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--color-line);
   overflow: hidden;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -12,8 +12,8 @@
 }
 
 .card-highlight {
-  border-color: var(--primary);
-  box-shadow: var(--shadow-premium);
+  border-color: var(--color-action);
+  box-shadow: var(--shadow-lg);
 }
 
 .card-outline {
@@ -22,26 +22,20 @@
 }
 
 .card-glass {
-  background: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-[data-theme='dark'] .card-glass {
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
 }
 
 .card-interactive:hover {
   transform: translateY(-4px);
   box-shadow: var(--shadow-lg);
   cursor: pointer;
-  border-color: var(--primary);
+  border-color: var(--color-action);
 }
 
 .card-header {
   padding: var(--spacing-4);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--color-line);
 }
 
 .card-content {
@@ -50,6 +44,6 @@
 
 .card-footer {
   padding: var(--spacing-4);
-  border-top: 1px solid var(--border);
-  background-color: var(--muted);
+  border-top: 1px solid var(--color-line);
+  background-color: var(--color-menu);
 }

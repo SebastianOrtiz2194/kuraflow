@@ -102,33 +102,31 @@ export const Sidebar: React.FC = () => {
       </nav>
 
       <div className="sidebar-footer" ref={footerRef}>
-        <div
+        <button
+          type="button"
           className={`user-brief-btn ${isUserMenuOpen ? 'active' : ''}`}
           onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-          role="button"
-          tabIndex={0}
-          aria-label="User menu"
-          aria-haspopup="true"
           aria-expanded={isUserMenuOpen}
         >
-          <div className="user-avatar">{avatarInitials}</div>
+          <span className="user-avatar" aria-hidden="true">{avatarInitials}</span>
 
           {!isCollapsed && (
-            <div className="user-info">
+            <span className="user-info">
               <span className="user-name">{displayName}</span>
-            </div>
+            </span>
           )}
+          <span className="sr-only">{isCollapsed ? `${displayName}, account menu` : ', account menu'}</span>
 
           {!isCollapsed && (
             <span className="user-menu-chevron">
               {isUserMenuOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </span>
           )}
-        </div>
+        </button>
       </div>
 
       {isUserMenuOpen && (
-        <div className="user-menu-popover glass-card shadow-lg" ref={menuRef}>
+        <div className="user-menu-popover shadow-lg" ref={menuRef}>
           <div className="user-menu-header">
             <div className="user-menu-avatar-large">
               {avatarInitials}

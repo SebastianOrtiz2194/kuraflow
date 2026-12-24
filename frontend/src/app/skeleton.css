@@ -1,25 +1,15 @@
 .skeleton {
-  background: var(--muted);
+  background: var(--color-menu);
   background-image: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0) 0,
-    rgba(255, 255, 255, 0.2) 20%,
-    rgba(255, 255, 255, 0.5) 60%,
-    rgba(255, 255, 255, 0)
+    transparent 0,
+    transparent 20%,
+    var(--color-card) 60%,
+    transparent
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite linear;
   border-radius: var(--radius-sm);
-}
-
-[data-theme='dark'] .skeleton {
-  background-image: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0,
-    rgba(255, 255, 255, 0.05) 20%,
-    rgba(255, 255, 255, 0.1) 60%,
-    rgba(255, 255, 255, 0)
-  );
 }
 
 @keyframes shimmer {

@@ -95,14 +95,14 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={{ showToast, checkNewBadges }}>
       {children}
-      <div className="toast-container">
+      <div className="toast-container" role="status" aria-live="polite">
         {toasts.map((toast) => (
           <div key={toast.id} className={`toast ${toast.type}`}>
             <div className="toast-icon">
               {toast.iconUrl ? (
                 <Image src={toast.iconUrl} alt="Badge" width={32} height={32} />
               ) : (
-                <span style={{ fontSize: '1.5rem' }}>🏆</span>
+                <span style={{ fontSize: 'var(--text-2xl)' }}>🏆</span>
               )}
             </div>
             <div className="toast-content">
@@ -112,17 +112,11 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 <span className="toast-xp">+{toast.xpReward} XP Reward</span>
               )}
             </div>
-            <button 
-              className="toast-close" 
+            <button
+              type="button"
+              className="toast-close"
+              aria-label="Close"
               onClick={() => removeToast(toast.id)}
-              style={{
-                background: 'none',
-                border: 'none',
-                fontSize: '1.5rem',
-                cursor: 'pointer',
-                opacity: 0.5,
-                padding: '0 0.5rem'
-              }}
             >
               &times;
             </button>

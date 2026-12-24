@@ -168,9 +168,9 @@ export default function LessonsPage() {
           <h1>Lessons</h1>
           <div className="language-tabs">
             {loadingLanguages ? (
-              <p style={{ color: 'var(--text-secondary)' }}>Loading languages...</p>
+              <p style={{ color: 'var(--color-soft)' }}>Loading languages...</p>
             ) : languages.length === 0 ? (
-              <p style={{ color: 'var(--text-secondary)' }}>No languages available.</p>
+              <p style={{ color: 'var(--color-soft)' }}>No languages available.</p>
             ) : (
               languages.map(lang => (
                 <button
@@ -207,7 +207,7 @@ export default function LessonsPage() {
               ))}
             </div>
           ) : (
-            <p style={{ color: 'var(--text-secondary)' }}>No levels found for this language.</p>
+            <p style={{ color: 'var(--color-soft)' }}>No levels found for this language.</p>
           )}
         </section>
 
@@ -273,7 +273,7 @@ export default function LessonsPage() {
                           <Clock size={13} /> {lesson.estimatedMinutes} min
                         </span>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                          <Zap size={13} className="text-amber-500 fill-amber-500" /> +{lesson.xpReward} XP
+                          <Zap size={13} className="text-gold fill-gold" /> +{lesson.xpReward} XP
                         </span>
                       </div>
                       <Link href={`/lesson/${lesson.id}`}>
@@ -290,7 +290,7 @@ export default function LessonsPage() {
         )}
 
         {!loadingModules && modules.length === 0 && selectedLevelId && (
-          <p style={{ color: 'var(--text-secondary)', textAlign: 'center' }}>No modules found for this level.</p>
+          <p style={{ color: 'var(--color-soft)', textAlign: 'center' }}>No modules found for this level.</p>
         )}
       </div>
     </MainLayout>

@@ -1,0 +1,133 @@
+import type { Page, Route } from '@playwright/test';
+import type { CardSchedule, FlashcardResponse, LessonDetailResponse, UserInfo, UserProfile } from '../src/lib/types';
+
+/** Small answers in the shape of the real API, so the pages can be checked without the services. */
+const user: UserInfo = {
+  id: 'user-1',
+  email: 'hana@example.com',
+  displayName: 'Hana Mori',
+  avatarUrl: null,
+  authProvider: 'LOCAL',
+  preferredLanguageId: null,
+  currentLevelId: null,
+  timezone: 'UTC',
+  createdAt: '2026-01-05T08:00:00Z',
+  followersCount: 2,
+  followingCount: 1,
+};
+
+const profile: UserProfile = {
+  userId: 'user-1',
+  displayName: 'Hana Mori',
+  avatarUrl: null,
+  currentStreak: 6,
+  longestStreak: 9,
+  totalXp: 340,
+  totalLessonsCompleted: 2,
+  totalPerfectScores: 1,
+  streakFreezes: 1,
+  lastActivity: '2026-12-23',
+  globalRank: 2,
+  weeklyRank: 2,
+  badges: [],
+};
+
+const languages = [
+  { id: 'ja', code: 'ja', name: 'Japanese', framework: 'JLPT', isActive: true },
+  { id: 'en', code: 'en', name: 'English', framework: 'CEFR', isActive: true },
+];
+
+const levels = [
+  { id: 'n5', languageId: 'ja', code: 'N5', name: 'Novice', description: 'First steps', sortOrder: 1, totalXpRequired: 1000 },
+  { id: 'n4', languageId: 'ja', code: 'N4', name: 'Basic', description: 'Daily life', sortOrder: 2, totalXpRequired: 2000 },
+];
+
+const modules = [
+  { id: 'grammar', levelId: 'n5', type: 'GRAMMAR', title: 'Basic Sentence Structure', description: 'Particles and verbs', sortOrder: 1, iconUrl: null },
+  { id: 'words', levelId: 'n5', type: 'VOCABULARY', title: 'First Words', description: 'Family and food', sortOrder: 2, iconUrl: null },
+];
+
+const lessons = [
+  { id: 'wa', moduleId: 'grammar', title: 'は (wa) Particle', description: 'The topic of a sentence', sortOrder: 1, estimatedMinutes: 10, xpReward: 20 },
+  { id: 'wo', moduleId: 'grammar', title: 'を (wo) Particle', description: 'The direct object', sortOrder: 2, estimatedMinutes: 10, xpReward: 20 },
+];
+
+const lesson: LessonDetailResponse = {
+  ...lessons[1],
+  contents: [
+    { id: 'c1', contentType: 'EXPLANATION', sortOrder: 1, title: 'What を does', body: { html: '<p>を marks the <strong>direct object</strong>.</p>', tips: ['It sounds like "o".'] } },
+    { id: 'c2', contentType: 'EXAMPLE', sortOrder: 2, title: null, body: { japanese: '水を飲みます。', reading: 'みずをのみます。', english: 'I drink water.' } },
+    { id: 'c3', contentType: 'QUIZ_MCQ', sortOrder: 3, title: null, body: { question: 'パン__食べます', options: ['を', 'が', 'は'], correctIndex: 0, explanation: 'Bread is what you eat.' } },
+  ],
+};
+
+const cards: FlashcardResponse[] = [
+  { id: 'card-1', deckId: 'deck-1', front: { text: '水', reading: 'みず' }, back: { text: 'water', example: '水を飲みます。' }, tags: [] },
+  { id: 'card-2', deckId: 'deck-1', front: { text: '家族', reading: 'かぞく' }, back: { text: 'family' }, tags: [] },
+];
+
+const schedule: CardSchedule[] = cards.map(card => ({
+  flashcardId: card.id,
+  nextReview: null,
+  daysByQuality: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 },
+}));
+
+const ranking = [
+  { rank: 1, userId: 'user-2', displayName: 'Kenji Abe', avatarUrl: null, score: 420 },
+  { rank: 2, userId: 'user-1', displayName: 'Hana Mori', avatarUrl: null, score: 340 },
+  { rank: 3, userId: 'user-3', displayName: 'Ana Ruiz', avatarUrl: null, score: 210 },
+  { rank: 4, userId: 'user-4', displayName: 'Tom Reed', avatarUrl: null, score: 90 },
+];
+
+const progress = [
+  { id: 'p1', userId: 'user-1', lessonId: 'wa', status: 'COMPLETED', score: 100, attempts: 1, xpEarned: 20, startedAt: null, completedAt: '2026-12-22T09:00:00Z', lastAccessed: '2026-12-22T09:00:00Z' },
+];
+
+const history = [
+  { type: 'LESSON_COMPLETED', description: 'Completed a lesson', xpEarned: 20, timestamp: '2026-12-22T09:00:00Z' },
+];
+
+const page = (content: unknown[]) => ({ content, totalElements: content.length, totalPages: 1, number: 0, size: 100 });
+
+function answer(path: string): unknown {
+  if (path === '/users/me') return user;
+  if (path === '/gamification/profile/me') return profile;
+  if (path === '/gamification/profile/me/history') return history;
+  if (path.startsWith('/gamification/leaderboard/')) {
+    return { type: 'weekly', entries: ranking, currentUser: ranking[1], totalParticipants: ranking.length };
+  }
+  if (path === '/progress') return progress;
+  if (path === '/progress/srs/cards/due') return [];
+  if (path === '/progress/srs/schedule') return schedule;
+  if (path === '/content/languages') return languages;
+  if (path === '/content/levels') return page(levels);
+  if (path === '/content/modules') return page(modules);
+  if (path === '/content/lessons') return page(lessons);
+  if (path.startsWith('/content/lessons/')) return lesson;
+  if (path === '/content/flashcards/decks') return [{ id: 'deck-1', moduleId: 'words', title: 'First Words', description: 'Family and food', cardCount: 2 }];
+  if (path === '/content/flashcards/batch') return cards;
+  if (path === '/content/flashcards') return page(cards);
+  return undefined;
+}
+
+async function respond(route: Route, origin: string) {
+  const request = route.request();
+  const headers = {
+    'access-control-allow-origin': origin,
+    'access-control-allow-credentials': 'true',
+    'access-control-allow-headers': 'content-type',
+    'access-control-allow-methods': 'GET, POST, PUT, DELETE',
+  };
+  if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+  const body = answer(new URL(request.url()).pathname.replace(/^\/api/, ''));
+  return route.fulfill(body === undefined ? { status: 404, headers, json: {} } : { status: 200, headers, json: body });
+}
+
+export async function useFakeApi(browserPage: Page, baseURL: string) {
+  await browserPage.route('**/api/**', route => respond(route, new URL(baseURL).origin));
+}
+
+export async function signInAsHana(browserPage: Page, baseURL: string) {
+  const expires = Math.floor(Date.now() / 1000) + 3600;
+  await browserPage.context().addCookies([{ name: 'kf_session', value: String(expires), url: baseURL }]);
+}

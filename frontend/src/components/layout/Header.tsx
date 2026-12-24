@@ -4,6 +4,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/context/UserContext';
 import { Button } from '@/components/ui/Button';
+import { chooseTheme, useTheme } from '@/lib/theme';
 import { fetchSearchIndex, searchCatalog, SearchResultItem } from '@/lib/search';
 import {
   Search,
@@ -20,7 +21,7 @@ import './Header.css';
 export const Header: React.FC = () => {
   const router = useRouter();
   const { currentStreak, profile } = useUser();
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const { theme } = useTheme();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -33,24 +34,6 @@ export const Header: React.FC = () => {
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const streakRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
-    if (savedTheme) {
-      document.documentElement.setAttribute('data-theme', savedTheme);
-      window.requestAnimationFrame(() => setTheme(savedTheme));
-    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      window.requestAnimationFrame(() => setTheme('dark'));
-    }
-  }, []);
-
-  const toggleTheme = () => {
-    const newTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(newTheme);
-    document.documentElement.setAttribute('data-theme', newTheme);
-    localStorage.setItem('theme', newTheme);
-  };
 
   useEffect(() => {
     fetchSearchIndex().then((items) => setCatalog(items));
@@ -112,15 +95,16 @@ export const Header: React.FC = () => {
   };
 
   return (
-    <header className="header glass">
+    <header className="header">
       <div className="header-search-container" ref={searchContainerRef}>
         <div className="header-search">
           <span className="search-icon">
-            <Search size={16} className="text-muted-foreground" />
+            <Search size={16} className="text-soft" />
           </span>
           <input
             ref={searchInputRef}
-            type="text"
+            type="search"
+            aria-label="Search lessons and flashcards"
             placeholder="Search lessons, flashcards... (Ctrl+K)"
             className="search-input"
             value={searchQuery}
@@ -147,7 +131,7 @@ export const Header: React.FC = () => {
         </div>
 
         {isSearchOpen && (
-          <div className="search-dropdown glass-card shadow-lg">
+          <div className="search-dropdown shadow-lg">
             <div className="search-filters">
               <button
                 className={`search-filter-pill ${activeFilter === 'all' ? 'active' : ''}`}
@@ -211,7 +195,7 @@ export const Header: React.FC = () => {
               ) : (
                 <div className="search-empty">
                   <span className="empty-emoji">
-                    <Search size={28} className="text-muted-foreground opacity-60" />
+                    <Search size={28} className="text-soft opacity-60" />
                   </span>
                   <p>No results found for &ldquo;<strong>{searchQuery}</strong>&rdquo;</p>
                   <span className="empty-hint">Try searching for keywords like &ldquo;grammar&rdquo;, &ldquo;questions&rdquo;, or &ldquo;vocabulary&rdquo;.</span>
@@ -225,34 +209,33 @@ export const Header: React.FC = () => {
       <div className="header-actions">
         <button
           className="icon-btn theme-toggle"
-          onClick={toggleTheme}
+          onClick={() => chooseTheme(theme === 'light' ? 'dark' : 'light')}
           aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
           title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
         >
           <span className="icon">
-            {theme === 'light' ? <Moon size={18} /> : <Sun size={18} className="text-amber-400" />}
+            {theme === 'light' ? <Moon size={18} /> : <Sun size={18} className="text-gold" />}
           </span>
         </button>
 
         <div className="header-popover-wrapper" ref={streakRef}>
           <button
             className="streak-counter-btn"
-            onClick={() => {
-              setIsStreakOpen(!isStreakOpen);
-                  }}
-            aria-label="Streak status"
+            onClick={() => setIsStreakOpen(!isStreakOpen)}
+            aria-expanded={isStreakOpen}
+            aria-label={`Streak: ${currentStreak} days`}
           >
             <span className="streak-icon">
-              <Flame size={16} className="text-amber-500 fill-amber-500" />
+              <Flame size={16} className="text-gold fill-gold" />
             </span>
             <span className="streak-value">{currentStreak}</span>
           </button>
 
           {isStreakOpen && (
-            <div className="streak-dropdown glass-card shadow-lg">
+            <div className="streak-dropdown shadow-lg">
               <div className="streak-dropdown-header">
                 <span className="streak-hero-fire">
-                  <Flame size={36} className="text-amber-500 fill-amber-500 inline-block" />
+                  <Flame size={36} className="text-gold fill-gold inline-block" />
                 </span>
                 <h3>{currentStreak} Day Streak</h3>
                 <p className="streak-subtitle">
