@@ -3,17 +3,19 @@ package com.kuraflow.gamification.service;
 import com.kuraflow.gamification.entity.Badge;
 import com.kuraflow.gamification.entity.UserBadge;
 import com.kuraflow.gamification.entity.UserStreak;
+import com.kuraflow.gamification.entity.XpReason;
 import com.kuraflow.gamification.repository.BadgeRepository;
 import com.kuraflow.gamification.repository.UserBadgeRepository;
 import com.kuraflow.gamification.repository.UserStreakRepository;
 import com.kuraflow.shared.event.BadgeEarnedEvent;
+import com.kuraflow.shared.outbox.Outbox;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -26,8 +28,8 @@ public class BadgeService {
     private final BadgeRepository badgeRepository;
     private final UserBadgeRepository userBadgeRepository;
     private final UserStreakRepository userStreakRepository;
-    private final LeaderboardService leaderboardService;
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final XpService xpService;
+    private final Outbox outbox;
 
     @Value("${app.kafka.topics.badge-earned:badge.earned}")
     private String badgeEarnedTopic;
@@ -74,26 +76,15 @@ public class BadgeService {
         userBadgeRepository.save(userBadge);
 
         if (badge.getXpReward() > 0) {
-            streak.setTotalXp(streak.getTotalXp() + badge.getXpReward());
+            xpService.add(streak, badge.getXpReward(), XpReason.BADGE, badge.getCode(), Instant.now());
             userStreakRepository.save(streak);
-
-            leaderboardService.syncTotalXp(userId, streak.getTotalXp());
-            
-            log.info("Awarded {} bonus XP to user {} for badge {}", badge.getXpReward(), userId, badge.getCode());
         }
-
-        try {
-            BadgeEarnedEvent event = BadgeEarnedEvent.builder()
-                    .userId(userId)
-                    .badgeCode(badge.getCode())
-                    .badgeName(badge.getName())
-                    .badgeDescription(badge.getDescription())
-                    .timestamp(System.currentTimeMillis())
-                    .build();
-            kafkaTemplate.send(badgeEarnedTopic, userId.toString(), event);
-            log.info("Published BadgeEarnedEvent for user: {}, badge: {}", userId, badge.getCode());
-        } catch (Exception e) {
-            log.error("Failed to publish BadgeEarnedEvent for user: {}", userId, e);
-        }
+        outbox.add(badgeEarnedTopic, userId.toString(), BadgeEarnedEvent.class.getName(), BadgeEarnedEvent.builder()
+                .userId(userId)
+                .badgeCode(badge.getCode())
+                .badgeName(badge.getName())
+                .badgeDescription(badge.getDescription())
+                .timestamp(System.currentTimeMillis())
+                .build());
     }
 }

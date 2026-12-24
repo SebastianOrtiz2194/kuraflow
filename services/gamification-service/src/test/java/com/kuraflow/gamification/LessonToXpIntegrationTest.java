@@ -4,8 +4,12 @@ import com.kuraflow.gamification.dto.ActivityItemDto;
 import com.kuraflow.gamification.dto.DailyQuestDto;
 import com.kuraflow.gamification.dto.UserBadgeDto;
 import com.kuraflow.gamification.dto.UserProfileDto;
+import com.kuraflow.gamification.entity.XpEntry;
+import com.kuraflow.gamification.repository.XpEntryRepository;
 import com.kuraflow.gamification.service.ActivityHistoryService;
 import com.kuraflow.gamification.service.DailyQuestService;
+import com.kuraflow.gamification.service.LeaderboardService;
+import com.kuraflow.gamification.service.LeaderboardSync;
 import com.kuraflow.gamification.service.ProfileService;
 import com.kuraflow.shared.events.LessonCompletedEvent;
 import com.kuraflow.shared.events.ReviewCompletedEvent;
@@ -19,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -69,14 +74,26 @@ class LessonToXpIntegrationTest {
     @Autowired
     private ActivityHistoryService activityHistoryService;
 
+    @Autowired
+    private LeaderboardService leaderboardService;
+    @Autowired
+    private LeaderboardSync leaderboardSync;
+    @Autowired
+    private XpEntryRepository xpEntryRepository;
+    @Autowired
+    private StringRedisTemplate redis;
+
     private final UUID userId = UUID.randomUUID();
 
     @Test
     @DisplayName("A lesson and a review become XP, a streak, badges, quests, a place on the leaderboard and history")
     void aLessonBecomesXp() {
-        send("lesson.completed", LessonCompletedEvent.builder()
+        LessonCompletedEvent lesson = LessonCompletedEvent.builder()
                 .userId(userId).lessonId(UUID.randomUUID()).score(100.0).xpAwarded(20).seconds(600)
-                .firstCompletion(true).firstPerfectScore(true).timestamp(Instant.now()).build());
+                .firstCompletion(true).firstPerfectScore(true).timestamp(Instant.now()).build();
+        // Kafka can bring a message twice.
+        send("lesson.completed", lesson);
+        send("lesson.completed", lesson);
         send("review.completed", ReviewCompletedEvent.builder()
                 .userId(userId).cardId(UUID.randomUUID()).quality(4).xpAwarded(5).timestamp(Instant.now()).build());
 
@@ -87,12 +104,20 @@ class LessonToXpIntegrationTest {
         UserProfileDto profile = profileService.getUserProfile(userId);
         assertThat(profile.getCurrentStreak()).isEqualTo(1);
         assertThat(profile.getTotalLessonsCompleted()).isEqualTo(1);
-        assertThat(profile.getGlobalRank()).isEqualTo(1);
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(profileService.getUserProfile(userId).getGlobalRank()).isEqualTo(1));
         assertThat(profile.getBadges()).extracting(UserBadgeDto::getCode).containsExactlyInAnyOrder("FIRST_LESSON", "PERFECT_SCORE");
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
                 assertThat(dailyQuestService.getDailyQuests(userId)).extracting(DailyQuestDto::currentCount).containsExactly(1, 1, 25, 1));
         assertThat(activityHistoryService.getRecentActivities(userId)).extracting(ActivityItemDto::xpEarned).containsExactlyInAnyOrder(20, 5);
         assertThat(badgesAnnounced()).containsExactlyInAnyOrder("FIRST_LESSON", "PERFECT_SCORE");
+        assertThat(xpEntryRepository.findAll()).extracting(XpEntry::getAmount).containsExactlyInAnyOrder(20, 5, 20, 50);
+
+        redis.getConnectionFactory().getConnection().serverCommands().flushAll();
+        assertThat(profileService.getUserProfile(userId).getGlobalRank()).isNull();
+        leaderboardSync.rebuild();
+        assertThat(leaderboardService.getAllTimeLeaderboard(userId).getCurrentUser().getScore()).isEqualTo(95);
+        assertThat(leaderboardService.getWeeklyLeaderboard(userId).getCurrentUser().getScore()).isEqualTo(95);
+        assertThat(activityHistoryService.getHeatmap(userId, 30)).last().satisfies(today -> assertThat(today.getXp()).isEqualTo(25));
     }
 
     /** With the same names for the types as progress-service. */

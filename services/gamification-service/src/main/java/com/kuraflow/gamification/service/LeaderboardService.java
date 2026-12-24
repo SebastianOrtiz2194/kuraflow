@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
@@ -46,21 +47,23 @@ public class LeaderboardService {
         this.pageSize = pageSize;
     }
 
-    public void addXp(UUID userId, int xpEarned) {
-        String userIdStr = userId.toString();
-        
-        redisTemplate.opsForZSet().incrementScore(alltimeKey, userIdStr, xpEarned);
-        
-        String weeklyKey = getCurrentWeeklyKey();
-        redisTemplate.opsForZSet().incrementScore(weeklyKey, userIdStr, xpEarned);
-        
-        log.debug("Added {} XP for user {} to leaderboards", xpEarned, userId);
+    /** Both scores come from the database, so writing them twice changes nothing. */
+    public void setScores(UUID userId, long totalXp, long weeklyXp) {
+        redisTemplate.opsForZSet().add(alltimeKey, userId.toString(), totalXp);
+        redisTemplate.opsForZSet().add(getCurrentWeeklyKey(), userId.toString(), weeklyXp);
     }
 
-    public void syncTotalXp(UUID userId, int totalXp) {
-        String userIdStr = userId.toString();
-        redisTemplate.opsForZSet().add(alltimeKey, userIdStr, totalXp);
-        log.debug("Synced total XP {} for user {} on all-time leaderboard", totalXp, userId);
+    public void setAllTimeScores(Set<ZSetOperations.TypedTuple<String>> scores) {
+        redisTemplate.opsForZSet().add(alltimeKey, scores);
+    }
+
+    public void setWeeklyScores(Set<ZSetOperations.TypedTuple<String>> scores) {
+        redisTemplate.opsForZSet().add(getCurrentWeeklyKey(), scores);
+    }
+
+    /** Weeks start on Monday, in UTC like the days. */
+    public static LocalDate currentMonday() {
+        return LocalDate.now(ZoneOffset.UTC).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
     public LeaderboardResponse getAllTimeLeaderboard(UUID requestingUserId) {
@@ -204,16 +207,14 @@ public class LeaderboardService {
     }
 
     private String getCurrentWeeklyKey() {
-        LocalDate monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        String weekId = monday.format(DateTimeFormatter.ISO_LOCAL_DATE);
+        String weekId = currentMonday().format(DateTimeFormatter.ISO_LOCAL_DATE);
         return weeklyKeyPrefix + ":" + weekId;
     }
 
     @Scheduled(cron = "0 1 0 * * MON", zone = "UTC")
     public void cleanupOldWeeklyLeaderboards() {
         log.info("Cleaning up old weekly leaderboards...");
-        LocalDate newestExpiredWeek = LocalDate.now().minusWeeks(WEEKLY_RETENTION_WEEKS)
-                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate newestExpiredWeek = currentMonday().minusWeeks(WEEKLY_RETENTION_WEEKS);
 
         for (int i = 0; i < CLEANUP_LOOKBACK_WEEKS; i++) {
             LocalDate weekToDelete = newestExpiredWeek.minusWeeks(i);
