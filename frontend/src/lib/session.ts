@@ -52,6 +52,8 @@ function renewSession(seen: string): Promise<boolean> {
 function goToLogin() {
   const { pathname, search } = window.location;
   if (isPublicPage(pathname)) return;
+  // A full load, so that nothing of the old session stays in memory.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.assign(`/login?redirect=${encodeURIComponent(pathname + search)}`);
 }
 
