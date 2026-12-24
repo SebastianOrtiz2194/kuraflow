@@ -13,11 +13,27 @@ KuraFlow is a web app for learning **Japanese** (JLPT N5–N3) and **English** (
 
 *Kura* (倉) is a storehouse: a place to keep what you learn.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.webp">
+  <img src="docs/images/dashboard-light.webp" alt="The dashboard: the next lesson, the cards to review, and a train that travels past Mount Fuji from lesson to lesson." width="100%">
+</picture>
+
 ## What you can do
 
-- **Take short lessons.** 88 of them, with multiple choice, fill in the blank and sentence ordering.
-- **Review flashcards.** 1,600 cards, with readings for the Japanese ones. You rate each card, and the SM-2 algorithm sets its next review date.
-- **Keep going.** Earn XP and badges, build a daily streak, and climb the weekly and all-time leaderboards.
+- **Take short lessons.** 88 of them, with multiple choice, gaps to fill and sentences to build. A practice quiz mixes what you finished.
+- **Review flashcards.** 1,598 cards, with readings for the Japanese ones. You rate each card, and the SM-2 algorithm sets its next review date.
+- **Keep going.** Daily quests, badges, XP and leaderboards. Each study day puts a stamp in your book, and a freeze saves the streak when you need a day off.
+- **Learn anywhere.** It works on a phone and in the dark. Your settings follow your account, and a day ends at your own midnight.
+
+<table>
+  <tr>
+    <td width="24%" rowspan="2"><img src="docs/images/phone.webp" alt="The dashboard on a phone, with the lessons along the track."></td>
+    <td><img src="docs/images/streak.webp" alt="The stamp book: one page for today and a stamp for every study day of the month."></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/lesson.webp" alt="An exercise with the right answer, and why it is right." width="62%"></td>
+  </tr>
+</table>
 
 ## How it works
 
@@ -27,24 +43,25 @@ flowchart TB
     web([Next.js app]) --> gateway[API gateway]
     gateway --> auth & content & progress & gamification & user
     progress -. lesson or review done .-> gamification
-    gamification -. badge or streak .-> user
+    gamification -. new badge or reminder .-> user
     auth -. new account .-> user
+    user -. name and time zone .-> gamification
 ```
 
-Solid lines are REST calls and dotted lines are Kafka events. The services share one PostgreSQL database and set up their tables with Flyway.
+Solid lines are REST calls and dotted lines are Kafka events. The services share one PostgreSQL server, but each one has its own tables and sets them up with Flyway.
 
 | Service | Port | What it does | Uses |
 |---|---|---|---|
 | `gateway-service` | 8080 | Routes requests, checks tokens, limits request rates | Redis |
 | `auth-service` | 8081 | Sign-up, sign-in, sessions and password reset | PostgreSQL, Redis, Kafka |
-| `user-service` | 8082 | Profiles | PostgreSQL, Kafka |
+| `user-service` | 8082 | Profiles, settings and notifications | PostgreSQL, Kafka |
 | `content-service` | 8083 | Lessons and flashcards, loaded from JSON on first start | PostgreSQL, Redis |
 | `progress-service` | 8084 | Lesson results and review dates | PostgreSQL, Kafka |
-| `gamification-service` | 8085 | XP, streaks, badges and leaderboards | PostgreSQL, Redis, Kafka |
+| `gamification-service` | 8085 | XP, streaks, quests, badges and leaderboards | PostgreSQL, Redis, Kafka |
 
 ### Worth a look in the code
 
-- **Two devices can't both earn a lesson's XP**, even when they finish it at the same moment. The event goes out only after the result is saved. [Code](services/progress-service/src/main/java/com/kuraflow/progress/service/impl/ProgressServiceImpl.java) · [Test](services/progress-service/src/test/java/com/kuraflow/progress/service/impl/ConcurrentCompletionTest.java)
+- **Two devices can't both earn a lesson's XP**, even when they finish it at the same moment. [Code](services/progress-service/src/main/java/com/kuraflow/progress/service/impl/ProgressServiceImpl.java) · [Test](services/progress-service/src/test/java/com/kuraflow/progress/service/impl/ConcurrentCompletionTest.java)
 - **Refresh tokens work only once.** Using an old one again ends the session, through an atomic Redis script. [Code](services/auth-service/src/main/java/com/kuraflow/auth/service/RedisRefreshTokenStore.java)
 - **No XP is lost.** A lesson and its message are saved in one transaction, and the message is sent until Kafka has it. [Code](services/shared-lib/src/main/java/com/kuraflow/shared/outbox/OutboxRelay.java) · [Test](services/progress-service/src/test/java/com/kuraflow/progress/OutboxTest.java)
 - **No XP counts twice.** Every change is a line in a ledger with a unique source, and the leaderboards can be built again from it. [Code](services/gamification-service/src/main/java/com/kuraflow/gamification/service/XpService.java) · [Test](services/gamification-service/src/test/java/com/kuraflow/gamification/LessonToXpIntegrationTest.java)
