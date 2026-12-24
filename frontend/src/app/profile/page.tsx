@@ -6,9 +6,11 @@ import { BadgeSeal } from '@/components/badges/BadgeSeal';
 import { Icon } from '@/components/brand/Icon';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Avatar } from '@/components/people/Avatar';
+import { CardsKnown } from '@/components/stats/CardsKnown';
+import { YearOfStudy } from '@/components/stats/YearOfStudy';
 import { Button } from '@/components/ui/Button';
 import { Message } from '@/components/ui/Message';
-import { getActivityHistory, getUserInfo, getUserProfile } from '@/lib/api';
+import { getActivityDays, getActivityHistory, getReviewStats, getUserInfo, getUserProfile } from '@/lib/api';
 import { dayName, groupHistory } from '@/lib/history';
 import { useLoad } from '@/lib/useLoad';
 import '../skeleton.css';
@@ -19,8 +21,14 @@ const longDate = (date: string) =>
 
 export default function ProfilePage() {
   const { data, failed, retry } = useLoad('profile', async () => {
-    const [profile, user, history] = await Promise.all([getUserProfile(), getUserInfo(), getActivityHistory()]);
-    return { profile, user, history: groupHistory(history) };
+    const [profile, user, history, activity, stats] = await Promise.all([
+      getUserProfile(),
+      getUserInfo(),
+      getActivityHistory(),
+      getActivityDays(365).catch(() => null),
+      getReviewStats().catch(() => null),
+    ]);
+    return { profile, user, history: groupHistory(history), activity, stats };
   });
 
   const settings = (
@@ -51,7 +59,7 @@ export default function ProfilePage() {
     );
   }
 
-  const { profile, user, history } = data;
+  const { profile, user, history, activity, stats } = data;
   const name = user.displayName || profile.displayName || 'Learner';
   const numbers = [
     { value: profile.currentStreak, label: 'day streak', href: '/streak' },
@@ -81,6 +89,9 @@ export default function ProfilePage() {
             })}
           </ul>
         </section>
+
+        {activity && <YearOfStudy activity={activity} />}
+        {stats && <CardsKnown stats={stats} />}
 
         <section>
           <h2>Badges</h2>

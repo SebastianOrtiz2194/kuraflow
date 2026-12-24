@@ -1,5 +1,6 @@
 package com.kuraflow.progress.repository;
 
+import com.kuraflow.progress.dto.CardStages;
 import com.kuraflow.progress.entity.SrsCard;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,6 +51,28 @@ class SrsCardRepositoryTest {
         assertThat(srsCardRepository.findByUserIdAndNextReviewLessThanEqualOrderByNextReview(userId, NOW))
                 .extracting(SrsCard::getFlashcardId)
                 .containsExactly(mature.getFlashcardId(), young.getFlashcardId());
+    }
+
+    @Test
+    @DisplayName("Counts the cards by how long they stay away, and the ones that are due")
+    void countsStages() {
+        UUID userId = UUID.randomUUID();
+        saveWithInterval(userId, 1, NOW.minusHours(1));
+        saveWithInterval(userId, 7, NOW.plusHours(5));
+        saveWithInterval(userId, 8, NOW.plusDays(2));
+        saveWithInterval(userId, 21, NOW);
+        saveWithInterval(userId, 22, NOW.plusDays(20));
+        saveWithInterval(UUID.randomUUID(), 30, NOW);
+
+        assertThat(srsCardRepository.countStages(userId, 7, 21)).isEqualTo(new CardStages(2, 2, 1));
+        assertThat(srsCardRepository.countByUserIdAndNextReviewLessThanEqual(userId, NOW)).isEqualTo(2);
+        assertThat(srsCardRepository.countStages(UUID.randomUUID(), 7, 21)).isEqualTo(new CardStages(0, 0, 0));
+    }
+
+    private void saveWithInterval(UUID userId, int intervalDays, OffsetDateTime nextReview) {
+        SrsCard card = save(userId, "REVIEW", nextReview);
+        card.setIntervalDays(intervalDays);
+        srsCardRepository.saveAndFlush(card);
     }
 
     private SrsCard save(UUID userId, String status, OffsetDateTime nextReview) {

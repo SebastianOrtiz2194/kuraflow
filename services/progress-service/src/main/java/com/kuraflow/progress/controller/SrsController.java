@@ -1,7 +1,6 @@
 package com.kuraflow.progress.controller;
 
 import com.kuraflow.progress.dto.CardScheduleResponse;
-import com.kuraflow.progress.dto.SrsDeckSummaryResponse;
 import com.kuraflow.progress.dto.SrsReviewRequest;
 import com.kuraflow.progress.dto.SrsStatsResponse;
 import com.kuraflow.progress.entity.SrsCard;
@@ -21,7 +20,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/progress/srs")
 @RequiredArgsConstructor
-@Tag(name = "SRS API", description = "Spaced Repetition System review, due cards, and mastery analytics")
+@Tag(name = "SRS API", description = "Spaced Repetition System review, due cards and stats")
 public class SrsController {
 
     private final SrsService srsService;
@@ -55,17 +54,9 @@ public class SrsController {
     }
 
     @GetMapping("/stats")
-    @Operation(summary = "Get user's overall SRS retention, distribution, and review stats")
+    @Operation(summary = "Get how many cards the learner knows, and how many are due")
     public ResponseEntity<SrsStatsResponse> getSrsStats(
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         return ResponseEntity.ok(srsService.getSrsStats(userDetails.getId()));
-    }
-
-    @GetMapping("/decks/{deckId}/summary")
-    @Operation(summary = "Get mastery summary for a specific flashcard deck")
-    public ResponseEntity<SrsDeckSummaryResponse> getDeckSummary(
-            @AuthenticationPrincipal CustomUserDetails userDetails,
-            @PathVariable UUID deckId) {
-        return ResponseEntity.ok(srsService.getDeckSummary(userDetails.getId(), deckId));
     }
 }

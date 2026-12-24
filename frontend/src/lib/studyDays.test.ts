@@ -7,6 +7,7 @@ function activity(pattern: string): ActivityDay[] {
     date: addDays('2026-12-23', i - pattern.length + 1),
     count: mark === 'x' ? 2 : 0,
     xp: mark === 'x' ? 20 : 0,
+    level: mark === 'x' ? 2 : 0,
   }));
 }
 

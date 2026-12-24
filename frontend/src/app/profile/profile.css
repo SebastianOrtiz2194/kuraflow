@@ -8,7 +8,7 @@
   margin: 0;
 }
 
-.profile section > h2 {
+.profile > section > h2 {
   margin-bottom: 16px;
   font-size: var(--text-xl);
 }

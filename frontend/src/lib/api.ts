@@ -1,4 +1,4 @@
-import { LeaderboardResponse, UserProfile, ActivityItem, DailyQuest, CardSchedule, FlashcardDeckResponse, FlashcardResponse, Person } from './types';
+import { LeaderboardResponse, UserProfile, ActivityItem, DailyQuest, CardSchedule, FlashcardDeckResponse, FlashcardResponse, Person, ReviewStats } from './types';
 import { API_BASE_URL, apiFetch } from './session';
 import type { ActivityDay } from './studyDays';
 
@@ -68,6 +68,12 @@ export async function getSrsDueCards(): Promise<SrsDueCard[]> {
 export async function getCardSchedules(cardIds: string[]): Promise<CardSchedule[]> {
   const response = await apiFetch(`${API_BASE_URL}/progress/srs/schedule?cardIds=${cardIds.join(',')}`);
   if (!response.ok) throw new Error('Failed to fetch review dates');
+  return response.json();
+}
+
+export async function getReviewStats(): Promise<ReviewStats> {
+  const response = await apiFetch(`${API_BASE_URL}/progress/srs/stats`);
+  if (!response.ok) throw new Error('Failed to fetch review stats');
   return response.json();
 }
 

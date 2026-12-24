@@ -152,6 +152,7 @@ function answer(path: string, query: URLSearchParams): unknown {
   }
   if (path === '/progress') return progress;
   if (path === '/progress/srs/cards/due') return dueCards;
+  if (path === '/progress/srs/stats') return { started: 8, familiar: 11, known: 5, dueNow: 1, dueWithinADay: 3 };
   if (path === '/progress/srs/schedule') return schedule.filter(item => query.get('cardIds')!.split(',').includes(item.flashcardId));
   if (path === '/content/languages') return languages;
   if (path === '/content/levels') return page(levels);

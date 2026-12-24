@@ -3,6 +3,8 @@ export interface ActivityDay {
   date: string;
   count: number;
   xp: number;
+  /** From 0 for a day off to 4 for a lot of XP. */
+  level: number;
 }
 
 /** `saved` is a day off inside the current streak: a freeze kept the streak alive. */
