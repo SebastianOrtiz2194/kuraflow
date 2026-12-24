@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { getUserInfo, getUserProfile } from '@/lib/api';
+import { getSrsDueCards, getUserInfo, getUserProfile } from '@/lib/api';
 import { forgetStoredTokens, isSignedIn, onSignedOutElsewhere, signOut } from '@/lib/session';
 import { unsubscribeFromPushNotifications } from '@/lib/push';
 import type { UserInfo, UserProfile } from '@/lib/types';
@@ -12,6 +12,8 @@ interface UserContextType {
   profile: UserProfile | null;
   isLoading: boolean;
   currentStreak: number;
+  /** Cards to review now, or null while we don't know. */
+  dueCards: number | null;
   displayName: string;
   avatarInitials: string;
   refreshUser: () => Promise<void>;
@@ -24,6 +26,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const router = useRouter();
   const [user, setUser] = useState<UserInfo | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [dueCards, setDueCards] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const fetchUserData = useCallback(async () => {
@@ -35,13 +38,15 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
-      const [infoData, profileData] = await Promise.all([
+      const [infoData, profileData, dueData] = await Promise.all([
         getUserInfo().catch(() => null),
         getUserProfile().catch(() => null),
+        getSrsDueCards().catch(() => null),
       ]);
 
       if (infoData) setUser(infoData);
       if (profileData) setProfile(profileData);
+      if (dueData) setDueCards(dueData.length);
     } catch (error) {
       console.error('Error loading user session:', error);
     } finally {
@@ -53,6 +58,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem('kuraflow_push_enabled');
     setUser(null);
     setProfile(null);
+    setDueCards(null);
     router.push('/login');
   }, [router]);
 
@@ -90,6 +96,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         profile,
         isLoading,
         currentStreak,
+        dueCards,
         displayName,
         avatarInitials,
         refreshUser: fetchUserData,

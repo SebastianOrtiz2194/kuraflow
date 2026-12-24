@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { SearchButton } from '@/components/layout/Search';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { API_BASE_URL, apiFetch } from '@/lib/session';
@@ -165,7 +166,10 @@ export default function LessonsPage() {
         )}
 
         <header className="lessons-header">
-          <h1>Lessons</h1>
+          <div className="page-title-row">
+            <h1>Lessons</h1>
+            <SearchButton className="round-button"><span className="sr-only">Search</span></SearchButton>
+          </div>
           <div className="language-tabs">
             {loadingLanguages ? (
               <p style={{ color: 'var(--color-soft)' }}>Loading languages...</p>

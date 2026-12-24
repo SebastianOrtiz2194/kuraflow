@@ -1,11 +1,11 @@
 {
   "name": "KuraFlow",
   "short_name": "KuraFlow",
-  "description": "Master Japanese & English with adaptive SRS",
-  "start_url": "/",
+  "description": "Learn Japanese and English a little every day",
+  "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#4f46e5",
+  "background_color": "#f7f0e3",
+  "theme_color": "#f7f0e3",
   "icons": [
     {
       "src": "/icons/icon-192x192.png",

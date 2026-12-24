@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { Icon } from '@/components/brand/Icon';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -74,6 +76,13 @@ export default function ProfilePage() {
   return (
     <MainLayout>
       <div className="profile-page">
+        <div className="page-title-row phone-only">
+          <h1>Profile</h1>
+          <Link href="/settings" className="round-button">
+            <Icon name="settings" />
+            <span className="sr-only">Settings</span>
+          </Link>
+        </div>
         <section className="profile-header-card">
           <div className="profile-avatar-large">
             {profile.displayName
@@ -81,7 +90,7 @@ export default function ProfilePage() {
               : '??'}
           </div>
           <div className="profile-info">
-            <h1>{userInfo?.displayName || profile.displayName || 'Learner'}</h1>
+            <h2>{userInfo?.displayName || profile.displayName || 'Learner'}</h2>
             <div className="profile-meta">
               <span>{profile.totalXp.toLocaleString()} Total XP</span>
               <span className="meta-divider">•</span>

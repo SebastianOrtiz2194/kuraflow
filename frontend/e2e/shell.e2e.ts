@@ -1,0 +1,54 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { signInAsHana, useFakeApi } from './fakeApi';
+
+test.beforeEach(async ({ page, baseURL }) => {
+  await useFakeApi(page, baseURL!);
+  await signInAsHana(page, baseURL!);
+});
+
+test('search opens with Ctrl+K and works with the keyboard', async ({ page }) => {
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+  await page.keyboard.press('Control+k');
+
+  const search = page.getByRole('combobox', { name: 'Search lessons and flashcards' });
+  await expect(search).toBeFocused();
+  await search.fill('particle');
+  await expect(page.getByRole('option')).not.toHaveCount(0);
+  expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
+
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('option').nth(1)).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/lesson\//);
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('search says when it finds nothing', async ({ page }) => {
+  await page.goto('/settings');
+  await page.getByRole('button', { name: /^Search/ }).click();
+  await page.getByRole('combobox').fill('zzz');
+  await expect(page.getByText('Nothing for “zzz”')).toBeVisible();
+});
+
+test('on a phone, the bar shows the open page and the settings are one tap from the profile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/lesson/wo');
+  const bar = page.getByRole('navigation', { name: 'Main' });
+  await expect(bar.getByRole('link')).toHaveText(['Lessons', 'Flashcards', 'Dashboard', 'Leaderboard', 'Profile']);
+  await expect(bar.getByRole('link', { name: 'Lessons' })).toHaveAttribute('aria-current', 'page');
+
+  await bar.getByRole('link', { name: 'Profile' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Settings' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+});
+
+test('the first Tab offers to skip the menu', async ({ page }) => {
+  await page.goto('/settings');
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to the content' });
+  await expect(skip).toBeFocused();
+  await skip.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+});
