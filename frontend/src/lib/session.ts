@@ -1,3 +1,5 @@
+import { isPublicPage } from './publicPages';
+
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
 /**
@@ -46,8 +48,10 @@ function renewSession(seen: string): Promise<boolean> {
   return renewal;
 }
 
+/** Public pages stay open: a link to a new password must work in a browser with an old session. */
 function goToLogin() {
   const { pathname, search } = window.location;
+  if (isPublicPage(pathname)) return;
   window.location.assign(`/login?redirect=${encodeURIComponent(pathname + search)}`);
 }
 

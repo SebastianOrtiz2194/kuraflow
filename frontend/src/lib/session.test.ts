@@ -77,6 +77,15 @@ describe('apiFetch', () => {
     expect(assign).toHaveBeenCalledWith('/login?redirect=%2Flessons%3Flevel%3D2');
   });
 
+  it.each(['/', '/reset-password'])('stays on the public page %s when the session is over', async pathname => {
+    vi.stubGlobal('window', { location: { pathname, search: '', assign } });
+    signedIn(-5);
+    refreshStatus = 401;
+
+    await expect(apiFetch(`${API}/users/me`)).rejects.toThrow('session has ended');
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it('keeps the learner on the page when the server has a problem', async () => {
     signedIn(-5);
     refreshStatus = 503;

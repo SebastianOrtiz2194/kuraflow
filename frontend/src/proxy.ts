@@ -1,24 +1,20 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { contentSecurityPolicy } from '@/lib/contentSecurityPolicy';
-
-const authPaths = ['/login', '/register', '/forgot-password'];
-const publicPaths = ['/', '/reset-password', ...authPaths];
+import { AUTH_PAGES, isPublicPage } from '@/lib/publicPages';
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  const isAuthPath = authPaths.includes(pathname);
-  const isPublicPath = publicPaths.includes(pathname);
   const isSignedIn = request.cookies.has('kf_session');
 
-  if (!isPublicPath && !isSignedIn) {
+  if (!isPublicPage(pathname) && !isSignedIn) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('redirect', pathname + search);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (isAuthPath && isSignedIn) {
+  if (AUTH_PAGES.includes(pathname) && isSignedIn) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
