@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useUser } from '@/context/UserContext';
 import { getLanguages } from '@/lib/api';
-import { subscribeToPushNotifications } from '@/lib/push';
+import { subscribeToPushNotifications, unsubscribeFromPushNotifications } from '@/lib/push';
 import { LanguageResponse } from '@/lib/types';
 import './settings.css';
 
@@ -136,22 +136,21 @@ export default function SettingsPage() {
     });
   };
 
-  const handleEnablePush = async () => {
+  const handleTogglePush = async () => {
+    const enable = !tempPush;
     setIsSubscribingPush(true);
     try {
-      await subscribeToPushNotifications();
-      setTempPush(true);
-      setPushEnabled(true);
-      localStorage.setItem('kuraflow_push_enabled', 'true');
-      showToast({
-        title: 'Push Notifications Enabled 🔔',
-        description: 'You will receive streak and learning reminders.',
-        type: 'success',
-      });
+      await (enable ? subscribeToPushNotifications() : unsubscribeFromPushNotifications());
+      setTempPush(enable);
+      setPushEnabled(enable);
+      localStorage.setItem('kuraflow_push_enabled', String(enable));
+      showToast(enable
+        ? { title: 'Push Notifications Enabled', description: 'You will receive streak and learning reminders.', type: 'success' }
+        : { title: 'Push Notifications Stopped', description: 'This browser will not show reminders.', type: 'info' });
     } catch (err: unknown) {
       console.error(err);
       showToast({
-        title: 'Push Subscription Failed',
+        title: enable ? 'Push Subscription Failed' : "Couldn't stop notifications",
         description: err instanceof Error ? err.message : 'Permission denied or unsupported.',
         type: 'info',
       });
@@ -424,9 +423,9 @@ export default function SettingsPage() {
                     variant={tempPush ? 'secondary' : 'outline'}
                     size="sm"
                     isLoading={isSubscribingPush}
-                    onClick={handleEnablePush}
+                    onClick={handleTogglePush}
                   >
-                    {tempPush ? 'Subscribed ✓' : 'Enable Push 🔔'}
+                    {tempPush ? 'Stop Push' : 'Enable Push 🔔'}
                   </Button>
                 </div>
               </div>

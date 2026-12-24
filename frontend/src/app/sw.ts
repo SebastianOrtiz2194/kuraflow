@@ -1,7 +1,8 @@
 /// <reference lib="webworker" />
 import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
-import { Serwist, NetworkFirst, CacheFirst, ExpirationPlugin } from "serwist";
+import { Serwist, NetworkFirst, NetworkOnly, CacheFirst, ExpirationPlugin } from "serwist";
+import { CONTENT_CACHE, isApi, isSharedContent, OLD_CACHES } from "@/lib/offlineCache";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -30,34 +31,30 @@ const serwist = new Serwist({
       }),
     },
     {
-      matcher: ({ url }) => url.pathname.startsWith('/api/content/lessons'),
+      matcher: ({ url }) => isSharedContent(url),
       handler: new NetworkFirst({
-        cacheName: 'lesson-cache',
+        cacheName: CONTENT_CACHE,
         plugins: [
           new ExpirationPlugin({
-            maxEntries: 50,
+            maxEntries: 100,
             maxAgeSeconds: 60 * 60 * 24 * 7,
           }),
         ],
       }),
     },
     {
-      matcher: ({ url }) => url.pathname.startsWith('/api/'),
-      handler: new NetworkFirst({
-        cacheName: 'api-cache',
-        plugins: [
-          new ExpirationPlugin({
-            maxEntries: 100,
-            maxAgeSeconds: 60 * 60 * 24,
-          }),
-        ],
-      }),
+      matcher: ({ url }) => isApi(url),
+      handler: new NetworkOnly(),
     },
     ...defaultCache,
   ],
 });
 
 serwist.addEventListeners();
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(Promise.all(OLD_CACHES.map((name) => caches.delete(name))));
+});
 
 self.addEventListener("push", (event) => {
   if (event.data) {

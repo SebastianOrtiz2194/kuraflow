@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useRouter } from 'next/navigation';
 import { getUserInfo, getUserProfile } from '@/lib/api';
 import { forgetStoredTokens, isSignedIn, onSignedOutElsewhere, signOut } from '@/lib/session';
+import { unsubscribeFromPushNotifications } from '@/lib/push';
 import type { UserInfo, UserProfile } from '@/lib/types';
 
 interface UserContextType {
@@ -58,6 +59,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const leave = useCallback(() => {
     localStorage.removeItem('kuraflow_is_pro');
+    localStorage.removeItem('kuraflow_push_enabled');
     setUser(null);
     setProfile(null);
     router.push('/login');
@@ -100,6 +102,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
+    await unsubscribeFromPushNotifications().catch(err => console.error('Failed to stop notifications:', err));
     const signedOut = await signOut();
     if (signedOut) leave();
     return signedOut;
