@@ -10,6 +10,8 @@
       "lessons": [
         {
           "title": "I, You, We, They",
+          "shortTitle": "I, you",
+          "sign": "I",
           "description": "Learn how to use the base form of verbs with plural pronouns and 'I'.",
           "sortOrder": 1,
           "estimatedMinutes": 10,
@@ -67,6 +69,8 @@
         },
         {
           "title": "He, She, It",
+          "shortTitle": "He, she",
+          "sign": "-s",
           "description": "Learn the third-person singular rule: adding -s or -es to verbs.",
           "sortOrder": 2,
           "estimatedMinutes": 12,
@@ -115,6 +119,8 @@
         },
         {
           "title": "Negative Sentences",
+          "shortTitle": "Negatives",
+          "sign": "don't",
           "description": "Learn to make negative sentences with don't and doesn't.",
           "sortOrder": 3,
           "estimatedMinutes": 10,
@@ -172,6 +178,8 @@
         },
         {
           "title": "Questions",
+          "shortTitle": "Questions",
+          "sign": "?",
           "description": "Learn to ask yes/no questions with Do and Does.",
           "sortOrder": 4,
           "estimatedMinutes": 12,
@@ -1418,6 +1426,8 @@
       "lessons": [
         {
           "title": "Greetings & Introductions",
+          "shortTitle": "Greetings",
+          "sign": "hi",
           "description": "Learn how to say hello, goodbye, and introduce yourself in English.",
           "sortOrder": 1,
           "estimatedMinutes": 8,
@@ -1466,6 +1476,8 @@
         },
         {
           "title": "Numbers 1–20",
+          "shortTitle": "Numbers",
+          "sign": "20",
           "description": "Learn to count from 1 to 20 and use numbers for ages and phone numbers.",
           "sortOrder": 2,
           "estimatedMinutes": 10,
@@ -1514,6 +1526,8 @@
         },
         {
           "title": "Days & Months",
+          "shortTitle": "Days",
+          "sign": "day",
           "description": "Learn the days of the week and months of the year in English.",
           "sortOrder": 3,
           "estimatedMinutes": 10,
@@ -1573,6 +1587,8 @@
         },
         {
           "title": "Colors & Shapes",
+          "shortTitle": "Colors",
+          "sign": "red",
           "description": "Learn the names of basic colors and common shapes.",
           "sortOrder": 4,
           "estimatedMinutes": 8,
@@ -2783,6 +2799,8 @@
       "lessons": [
         {
           "title": "Wake Up & Get Up",
+          "shortTitle": "Wake up",
+          "sign": "up",
           "description": "Learn phrasal verbs for your morning routine.",
           "sortOrder": 1,
           "estimatedMinutes": 8,
@@ -2833,6 +2851,8 @@
         },
         {
           "title": "Turn On & Turn Off",
+          "shortTitle": "Turn on",
+          "sign": "on",
           "description": "Learn phrasal verbs for electronics, lights, and appliances.",
           "sortOrder": 2,
           "estimatedMinutes": 8,
@@ -2892,6 +2912,8 @@
         },
         {
           "title": "Put On & Take Off",
+          "shortTitle": "Put on",
+          "sign": "off",
           "description": "Learn phrasal verbs for getting dressed and undressed.",
           "sortOrder": 3,
           "estimatedMinutes": 8,

@@ -1,0 +1,95 @@
+.week {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+  border-radius: var(--radius-md);
+}
+
+.week-title {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+/* A strip of tickets with a small hole at each tear line */
+.week-strip {
+  --hole-top: radial-gradient(circle at 50% 0, var(--color-page) 3.5px, transparent 4px);
+  --hole-bottom: radial-gradient(circle at 50% 100%, var(--color-page) 3.5px, transparent 4px);
+
+  display: flex;
+  width: 406px;
+  max-width: 100%;
+  background: var(--hole-top), var(--hole-bottom), var(--color-card);
+  background-position: calc(100% / 12) 0;
+  background-size: calc(100% / 7) 100%;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  list-style: none;
+}
+
+.week-day {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 5px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 9px 0 7px;
+  font-size: var(--text-sm);
+  line-height: 1.2;
+}
+
+.week-day + .week-day {
+  border-left: 2px dotted var(--color-line);
+}
+
+.week-day.is-next {
+  color: var(--color-soft);
+}
+
+.week-day.is-today {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.week-day.is-next .stamp {
+  width: 44px;
+  height: 44px;
+}
+
+.week-stamp {
+  display: grid;
+  place-items: center;
+  height: 48px;
+}
+
+@media (max-width: 768px) {
+  .week {
+    flex-direction: column;
+    gap: 6px;
+    align-items: stretch;
+  }
+
+  .week-strip {
+    width: 100%;
+  }
+
+  .week-day {
+    font-size: var(--text-xs);
+  }
+
+  .week-stamp {
+    height: 38px;
+  }
+
+  .week-day .stamp {
+    width: 38px;
+    height: 38px;
+  }
+
+  .week-day.is-next .stamp {
+    width: 34px;
+    height: 34px;
+  }
+}

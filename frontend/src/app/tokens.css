@@ -44,6 +44,7 @@
 
   --font-title: var(--font-title-latin), var(--font-title-japanese), "Hiragino Maru Gothic ProN", sans-serif;
   --font-sans: var(--font-text-latin), var(--font-text-japanese), "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --font-brush: var(--font-brush-latin), var(--font-brush-japanese), serif;
 
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
@@ -53,6 +54,8 @@
   --text-2xl: 1.5625rem;
   --text-3xl: 2.125rem;
   --text-4xl: 2.5rem;
+  /* The day in brush letters in the stamp book */
+  --text-brush: 8rem;
 
   --radius-sm: 0.625rem;
   --radius-md: 0.875rem;

@@ -36,7 +36,7 @@ test('on a phone, the bar shows the open page and the settings are one tap from 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/lesson/wo');
   const bar = page.getByRole('navigation', { name: 'Main' });
-  await expect(bar.getByRole('link')).toHaveText(['Lessons', 'Flashcards', 'Dashboard', 'Leaderboard', 'Profile']);
+  await expect(bar.getByRole('link')).toHaveText(['Lessons', /^Flashcards/, 'Dashboard', 'Leaderboard', 'Profile']);
   await expect(bar.getByRole('link', { name: 'Lessons' })).toHaveAttribute('aria-current', 'page');
 
   await bar.getByRole('link', { name: 'Profile' }).click();

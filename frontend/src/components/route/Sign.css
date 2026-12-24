@@ -1,0 +1,49 @@
+.sign {
+  --sign-color: var(--color-action);
+
+  display: block;
+  flex: none;
+  font-family: var(--font-title);
+  font-weight: 700;
+}
+
+.sign-current {
+  --sign-color: var(--color-seal);
+}
+
+.sign-ahead {
+  --sign-color: var(--color-control-line);
+}
+
+.sign-board {
+  fill: var(--color-sign);
+  stroke: var(--color-sign-line);
+  stroke-width: 1.4;
+}
+
+.sign-current .sign-board {
+  stroke: var(--sign-color);
+  stroke-width: 2.6;
+}
+
+.sign-line {
+  fill: var(--sign-color);
+}
+
+.sign-ahead .sign-line {
+  opacity: 0.55;
+}
+
+.sign-stop {
+  fill: var(--color-sign);
+  stroke: var(--sign-color);
+  stroke-width: 2;
+}
+
+.sign text {
+  fill: var(--color-ink);
+}
+
+.sign-ahead text {
+  fill: var(--color-control-line);
+}

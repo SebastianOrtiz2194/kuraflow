@@ -136,3 +136,5 @@ Both run on every pull request, along with a production build of the frontend.
 ## License
 
 [MIT](LICENSE)
+
+The moon in the dark theme comes from the [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) by NASA's Scientific Visualization Studio. The fonts are under the [SIL Open Font License](frontend/src/app/fonts/OFL.txt).

@@ -1,5 +1,6 @@
 import { LeaderboardResponse, UserProfile, ActivityItem, CardSchedule, FlashcardDeckResponse, FlashcardResponse } from './types';
 import { API_BASE_URL, apiFetch } from './session';
+import type { ActivityDay } from './studyDays';
 
 export interface SaveProgressRequest {
   score: number;
@@ -97,6 +98,13 @@ export async function getUserProfile(): Promise<UserProfile> {
 export async function getActivityHistory(): Promise<ActivityItem[]> {
   const response = await apiFetch(`${GAMIFICATION_URL}/profile/me/history`);
   if (!response.ok) throw new Error('Failed to fetch activity history');
+  return response.json();
+}
+
+/** One entry for each of the last days, today included. */
+export async function getActivityDays(days: number): Promise<ActivityDay[]> {
+  const response = await apiFetch(`${GAMIFICATION_URL}/profile/me/heatmap?days=${days}`);
+  if (!response.ok) throw new Error('Failed to fetch activity days');
   return response.json();
 }
 

@@ -1,0 +1,100 @@
+/* Colours that only the drawings use: the route, the signs, the stamps and the card deck. */
+:root {
+  --color-sign: #ffffff;
+  --color-sign-line: #d9c9ae;
+  --color-post: #6b5a50;
+  --color-ground: #fffdf6;
+  --color-lamp: #ffc95c;
+  --color-lamp-off: #b9ac9a;
+
+  --color-tile-top: #fffbf2;
+  --color-tile-middle: #fbe3d0;
+  --color-tile-bottom: #d9d5e8;
+
+  /* The train track: behind the train, ahead of it, and far away on the phone */
+  --color-sleeper: #8a6450;
+  --color-sleeper-shade: #5e4238;
+  --color-rail: #46548a;
+  --color-rail-shine: #c9d3f2;
+  --color-track-shade: color-mix(in srgb, #7882af 28%, transparent);
+  --color-sleeper-ahead: #b7a5b4;
+  --color-sleeper-shade-ahead: #8f82a4;
+  --color-rail-ahead: #fffdf8;
+  --color-rail-shine-ahead: #ffffff;
+  --opacity-track-ahead: 0.72;
+  --color-sleeper-far: #e4d7bf;
+  --color-rail-far: #c9b697;
+
+  /* The way of the ferry */
+  --color-foam: #ffffff;
+  --color-buoy: #fffdf8;
+  --color-buoy-line: #6d6a95;
+
+  /* A stamp pressed into the paper */
+  --color-dent: #f6eddc;
+  --color-dent-light: #ffffff;
+  --color-dent-shadow: #bca67f;
+
+  --color-deck: #51608f;
+  --color-on-deck: #ffffff;
+  --color-deck-back: #c9d0e4;
+  --color-deck-middle: #e4e8f2;
+  --color-deck-front: #fffcf5;
+  --color-on-deck-front: #3d312b;
+  --color-soft-on-deck-front: #6e5d51;
+
+  /* The stamp book: paper stays paper in the dark */
+  --color-sheet: #fffcf5;
+  --color-sheet-edge: #eadfc9;
+  --color-sheet-under: #ddcfb4;
+  --color-sheet-ink: #2b211c;
+  --color-sheet-seal: #b84f34;
+  --color-sheet-frame: #ebdcc0;
+  --shadow-book:
+    0 14px 26px -16px color-mix(in srgb, #000000 60%, transparent),
+    4px 4px 0 -1px var(--color-sheet-edge),
+    7px 7px 0 -2px var(--color-sheet-under);
+}
+
+[data-theme="dark"] {
+  --color-sign: #38302b;
+  --color-sign-line: #5e5146;
+  --color-post: #8e7f86;
+  --color-ground: #7c84b4;
+  --color-lamp: #ffd98a;
+  --color-lamp-off: #6b6070;
+
+  --color-tile-top: #3a3340;
+  --color-tile-middle: #3b3a58;
+  --color-tile-bottom: #313a63;
+
+  --color-sleeper: #7a5c5e;
+  --color-sleeper-shade: #3a2b36;
+  --color-rail: #aebae3;
+  --color-rail-shine: #f0f3ff;
+  --color-track-shade: color-mix(in srgb, #141630 50%, transparent);
+  --color-sleeper-ahead: #8c94c8;
+  --color-sleeper-shade-ahead: #2a2e55;
+  --color-rail-ahead: #9aa4d6;
+  --color-rail-shine-ahead: #c9d1f0;
+  --opacity-track-ahead: 0.42;
+  --color-sleeper-far: #3e3530;
+  --color-rail-far: #6e6056;
+
+  --color-foam: #4a5590;
+  --color-buoy: #aebae3;
+  --color-buoy-line: #2a2e55;
+
+  --color-dent: #362f2a;
+  --color-dent-light: #5a4f46;
+  --color-dent-shadow: #15110e;
+
+  --color-deck: #3c4769;
+  --color-deck-back: #6e7ba3;
+  --color-deck-middle: #a5afcd;
+  --color-deck-front: #f7f0e3;
+
+  --color-sheet: #f3e9d8;
+  --color-sheet-edge: #cfc2ad;
+  --color-sheet-under: #b3a590;
+}

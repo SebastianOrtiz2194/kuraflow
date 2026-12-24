@@ -10,6 +10,7 @@ interface ProgressBarProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
+/** Only the picture: write the numbers next to it. */
 export const ProgressBar: React.FC<ProgressBarProps> = ({
   value,
   max = 100,
@@ -27,7 +28,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
           <span className="progress-label">{percentage.toFixed(0)}%</span>
         </div>
       )}
-      <div className={`progress-track progress-track-${size}`}>
+      <div aria-hidden="true" className={`progress-track progress-track-${size}`}>
         <div
           className={`progress-fill progress-fill-${variant}`}
           style={{ width: `${percentage}%` }}

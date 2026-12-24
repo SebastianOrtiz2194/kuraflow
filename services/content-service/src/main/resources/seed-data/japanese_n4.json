@@ -10,6 +10,8 @@
       "lessons": [
         {
           "title": "て form (te-form) conjugation",
+          "shortTitle": "te-form",
+          "sign": "て",
           "description": "Learn how to conjugate godan and ichidan verbs into the te-form, one of the most important verb forms in Japanese.",
           "sortOrder": 1,
           "estimatedMinutes": 15,
@@ -61,6 +63,8 @@
         },
         {
           "title": "ている (te-iru)",
+          "shortTitle": "te iru",
+          "sign": "いる",
           "description": "Learn to express ongoing actions (progressive) and resultant states using the ている construction.",
           "sortOrder": 2,
           "estimatedMinutes": 15,
@@ -119,6 +123,8 @@
         },
         {
           "title": "てから (te kara)",
+          "shortTitle": "te kara",
+          "sign": "から",
           "description": "Express the sequence 'after doing X, do Y' using the てから grammar pattern.",
           "sortOrder": 3,
           "estimatedMinutes": 12,
@@ -174,6 +180,8 @@
         },
         {
           "title": "たり...たり (tari...tari)",
+          "shortTitle": "tari",
+          "sign": "たり",
           "description": "Learn to list multiple actions or states as non-exhaustive examples using the たり pattern.",
           "sortOrder": 4,
           "estimatedMinutes": 12,
@@ -1436,6 +1444,8 @@
       "lessons": [
         {
           "title": "Weather & Seasons",
+          "shortTitle": "Weather",
+          "sign": "天",
           "description": "Learn vocabulary for weather conditions and the four seasons — essential for daily small talk in Japanese.",
           "sortOrder": 1,
           "estimatedMinutes": 12,
@@ -1487,6 +1497,8 @@
         },
         {
           "title": "Transportation",
+          "shortTitle": "Transport",
+          "sign": "駅",
           "description": "Learn vocabulary for getting around — trains, buses, stations, and directions in Japanese.",
           "sortOrder": 2,
           "estimatedMinutes": 12,
@@ -1547,6 +1559,8 @@
         },
         {
           "title": "Health & Body",
+          "shortTitle": "Health",
+          "sign": "体",
           "description": "Learn vocabulary for body parts, illnesses, and visiting the doctor — important for real-life situations.",
           "sortOrder": 3,
           "estimatedMinutes": 12,
@@ -1598,6 +1612,8 @@
         },
         {
           "title": "Hobbies & Sports",
+          "shortTitle": "Hobbies",
+          "sign": "趣",
           "description": "Talk about your hobbies and favorite activities using common N4 vocabulary.",
           "sortOrder": 4,
           "estimatedMinutes": 12,
@@ -2960,6 +2976,8 @@
       "lessons": [
         {
           "title": "Making Plans",
+          "shortTitle": "Plans",
+          "sign": "予",
           "description": "Learn how to invite people, discuss schedules, and make plans using key N4 expressions.",
           "sortOrder": 1,
           "estimatedMinutes": 15,
@@ -3018,6 +3036,8 @@
         },
         {
           "title": "Giving Reasons",
+          "shortTitle": "Reasons",
+          "sign": "理",
           "description": "Learn to explain why using から, ので, and ために — three essential reason-giving patterns.",
           "sortOrder": 2,
           "estimatedMinutes": 15,
@@ -3067,6 +3087,8 @@
         },
         {
           "title": "Expressing Opinions",
+          "shortTitle": "Opinions",
+          "sign": "思",
           "description": "Learn to share thoughts, report speech, and express uncertainty using と思う, と言う, and かもしれない.",
           "sortOrder": 3,
           "estimatedMinutes": 15,

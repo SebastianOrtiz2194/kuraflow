@@ -27,6 +27,14 @@ public class Lesson {
     @Column(nullable = false)
     private String title;
 
+    /** A name that fits under a sign, like "Food". */
+    @Column(name = "short_title")
+    private String shortTitle;
+
+    /** The character or word that stands for the lesson, like 食. */
+    @Column
+    private String sign;
+
     @Column
     private String description;
 

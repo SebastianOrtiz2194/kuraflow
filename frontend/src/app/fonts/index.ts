@@ -38,6 +38,23 @@ const textJapanese = localFont({
   declarations: [{ prop: 'unicode-range', value: 'U+3000-30FF, U+4E00-9FFF, U+FF00-FFEF' }],
 });
 
-export const fontVariables = [titleLatin, titleJapanese, textLatin, textJapanese]
+/** Brush letters, only for the stamp book. */
+const brush = localFont({
+  src: './brush-400-japanese.woff2',
+  weight: '400',
+  variable: '--font-brush-japanese',
+  preload: false,
+  adjustFontFallback: false,
+});
+
+const brushLatin = localFont({
+  src: './brush-400-latin.woff2',
+  weight: '400',
+  variable: '--font-brush-latin',
+  preload: false,
+  adjustFontFallback: false,
+});
+
+export const fontVariables = [titleLatin, titleJapanese, textLatin, textJapanese, brush, brushLatin]
   .map(font => font.variable)
   .join(' ');

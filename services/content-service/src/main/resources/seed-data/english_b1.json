@@ -10,6 +10,8 @@
       "lessons": [
         {
           "title": "First Conditional",
+          "shortTitle": "Real ifs",
+          "sign": "if",
           "description": "Learn to express real and possible future situations using if + present simple, will + infinitive.",
           "sortOrder": 1,
           "estimatedMinutes": 12,
@@ -62,6 +64,8 @@
         },
         {
           "title": "Second Conditional",
+          "shortTitle": "Unreal ifs",
+          "sign": "would",
           "description": "Express hypothetical or unlikely situations using if + past simple, would + infinitive.",
           "sortOrder": 2,
           "estimatedMinutes": 12,
@@ -128,6 +132,8 @@
         },
         {
           "title": "Modal Verbs: Ability & Permission",
+          "shortTitle": "Ability",
+          "sign": "can",
           "description": "Use can, could, and may to express ability and ask for or give permission.",
           "sortOrder": 3,
           "estimatedMinutes": 10,
@@ -179,6 +185,8 @@
         },
         {
           "title": "Modal Verbs: Obligation & Advice",
+          "shortTitle": "Advice",
+          "sign": "must",
           "description": "Use must, have to, and should to express obligation, necessity, and recommendations.",
           "sortOrder": 4,
           "estimatedMinutes": 10,
@@ -1485,6 +1493,8 @@
       "lessons": [
         {
           "title": "Job Titles & Workplaces",
+          "shortTitle": "Jobs",
+          "sign": "job",
           "description": "Learn common job titles and words related to workplaces and work environments.",
           "sortOrder": 1,
           "estimatedMinutes": 10,
@@ -1536,6 +1546,8 @@
         },
         {
           "title": "Job Applications",
+          "shortTitle": "Applying",
+          "sign": "CV",
           "description": "Learn vocabulary related to applying for jobs: CVs, interviews, and employment terms.",
           "sortOrder": 2,
           "estimatedMinutes": 10,
@@ -1602,6 +1614,8 @@
         },
         {
           "title": "Education",
+          "shortTitle": "Education",
+          "sign": "exam",
           "description": "Learn vocabulary for academic settings: degrees, courses, exams, and student life.",
           "sortOrder": 3,
           "estimatedMinutes": 10,
@@ -1653,6 +1667,8 @@
         },
         {
           "title": "Technology at Work",
+          "shortTitle": "Technology",
+          "sign": "email",
           "description": "Learn vocabulary related to technology, communication, and project management in the workplace.",
           "sortOrder": 4,
           "estimatedMinutes": 10,
@@ -2934,6 +2950,8 @@
       "lessons": [
         {
           "title": "Carry Out & Set Up",
+          "shortTitle": "Set up",
+          "sign": "set",
           "description": "Learn phrasal verbs used for completing tasks and organizing things at work.",
           "sortOrder": 1,
           "estimatedMinutes": 10,
@@ -2986,6 +3004,8 @@
         },
         {
           "title": "Deal With & Figure Out",
+          "shortTitle": "Deal with",
+          "sign": "deal",
           "description": "Learn phrasal verbs for solving problems and handling challenges at work.",
           "sortOrder": 2,
           "estimatedMinutes": 10,
@@ -3050,6 +3070,8 @@
         },
         {
           "title": "Bring Up & Point Out",
+          "shortTitle": "Point out",
+          "sign": "point",
           "description": "Learn phrasal verbs for communication, discussions, and meetings in professional settings.",
           "sortOrder": 3,
           "estimatedMinutes": 10,

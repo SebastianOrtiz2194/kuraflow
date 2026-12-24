@@ -10,6 +10,8 @@
       "lessons": [
         {
           "title": "Relative Clauses",
+          "shortTitle": "Clauses",
+          "sign": "who",
           "sortOrder": 1,
           "estimatedMinutes": 15,
           "xpReward": 25,
@@ -61,6 +63,8 @@
         },
         {
           "title": "Reported Speech & Reporting Verbs",
+          "shortTitle": "Reported",
+          "sign": "said",
           "sortOrder": 2,
           "estimatedMinutes": 15,
           "xpReward": 25,
@@ -112,6 +116,8 @@
         },
         {
           "title": "Passive Voice in Depth",
+          "shortTitle": "Passive",
+          "sign": "been",
           "sortOrder": 3,
           "estimatedMinutes": 15,
           "xpReward": 25,
@@ -174,6 +180,8 @@
         },
         {
           "title": "Mixed Conditionals, Wish & Alternatives",
+          "shortTitle": "Wishes",
+          "sign": "wish",
           "sortOrder": 4,
           "estimatedMinutes": 15,
           "xpReward": 25,
@@ -1457,6 +1465,8 @@
       "lessons": [
         {
           "title": "Java Backend Terminology",
+          "shortTitle": "Java",
+          "sign": "Java",
           "sortOrder": 1,
           "estimatedMinutes": 12,
           "xpReward": 20,
@@ -1508,6 +1518,8 @@
         },
         {
           "title": "Software Engineering Practices",
+          "shortTitle": "Practices",
+          "sign": "CI",
           "sortOrder": 2,
           "estimatedMinutes": 12,
           "xpReward": 20,
@@ -1563,6 +1575,8 @@
         },
         {
           "title": "AI & Machine Learning Fundamentals",
+          "shortTitle": "AI basics",
+          "sign": "AI",
           "sortOrder": 3,
           "estimatedMinutes": 15,
           "xpReward": 25,
@@ -1614,6 +1628,8 @@
         },
         {
           "title": "Data Infrastructure & Cloud",
+          "shortTitle": "Data, cloud",
+          "sign": "data",
           "sortOrder": 4,
           "estimatedMinutes": 12,
           "xpReward": 20,
@@ -2920,6 +2936,8 @@
       "lessons": [
         {
           "title": "Academic Phrasal Verbs",
+          "shortTitle": "Academic",
+          "sign": "cite",
           "sortOrder": 1,
           "estimatedMinutes": 12,
           "xpReward": 20,
@@ -2970,6 +2988,8 @@
         },
         {
           "title": "Phrasal Verbs in Tech Contexts",
+          "shortTitle": "Tech verbs",
+          "sign": "ship",
           "sortOrder": 2,
           "estimatedMinutes": 12,
           "xpReward": 20,
@@ -3031,6 +3051,8 @@
         },
         {
           "title": "Professional Communication Phrasal Verbs",
+          "shortTitle": "Meetings",
+          "sign": "sync",
           "sortOrder": 3,
           "estimatedMinutes": 12,
           "xpReward": 20,
