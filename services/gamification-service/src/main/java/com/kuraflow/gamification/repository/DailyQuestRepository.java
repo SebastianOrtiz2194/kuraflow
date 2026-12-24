@@ -28,7 +28,7 @@ public interface DailyQuestRepository extends JpaRepository<DailyQuest, UUID> {
     void createIfMissing(UUID userId, LocalDate day, String type, String title, int target, int xpReward);
 
     /** One statement, so two events at the same time both count. */
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             UPDATE DailyQuest q
             SET q.currentCount = q.currentCount + :amount,
@@ -38,7 +38,7 @@ public interface DailyQuestRepository extends JpaRepository<DailyQuest, UUID> {
     void addProgress(UUID userId, LocalDate day, QuestType type, int amount);
 
     /** Returns 1 for the only request that may pay the reward. */
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             UPDATE DailyQuest q SET q.isClaimed = TRUE
             WHERE q.id = :id AND q.userId = :userId AND q.isCompleted = TRUE AND q.isClaimed = FALSE
