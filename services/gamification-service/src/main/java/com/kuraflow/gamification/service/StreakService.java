@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
@@ -25,10 +24,7 @@ public class StreakService {
     private final UserStreakRepository userStreakRepository;
     private final BadgeService badgeService;
     private final XpService xpService;
-
-    private ZoneId getUserZoneId(UUID userId) {
-        return ZoneId.of("UTC");
-    }
+    private final PeopleService peopleService;
 
     /** Counts one thing that a learner did. Returns false, and changes nothing, when it already counted. */
     @Transactional
@@ -47,8 +43,7 @@ public class StreakService {
             streak.setTotalPerfectScores(streak.getTotalPerfectScores() + 1);
         }
 
-        ZoneId userZone = getUserZoneId(userId);
-        LocalDate activityDate = activityTimestamp.atZone(userZone).toLocalDate();
+        LocalDate activityDate = activityTimestamp.atZone(peopleService.zoneOf(userId)).toLocalDate();
 
         if (streak.getLastActivity() == null) {
             streak.setCurrentStreak(1);
@@ -137,7 +132,7 @@ public class StreakService {
 
     @Transactional
     public void cleanupExpiredStreaks() {
-        int ended = userStreakRepository.endStreaksWithoutFreezes(LocalDate.now(ZoneId.of("UTC")));
+        int ended = userStreakRepository.endStreaksWithoutFreezes(Instant.now());
         log.info("Ended {} streaks", ended);
     }
 

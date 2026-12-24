@@ -1,8 +1,10 @@
 package com.kuraflow.gamification.consumer;
 
+import com.kuraflow.gamification.service.PeopleService;
 import com.kuraflow.gamification.service.StudyEventHandler;
 import com.kuraflow.shared.events.LessonCompletedEvent;
 import com.kuraflow.shared.events.PracticeCompletedEvent;
+import com.kuraflow.shared.events.ProfileChangedEvent;
 import com.kuraflow.shared.events.ReviewCompletedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.annotation.AliasFor;
@@ -22,20 +24,26 @@ import java.lang.annotation.RetentionPolicy;
 public class KafkaEventConsumer {
 
     private final StudyEventHandler studyEvents;
+    private final PeopleService people;
 
-    @StudyListener("${app.kafka.topics.lesson-completed}")
+    @PatientListener("${app.kafka.topics.lesson-completed}")
     public void handleLessonCompleted(LessonCompletedEvent event) {
         studyEvents.lessonCompleted(event);
     }
 
-    @StudyListener("${app.kafka.topics.review-completed}")
+    @PatientListener("${app.kafka.topics.review-completed}")
     public void handleReviewCompleted(ReviewCompletedEvent event) {
         studyEvents.reviewCompleted(event);
     }
 
-    @StudyListener("${app.kafka.topics.practice-completed}")
+    @PatientListener("${app.kafka.topics.practice-completed}")
     public void handlePracticeCompleted(PracticeCompletedEvent event) {
         studyEvents.practiceCompleted(event);
+    }
+
+    @PatientListener("${app.kafka.topics.profile-changed}")
+    public void handleProfileChanged(ProfileChangedEvent event) {
+        people.store(event);
     }
 
     @Retention(RetentionPolicy.RUNTIME)
@@ -45,7 +53,7 @@ public class KafkaEventConsumer {
             topicSuffixingStrategy = TopicSuffixingStrategy.SUFFIX_WITH_INDEX_VALUE,
             dltStrategy = DltStrategy.FAIL_ON_ERROR)
     @KafkaListener(groupId = "gamification-group")
-    @interface StudyListener {
+    @interface PatientListener {
         @AliasFor(annotation = KafkaListener.class, attribute = "topics")
         String[] value();
     }

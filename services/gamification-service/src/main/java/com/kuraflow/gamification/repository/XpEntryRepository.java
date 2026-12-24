@@ -45,9 +45,9 @@ public interface XpEntryRepository extends JpaRepository<XpEntry, Long> {
     List<Score> scoresSince(Instant since);
 
     @Query(nativeQuery = true, value = """
-            SELECT CAST(created_at AT TIME ZONE 'UTC' AS date) AS day, COUNT(*) AS things, SUM(amount) AS xp
+            SELECT CAST(created_at AT TIME ZONE :zone AS date) AS day, COUNT(*) AS things, SUM(amount) AS xp
             FROM gamification_schema.xp_entries
             WHERE user_id = :userId AND created_at >= :since AND reason IN (:reasons) GROUP BY day
             """)
-    List<StudyDay> studyDays(UUID userId, Instant since, Collection<String> reasons);
+    List<StudyDay> studyDays(UUID userId, String zone, Instant since, Collection<String> reasons);
 }

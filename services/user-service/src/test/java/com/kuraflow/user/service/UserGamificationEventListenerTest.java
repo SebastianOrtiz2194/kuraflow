@@ -20,7 +20,6 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -43,6 +42,8 @@ class UserGamificationEventListenerTest {
     private UserRepository userRepository;
     @Mock
     private UserSettingsRepository userSettingsRepository;
+    @Mock
+    private UserService userService;
 
     @InjectMocks
     private UserGamificationEventListener listener;
@@ -50,12 +51,10 @@ class UserGamificationEventListenerTest {
     @Test
     @DisplayName("A new account gets its profile")
     void createsTheProfile() {
-        when(userRepository.existsById(userId)).thenReturn(false);
-
         listener.handleUserRegistered(UserRegisteredEvent.builder()
                 .userId(userId).email("newuser@kuraflow.com").displayName("New User").authProvider("local").timestamp(Instant.now()).build());
 
-        verify(userRepository).save(any(User.class));
+        verify(userService).createProfile(userId, "newuser@kuraflow.com", "New User", "local");
     }
 
     @Test

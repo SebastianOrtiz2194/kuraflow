@@ -41,7 +41,7 @@ public class UserController {
     @GetMapping("/me")
     @Operation(summary = "Get current authenticated user's profile")
     public ResponseEntity<UserProfileResponse> getMyProfile(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        return ResponseEntity.ok(userService.getOrProvisionOwnProfile(userDetails.getId(), userDetails.getEmail()));
+        return ResponseEntity.ok(userService.getOrProvisionOwnProfile(userDetails.getId(), userDetails.getEmail(), userDetails.getName()));
     }
 
     @PatchMapping("/me")

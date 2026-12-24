@@ -1,5 +1,7 @@
 package com.kuraflow.user.service;
 
+import com.kuraflow.shared.events.ProfileChangedEvent;
+import com.kuraflow.shared.outbox.Outbox;
 import com.kuraflow.user.dto.PublicUserProfileResponse;
 import com.kuraflow.user.dto.SettingsDto;
 import com.kuraflow.user.dto.UpdateProfileRequest;
@@ -17,10 +19,11 @@ import com.kuraflow.user.repository.UserRepository;
 import com.kuraflow.user.repository.UserSettingsRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.OffsetDateTime;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
@@ -35,11 +38,15 @@ public class UserService {
     private final UserSettingsRepository userSettingsRepository;
     private final NotificationRepository notificationRepository;
     private final NotificationService notificationService;
+    private final Outbox outbox;
+
+    @Value("${app.kafka.topics.profile-changed}")
+    private String profileChangedTopic;
 
     @Transactional
-    public UserProfileResponse getOrProvisionOwnProfile(UUID userId, String email) {
+    public UserProfileResponse getOrProvisionOwnProfile(UUID userId, String email, String name) {
         User user = userRepository.findById(userId)
-                .orElseGet(() -> autoProvisionUser(userId, email, null));
+                .orElseGet(() -> autoProvisionUser(userId, email, name));
         return toResponse(user);
     }
 
@@ -79,7 +86,9 @@ public class UserService {
             user.setTimezone(requireKnownTimezone(request.getTimezone()));
         }
 
-        return toResponse(userRepository.save(user));
+        User saved = userRepository.save(user);
+        announce(saved);
+        return toResponse(saved);
     }
 
     @Transactional
@@ -161,22 +170,50 @@ public class UserService {
         return userFollowRepository.findFollowerIdsByFollowedId(userId);
     }
 
+    /** The account from auth-service. The first page can be faster than the message, so the profile may be there with a name of ours. */
     @Transactional
-    public User autoProvisionUser(UUID userId, String email, String displayName) {
-        log.info("Auto-provisioning missing user record for userId: {}", userId);
-        String resolvedEmail = email != null ? email : userId.toString().substring(0, 8) + "@kuraflow.local";
-        String resolvedName = displayName != null ? displayName : "Learner " + userId.toString().substring(0, 4);
+    public void createProfile(UUID userId, String email, String displayName, String authProvider) {
+        User user = userRepository.findById(userId).orElse(null);
+        if (user != null && !user.getDisplayName().equals(provisionalName(userId))) {
+            return;
+        }
+        if (user == null) {
+            user = newUser(userId, email);
+        }
+        user.setDisplayName(displayName != null ? displayName : email.split("@")[0]);
+        user.setAuthProvider(authProvider != null ? authProvider : "local");
+        announce(userRepository.save(user));
+    }
 
-        User user = User.builder()
-                .id(userId)
-                .email(resolvedEmail)
-                .displayName(resolvedName)
-                .authProvider("local")
-                .timezone("UTC")
-                .createdAt(OffsetDateTime.now())
-                .updatedAt(OffsetDateTime.now())
-                .build();
-        return userRepository.save(user);
+    @Transactional
+    public User autoProvisionUser(UUID userId, String email, String name) {
+        log.info("Creating the profile of user {} before its message arrived", userId);
+        User user = newUser(userId, email != null ? email : userId.toString().substring(0, 8) + "@kuraflow.local");
+        if (name != null) {
+            user.setDisplayName(name);
+        }
+        user = userRepository.save(user);
+        announce(user);
+        return user;
+    }
+
+    private static User newUser(UUID userId, String email) {
+        return User.builder().id(userId).email(email).displayName(provisionalName(userId)).build();
+    }
+
+    private static String provisionalName(UUID userId) {
+        return "Learner " + userId.toString().substring(0, 4);
+    }
+
+    /** Other services keep a copy of names and time zones. */
+    private void announce(User user) {
+        outbox.add(profileChangedTopic, user.getId().toString(), "profileChanged", ProfileChangedEvent.builder()
+                .userId(user.getId())
+                .displayName(user.getDisplayName())
+                .avatarUrl(user.getAvatarUrl())
+                .timezone(user.getTimezone())
+                .changedAt(Instant.now())
+                .build());
     }
 
     private UserProfileResponse toResponse(User user) {

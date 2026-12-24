@@ -1,5 +1,6 @@
 package com.kuraflow.user.service;
 
+import com.kuraflow.shared.outbox.Outbox;
 import com.kuraflow.user.dto.NotificationResponse;
 import com.kuraflow.user.dto.SettingsDto;
 import com.kuraflow.user.dto.UserProfileResponse;
@@ -16,6 +17,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -42,6 +44,8 @@ class AccountDataTest {
         registry.add("spring.datasource.password", POSTGRES::getPassword);
     }
 
+    @MockitoBean
+    private Outbox outbox;
     @Autowired
     private UserService userService;
     @Autowired
@@ -106,7 +110,7 @@ class AccountDataTest {
     }
 
     private UserProfileResponse profile(UUID userId) {
-        return userService.getOrProvisionOwnProfile(userId, null);
+        return userService.getOrProvisionOwnProfile(userId, null, null);
     }
 
     private UUID createUser(String name) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, addMonths, monthDays, studyDays, weekOf, weekdayOf, type ActivityDay } from './studyDays';
+import { addDays, addMonths, localDay, monthDays, studyDays, weekOf, weekdayOf, type ActivityDay } from './studyDays';
 
 /** Days up to today, 23 December 2026: x is a day with activity. */
 function activity(pattern: string): ActivityDay[] {
@@ -13,6 +13,11 @@ function activity(pattern: string): ActivityDay[] {
 
 const kinds = (pattern: string, streak: number, days = weekOf('2026-12-23')) =>
   studyDays(days, activity(pattern), streak).map(day => day.kind);
+
+it('takes the day from the clock of the learner', () => {
+  expect(localDay(new Date(2026, 0, 5, 0, 1))).toBe('2026-01-05');
+  expect(localDay(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31');
+});
 
 describe('studyDays', () => {
   it('shows studied days and days to come', () => {

@@ -17,6 +17,7 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.UUID;
 
@@ -38,13 +39,17 @@ class StreakServiceTest {
     private XpEntryRepository xpEntryRepository;
 
     @Mock
+    private PeopleService peopleService;
+
+    @Mock
     private ApplicationEventPublisher events;
 
     private StreakService streakService;
 
     @BeforeEach
     void setUp() {
-        streakService = new StreakService(userStreakRepository, badgeService, new XpService(xpEntryRepository, events));
+        streakService = new StreakService(userStreakRepository, badgeService, new XpService(xpEntryRepository, events), peopleService);
+        lenient().when(peopleService.zoneOf(any())).thenReturn(ZoneOffset.UTC);
         lenient().when(xpEntryRepository.addOnce(any(), anyInt(), anyString(), anyString(), any())).thenReturn(1);
     }
 
@@ -146,6 +151,22 @@ class StreakServiceTest {
         assertThat(streak.getTotalXp()).isEqualTo(100);
         assertThat(streak.getCurrentStreak()).isEqualTo(5);
         verifyNoInteractions(badgeService, events);
+    }
+
+    @Test
+    @DisplayName("processActivity: the day is the one where the learner is")
+    void processActivity_UsesTheDayOfTheLearner() {
+        UUID userId = UUID.randomUUID();
+        // 23 March at 23:30 in New York is already the 24th in UTC.
+        Instant lateEvening = Instant.parse("2026-03-24T03:30:00Z");
+        when(peopleService.zoneOf(userId)).thenReturn(ZoneId.of("America/New_York"));
+        UserStreak streak = UserStreak.builder().userId(userId).currentStreak(5).longestStreak(5).lastActivity(LocalDate.of(2026, 3, 22)).build();
+        when(userStreakRepository.lockFor(userId)).thenReturn(streak);
+
+        streakService.processActivity(userId, XpReason.LESSON, "lesson", 20, lateEvening, true, false, BadgeFacts.NONE);
+
+        assertThat(streak.getCurrentStreak()).isEqualTo(6);
+        assertThat(streak.getLastActivity()).isEqualTo(LocalDate.of(2026, 3, 23));
     }
 
     @Test

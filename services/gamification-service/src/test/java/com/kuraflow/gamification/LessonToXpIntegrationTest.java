@@ -10,8 +10,10 @@ import com.kuraflow.gamification.service.ActivityHistoryService;
 import com.kuraflow.gamification.service.DailyQuestService;
 import com.kuraflow.gamification.service.LeaderboardService;
 import com.kuraflow.gamification.service.LeaderboardSync;
+import com.kuraflow.gamification.service.PeopleService;
 import com.kuraflow.gamification.service.ProfileService;
 import com.kuraflow.shared.events.LessonCompletedEvent;
+import com.kuraflow.shared.events.ProfileChangedEvent;
 import com.kuraflow.shared.events.ReviewCompletedEvent;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -35,6 +37,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -75,6 +79,8 @@ class LessonToXpIntegrationTest {
     private ActivityHistoryService activityHistoryService;
 
     @Autowired
+    private PeopleService peopleService;
+    @Autowired
     private LeaderboardService leaderboardService;
     @Autowired
     private LeaderboardSync leaderboardSync;
@@ -91,6 +97,12 @@ class LessonToXpIntegrationTest {
         LessonCompletedEvent lesson = LessonCompletedEvent.builder()
                 .userId(userId).lessonId(UUID.randomUUID()).score(100.0).xpAwarded(20).seconds(600)
                 .firstCompletion(true).firstPerfectScore(true).timestamp(Instant.now()).build();
+        send("user.profile-changed", ProfileChangedEvent.builder()
+                .userId(userId).displayName("Hana").timezone("Asia/Tokyo").changedAt(Instant.now()).build());
+        send("user.profile-changed", ProfileChangedEvent.builder()
+                .userId(userId).displayName("An old name").timezone("UTC").changedAt(Instant.now().minusSeconds(60)).build());
+        await().atMost(Duration.ofSeconds(40)).until(() -> peopleService.zoneOf(userId).equals(ZoneId.of("Asia/Tokyo")));
+
         // Kafka can bring a message twice.
         send("lesson.completed", lesson);
         send("lesson.completed", lesson);
@@ -102,6 +114,8 @@ class LessonToXpIntegrationTest {
                 assertThat(profileService.getUserProfile(userId).getTotalXp()).isEqualTo(95));
 
         UserProfileDto profile = profileService.getUserProfile(userId);
+        assertThat(profile.getDisplayName()).isEqualTo("Hana");
+        assertThat(profile.getLastActivity()).isEqualTo(LocalDate.ofInstant(lesson.getTimestamp(), ZoneId.of("Asia/Tokyo")));
         assertThat(profile.getCurrentStreak()).isEqualTo(1);
         assertThat(profile.getTotalLessonsCompleted()).isEqualTo(1);
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(profileService.getUserProfile(userId).getGlobalRank()).isEqualTo(1));
@@ -124,7 +138,7 @@ class LessonToXpIntegrationTest {
     private static void send(String topic, Object event) {
         Map<String, Object> config = Map.of(
                 "bootstrap.servers", KAFKA.getBootstrapServers(),
-                JacksonJsonSerializer.TYPE_MAPPINGS, "lessonCompleted:" + LessonCompletedEvent.class.getName() + ",reviewCompleted:" + ReviewCompletedEvent.class.getName());
+                JacksonJsonSerializer.TYPE_MAPPINGS, "lessonCompleted:" + LessonCompletedEvent.class.getName() + ",reviewCompleted:" + ReviewCompletedEvent.class.getName() + ",profileChanged:" + ProfileChangedEvent.class.getName());
         JacksonJsonSerializer<Object> json = new JacksonJsonSerializer<>();
         json.configure(config, false);
         try (KafkaProducer<String, Object> producer = new KafkaProducer<>(config, new StringSerializer(), json)) {

@@ -3,6 +3,7 @@ package com.kuraflow.user;
 import com.kuraflow.shared.event.BadgeEarnedEvent;
 import com.kuraflow.shared.event.UserRegisteredEvent;
 import com.kuraflow.user.dto.NotificationResponse;
+import com.kuraflow.user.entity.User;
 import com.kuraflow.user.repository.UserRepository;
 import com.kuraflow.user.service.NotificationService;
 import org.apache.kafka.clients.producer.KafkaProducer;
@@ -60,6 +61,7 @@ class EventsIntegrationTest {
         send("user.registered", UserRegisteredEvent.builder().userId(userId).email("hana@kuraflow.dev").displayName("Hana")
                 .authProvider("local").timestamp(Instant.now()).build());
         await().atMost(Duration.ofSeconds(40)).until(() -> userRepository.existsById(userId));
+        assertThat(userRepository.findById(userId)).get().extracting(User::getDisplayName).isEqualTo("Hana");
 
         BadgeEarnedEvent badge = BadgeEarnedEvent.builder().userId(userId).badgeCode("FIRST_LESSON").badgeName("Getting Started")
                 .badgeDescription("Complete your first lesson").timestamp(System.currentTimeMillis()).build();

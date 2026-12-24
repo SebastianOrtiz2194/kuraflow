@@ -9,7 +9,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "users", schema = "user_schema")
+@Table(name = "credentials", schema = "auth_schema")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,9 +26,6 @@ public class UserCredential {
 
     @Column(name = "password_hash")
     private String passwordHash;
-
-    @Column(name = "display_name", nullable = false)
-    private String displayName;
 
     @Column(name = "auth_provider")
     @Builder.Default

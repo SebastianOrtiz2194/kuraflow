@@ -44,7 +44,7 @@ class JwtUtilsTest {
     @Test
     void accessTokensAreAcceptedByTheSharedFilter() throws Exception {
         UUID userId = UUID.randomUUID();
-        String accessToken = jwtUtils.generateAccessToken(userId, "test@kuraflow.com");
+        String accessToken = jwtUtils.generateAccessToken(userId, "test@kuraflow.com", null);
 
         Authentication authentication = authenticateThroughSharedFilter(accessToken);
 
@@ -70,7 +70,7 @@ class JwtUtilsTest {
 
     @Test
     void anAccessTokenIsNotARefreshToken() {
-        String accessToken = jwtUtils.generateAccessToken(UUID.randomUUID(), "test@kuraflow.com");
+        String accessToken = jwtUtils.generateAccessToken(UUID.randomUUID(), "test@kuraflow.com", null);
 
         assertThatThrownBy(() -> jwtUtils.parseRefreshToken(accessToken))
                 .isInstanceOf(InvalidRefreshTokenException.class);

@@ -42,6 +42,16 @@ test('a change without a connection stays in this browser and says so', async ({
   await expect(page.getByRole('radio', { name: /^150 XP/ })).toBeChecked();
 });
 
+test.describe('in another country', () => {
+  test.use({ timezoneId: 'America/New_York' });
+
+  test('the account learns where the day of the learner starts', async ({ page }) => {
+    const saved = page.waitForRequest(request => request.method() === 'PATCH' && request.url().endsWith('/users/me'));
+    await page.reload();
+    expect((await saved).postDataJSON()).toEqual({ timezone: 'America/New_York' });
+  });
+});
+
 test('sounds can be turned off with the keyboard, and stay off', async ({ page }) => {
   const sounds = page.getByRole('switch', { name: 'Sounds' });
   await expect(sounds).toBeChecked();
