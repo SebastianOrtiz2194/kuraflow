@@ -39,6 +39,12 @@ public class FlashcardController {
         return ResponseEntity.ok(flashcardService.getFlashcardsByTag(tag, pageNo, pageSize));
     }
 
+    @GetMapping("/batch")
+    @Operation(summary = "Get several flashcards by ID, in the order asked")
+    public ResponseEntity<List<FlashcardResponse>> getFlashcardsByIds(@RequestParam List<UUID> ids) {
+        return ResponseEntity.ok(flashcardService.getFlashcardsByIds(ids));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Get flashcard by ID")
     public ResponseEntity<FlashcardResponse> getFlashcardById(@PathVariable UUID id) {

@@ -122,7 +122,7 @@ public class SrsServiceImpl implements SrsService {
     @Override
     @Transactional(readOnly = true)
     public List<SrsCard> getDueCards(UUID userId) {
-        return srsCardRepository.findByUserIdAndNextReviewBeforeAndStatusNot(userId, OffsetDateTime.now(), "GRADUATED");
+        return srsCardRepository.findByUserIdAndNextReviewLessThanEqualOrderByNextReview(userId, OffsetDateTime.now());
     }
 
     @Override

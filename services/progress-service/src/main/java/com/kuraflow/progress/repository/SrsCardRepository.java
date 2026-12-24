@@ -14,7 +14,7 @@ import java.util.UUID;
 
 @Repository
 public interface SrsCardRepository extends JpaRepository<SrsCard, UUID> {
-    List<SrsCard> findByUserIdAndNextReviewBeforeAndStatusNot(UUID userId, OffsetDateTime nextReview, String status);
+    List<SrsCard> findByUserIdAndNextReviewLessThanEqualOrderByNextReview(UUID userId, OffsetDateTime now);
 
     boolean existsByUserIdAndFlashcardId(UUID userId, UUID flashcardId);
 

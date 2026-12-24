@@ -6,8 +6,10 @@ import { Flashcard } from '@/components/srs/Flashcard';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { nextReviewLabel } from '@/lib/reviewDates';
+import { daysUntilNextReview, DUE_CARDS_PER_SESSION, pickSession } from '@/lib/reviewSession';
 import { sounds } from '@/lib/soundEffects';
-import { ArrowLeft, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowLeft, Sparkles } from 'lucide-react';
 import {
   getLanguages,
   getLevels,
@@ -15,10 +17,19 @@ import {
   getFlashcardDecks,
   getFlashcards,
   getCardSchedules,
+  getFlashcardsByIds,
+  getSrsDueCards,
   reviewSrsCard,
 } from '@/lib/api';
 import { CardSchedule, FlashcardResponse, FlashcardDeckResponse, LanguageResponse, LevelResponse, ModuleResponse } from '@/lib/types';
 import './flashcards.css';
+
+type CardSource = () => Promise<FlashcardResponse[]>;
+
+const dueCards: CardSource = async () => {
+  const due = await getSrsDueCards();
+  return due.length > 0 ? getFlashcardsByIds(due.slice(0, DUE_CARDS_PER_SESSION).map(card => card.flashcardId)) : [];
+};
 
 export default function FlashcardsPage() {
   const [languages, setLanguages] = useState<LanguageResponse[]>([]);
@@ -29,9 +40,11 @@ export default function FlashcardsPage() {
   const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
   const [decks, setDecks] = useState<FlashcardDeckResponse[]>([]);
 
-  const [selectedDeck, setSelectedDeck] = useState<string | null>(null);
+  const [dueCount, setDueCount] = useState(0);
+  const [source, setSource] = useState<CardSource | null>(null);
+  const [allCards, setAllCards] = useState<FlashcardResponse[]>([]);
   const [flashcards, setFlashcards] = useState<FlashcardResponse[]>([]);
-  const [schedules, setSchedules] = useState<Record<string, CardSchedule>>({});
+  const [schedules, setSchedules] = useState<CardSchedule[]>([]);
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [deckComplete, setDeckComplete] = useState(false);
 
@@ -72,7 +85,6 @@ export default function FlashcardsPage() {
         setSelectedLevelId(data.length > 0 ? data[0].id : null);
         setModules([]);
         setDecks([]);
-        setSelectedDeck(null);
       })
       .catch(() => {
         if (cancelled) return;
@@ -92,7 +104,6 @@ export default function FlashcardsPage() {
         setModulesLoadedFor(selectedLevelId);
         setSelectedModuleId(data.length > 0 ? data[0].id : null);
         setDecks([]);
-        setSelectedDeck(null);
       })
       .catch(() => {
         if (cancelled) return;
@@ -110,7 +121,6 @@ export default function FlashcardsPage() {
         if (cancelled) return;
         setDecks(data);
         setDecksLoadedFor(selectedModuleId);
-        setSelectedDeck(null);
       })
       .catch(() => {
         if (cancelled) return;
@@ -120,25 +130,39 @@ export default function FlashcardsPage() {
     return () => { cancelled = true; };
   }, [selectedModuleId]);
 
-  const loadSchedules = (cards: FlashcardResponse[]) => {
-    setSchedules({});
-    getCardSchedules(cards.map(card => card.id))
-      .then(data => setSchedules(Object.fromEntries(data.map(schedule => [schedule.flashcardId, schedule]))))
-      .catch(err => console.error('Failed to load review dates:', err));
-  };
+  const inSession = source !== null;
 
-  const selectDeck = (deckId: string) => {
-    setSelectedDeck(deckId);
+  useEffect(() => {
+    if (inSession) return;
+    getSrsDueCards()
+      .then(due => setDueCount(due.length))
+      .catch(err => console.error('Failed to load due cards:', err));
+  }, [inSession]);
+
+  const startSession = (cardSource: CardSource) => {
+    setSource(() => cardSource);
     setCurrentCardIndex(0);
     setDeckComplete(false);
+    setError(null);
     setLoadingFlashcards(true);
-    getFlashcards(deckId)
-      .then(data => {
-        setFlashcards(data);
-        loadSchedules(data);
+    cardSource()
+      .then(async cards => {
+        const cardSchedules = cards.length > 0 ? await getCardSchedules(cards.map(card => card.id)) : [];
+        setAllCards(cards);
+        setSchedules(cardSchedules);
+        setFlashcards(pickSession(cards, cardSchedules, new Date()));
       })
-      .catch(() => setError('Failed to load flashcards'))
+      .catch(() => {
+        setSource(null);
+        setError('The cards could not be loaded. Try again in a moment.');
+      })
       .finally(() => setLoadingFlashcards(false));
+  };
+
+  const practiseEarly = () => {
+    setFlashcards(allCards);
+    setCurrentCardIndex(0);
+    setDeckComplete(false);
   };
 
   const handleReview = (quality: number) => {
@@ -157,20 +181,16 @@ export default function FlashcardsPage() {
     }
   };
 
-  const handleRestart = () => {
-    loadSchedules(flashcards);
-    setCurrentCardIndex(0);
-    setDeckComplete(false);
-  };
-
   const handleBack = () => {
-    setSelectedDeck(null);
+    setSource(null);
+    setAllCards([]);
     setFlashcards([]);
     setDeckComplete(false);
   };
 
   const currentCard = flashcards[currentCardIndex];
-  const showSelectors = !selectedDeck;
+  const daysByQuality = schedules.find(schedule => schedule.flashcardId === currentCard?.id)?.daysByQuality;
+  const daysToWait = daysUntilNextReview(schedules, new Date());
 
   return (
     <MainLayout>
@@ -180,8 +200,15 @@ export default function FlashcardsPage() {
           <p>Review vocabulary with spaced repetition</p>
         </header>
 
-        {showSelectors && (
+        {!inSession && (
           <>
+            {dueCount > 0 && (
+              <section className="flashcards-due">
+                <h2>{dueCount} {dueCount === 1 ? 'card' : 'cards'} to review</h2>
+                <Button variant="primary" onClick={() => startSession(dueCards)}>Review cards</Button>
+              </section>
+            )}
+
             <header className="flashcards-selectors-lessons-header">
               <div className="language-tabs">
                 {loadingLanguages ? (
@@ -276,9 +303,9 @@ export default function FlashcardsPage() {
                         <Button
                           variant="primary"
                           size="sm"
-                          onClick={() => selectDeck(deck.id)}
+                          onClick={() => startSession(() => getFlashcards(deck.id))}
                         >
-                          Start Review
+                          Study
                         </Button>
                       </CardContent>
                     </Card>
@@ -291,31 +318,48 @@ export default function FlashcardsPage() {
           </>
         )}
 
-        {loadingFlashcards && selectedDeck && (
+        {loadingFlashcards && inSession && (
           <div className="review-loading">
             <p className="loading-text">Loading cards...</p>
           </div>
         )}
 
-        {!loadingFlashcards && selectedDeck && deckComplete && (
-          <div className="review-complete glass-card shadow-xl">
-            <div className="complete-icon">
-              <Sparkles size={48} className="text-amber-500 fill-amber-400 inline-block" />
-            </div>
-            <h2>Deck Complete!</h2>
-            <p>You reviewed all {flashcards.length} cards in this deck.</p>
+        {!loadingFlashcards && inSession && flashcards.length === 0 && (
+          <div className="review-complete">
+            <h2>Nothing to review now</h2>
+            <p>
+              {daysToWait === null
+                ? 'You have no cards waiting.'
+                : `The next card comes back ${nextReviewLabel(daysToWait).toLowerCase()}.`}
+            </p>
             <div className="complete-actions">
-              <Button variant="primary" onClick={handleRestart} leftIcon={<RotateCcw size={16} />}>
-                Restart Deck
-              </Button>
+              {allCards.length > 0 && <Button variant="primary" onClick={practiseEarly}>Practise anyway</Button>}
               <Button variant="outline" onClick={handleBack} leftIcon={<ArrowLeft size={16} />}>
-                Back to Decks
+                Back to decks
               </Button>
             </div>
           </div>
         )}
 
-        {!loadingFlashcards && selectedDeck && !deckComplete && currentCard && (
+        {!loadingFlashcards && inSession && deckComplete && (
+          <div className="review-complete glass-card shadow-xl">
+            <div className="complete-icon">
+              <Sparkles size={48} className="text-amber-500 fill-amber-400 inline-block" />
+            </div>
+            <h2>Session complete</h2>
+            <p>You reviewed {flashcards.length} {flashcards.length === 1 ? 'card' : 'cards'}.</p>
+            <div className="complete-actions">
+              <Button variant="primary" onClick={() => source && startSession(source)}>
+                Keep going
+              </Button>
+              <Button variant="outline" onClick={handleBack} leftIcon={<ArrowLeft size={16} />}>
+                Back to decks
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {!loadingFlashcards && inSession && !deckComplete && currentCard && (
           <div className="review-session">
             <div className="review-progress-wrap" style={{ width: '100%', maxWidth: 500, margin: '0 auto 1.5rem auto' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
@@ -330,7 +374,7 @@ export default function FlashcardsPage() {
             </div>
             <Flashcard
               card={currentCard}
-              daysByQuality={schedules[currentCard.id]?.daysByQuality}
+              daysByQuality={daysByQuality}
               onReview={handleReview}
             />
           </div>
