@@ -1,0 +1,97 @@
+.study-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  /* From the top, so the word stays where it is when the card opens */
+  margin: clamp(0px, 7vh, 72px) auto 0;
+  text-align: center;
+}
+
+/* The rest of the deck lies under the card */
+.study-card::before,
+.study-card::after {
+  position: absolute;
+  inset: 8px 10px -6px;
+  z-index: -1;
+  content: "";
+  background: var(--color-deck-back);
+  border-radius: var(--radius-xl);
+  transform: rotate(2.4deg);
+}
+
+.study-card::after {
+  background: var(--color-deck-middle);
+  transform: rotate(-1.6deg);
+}
+
+.study-card-front,
+.study-card-answer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 24px;
+  background: var(--color-card);
+  border: 1.5px solid var(--color-line);
+}
+
+.study-card-front {
+  gap: 18px;
+  min-height: 232px;
+  border-radius: var(--radius-xl);
+}
+
+.study-card.is-open .study-card-front {
+  border-bottom: 2px dashed var(--color-line);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+}
+
+.study-card-front > p {
+  font-family: var(--font-title);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.study-card-word {
+  font-size: var(--text-card);
+}
+
+.study-card-phrase {
+  font-size: var(--text-3xl);
+}
+
+.study-card-sentence {
+  font-size: var(--text-2xl);
+}
+
+@keyframes unfold {
+  from {
+    transform: perspective(900px) rotateX(-88deg);
+  }
+}
+
+.study-card-answer {
+  gap: 10px;
+  min-height: 168px;
+  font-size: var(--text-lg);
+  border-top: 0;
+  border-bottom-right-radius: var(--radius-xl);
+  border-bottom-left-radius: var(--radius-xl);
+  outline: none;
+  transform-origin: top;
+  animation: unfold 0.28s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.study-card-sound,
+.study-card-notes {
+  color: var(--color-soft);
+}
+
+.study-card-meaning {
+  font-family: var(--font-title);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.35;
+}

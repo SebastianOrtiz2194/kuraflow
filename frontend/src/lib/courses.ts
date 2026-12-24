@@ -1,5 +1,6 @@
 export interface Course {
   code: 'ja' | 'en';
+  name: string;
   /** Stands for the course where a flag would say too much: English is not one country. */
   character: string;
   /** The place on the dashboard, and what travels through it. */
@@ -8,9 +9,9 @@ export interface Course {
   levelTitle: (levelCode: string) => string;
 }
 
-const COURSES: Record<Course['code'], Course> = {
-  ja: { code: 'ja', character: 'あ', place: 'japan', vehicle: 'train', levelTitle: level => `JLPT ${level}` },
-  en: { code: 'en', character: 'A', place: 'sydney', vehicle: 'ferry', levelTitle: level => `English ${level}` },
+export const COURSES: Record<Course['code'], Course> = {
+  ja: { code: 'ja', name: 'Japanese', character: 'あ', place: 'japan', vehicle: 'train', levelTitle: level => `JLPT ${level}` },
+  en: { code: 'en', name: 'English', character: 'A', place: 'sydney', vehicle: 'ferry', levelTitle: level => `English ${level}` },
 };
 
 export function courseCharacter(languageCode: string): string {

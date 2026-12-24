@@ -1,11 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { InkTexture, Stamp } from '@/components/stamps/Stamp';
-import { stampsOf } from '@/components/stamps/WeekStamps';
+import { Finish } from '@/components/stamps/Finish';
 import { Button } from '@/components/ui/Button';
 import { getLessons } from '@/lib/api';
-import { chosenCourse } from '@/lib/courses';
-import { todayOf, weekdayOf } from '@/lib/studyDays';
 import type { LessonDetailResponse, LessonResponse } from '@/lib/types';
 
 export type SaveState = { status: 'saving' | 'failed' } | { status: 'saved'; xp: number };
@@ -44,40 +41,34 @@ function useNextLesson({ id, moduleId }: LessonDetailResponse): LessonResponse |
   return next;
 }
 
-/** The end of a lesson puts the stamp of the day on the page. */
 export function LessonComplete({ lesson, right, exercises, saveState, onSaveAgain, onRestart }: LessonCompleteProps) {
   const next = useNextLesson(lesson);
-  const art = stampsOf(chosenCourse())[weekdayOf(todayOf([]))];
+
+  const note = {
+    saving: 'Saving your progress',
+    failed: 'Your progress isn’t saved. Check your connection.',
+    saved: saveState.status === 'saved' && saveState.xp > 0 ? `You earned ${saveState.xp} XP` : 'You already have the XP for this lesson',
+  }[saveState.status];
 
   return (
-    <div className="lesson-complete">
-      <InkTexture />
-      <div className="lesson-complete-stamp"><Stamp kind="studied" art={art} size={188} rotate={-8} texture /></div>
-      <h1>Lesson done</h1>
-      <p className="lesson-complete-name">{lesson.title}</p>
+    <Finish
+      title="Lesson done"
+      note={note}
+      actions={
+        <>
+          {saveState.status === 'failed' && <Button size="lg" onClick={onSaveAgain}>Save again</Button>}
+          {saveState.status !== 'failed' && next && (
+            <Link href={`/lesson/${next.id}`} replace className="btn btn-primary btn-lg">Next: {next.title}</Link>
+          )}
+          <Link href="/dashboard" className={`btn btn-lg ${next || saveState.status === 'failed' ? 'btn-outline' : 'btn-primary'}`}>
+            Back to the dashboard
+          </Link>
+          <Button variant="ghost" size="lg" onClick={onRestart}>Practise again</Button>
+        </>
+      }
+    >
+      <h2>{lesson.title}</h2>
       <p>{resultWords(right, exercises)}</p>
-
-      <div role="status" className="lesson-complete-xp">
-        {saveState.status === 'saving' && 'Saving your progress'}
-        {saveState.status === 'saved' && (saveState.xp > 0 ? `You earned ${saveState.xp} XP` : 'You already have the XP for this lesson')}
-        {saveState.status === 'failed' && 'Your progress isn’t saved. Check your connection.'}
-      </div>
-
-      <div className="lesson-complete-actions">
-        {saveState.status === 'failed' ? (
-          <Button size="lg" onClick={onSaveAgain}>Save again</Button>
-        ) : (
-          next && (
-            <Link href={`/lesson/${next.id}`} replace className="btn btn-primary btn-lg">
-              <span>Next: {next.title}</span>
-            </Link>
-          )
-        )}
-        <Link href="/dashboard" className={`btn btn-lg ${next || saveState.status === 'failed' ? 'btn-outline' : 'btn-primary'}`}>
-          Back to the dashboard
-        </Link>
-        <Button variant="ghost" size="lg" onClick={onRestart}>Practise again</Button>
-      </div>
-    </div>
+    </Finish>
   );
 }

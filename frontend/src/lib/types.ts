@@ -73,9 +73,7 @@ export interface ExplanationBody {
 export interface ExampleBody {
   japanese: string;
   reading?: string;
-  pitch_accent?: string | number;
   english: string;
-  audio_url?: string;
   notes?: string;
 }
 
@@ -109,8 +107,9 @@ export interface LanguageResponse {
 
 export interface FlashcardFront {
   text: string;
+  /** Japanese cards have a reading, and English cards may have a pronunciation like /iːt/. */
   reading?: string;
-  audioUrl?: string;
+  pronunciation?: string;
 }
 
 export interface FlashcardBack {

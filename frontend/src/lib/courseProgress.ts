@@ -1,11 +1,13 @@
-import { getLanguages, getLessons, getLevels, getModules, getUserProgressList, type UserProgressItem } from './api';
-import type { LessonResponse, LevelResponse, ModuleResponse } from './types';
+import { getFlashcardDecks, getLanguages, getLessons, getLevels, getModules, getUserProgressList, type UserProgressItem } from './api';
+import type { FlashcardDeckResponse, LessonResponse, LevelResponse, ModuleResponse } from './types';
 
 export interface ModuleWithLessons extends ModuleResponse {
   lessons: LessonResponse[];
 }
 
 export interface CourseProgress {
+  /** All the levels of the course, and the one that the learner is in. */
+  levels: LevelResponse[];
   level: LevelResponse;
   modules: ModuleWithLessons[];
   lessons: LessonResponse[];
@@ -33,16 +35,27 @@ export async function loadCourseProgress(languageCode: string): Promise<CoursePr
   const done = new Set(progress.filter(item => item.status === 'COMPLETED').map(item => item.lessonId));
   let current: CourseProgress | null = null;
 
-  for (const level of (await getLevels(language.id)).sort(bySortOrder)) {
+  const levels = (await getLevels(language.id)).sort(bySortOrder);
+  for (const level of levels) {
     const modules = await loadModules(level);
     const lessons = modules.flatMap(item => item.lessons);
     if (lessons.length === 0) continue;
 
     const next = lessons.find(lesson => !done.has(lesson.id)) ?? null;
-    current = { level, modules, lessons, done, next, progress };
+    current = { levels, level, modules, lessons, done, next, progress };
     if (next) break;
   }
   return current;
+}
+
+export interface ModuleWithDecks extends ModuleResponse {
+  decks: FlashcardDeckResponse[];
+}
+
+export async function loadDecks(levelId: string): Promise<ModuleWithDecks[]> {
+  const modules = (await getModules(levelId)).sort(bySortOrder);
+  const withDecks = await Promise.all(modules.map(async item => ({ ...item, decks: await getFlashcardDecks(item.id) })));
+  return withDecks.filter(item => item.decks.length > 0);
 }
 
 /** Falls back to the title when the lesson has no short name or sign yet. */

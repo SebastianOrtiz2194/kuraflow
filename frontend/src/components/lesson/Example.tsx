@@ -1,6 +1,5 @@
 import React from 'react';
-import { AudioPlayer } from '@/components/ui/AudioPlayer';
-import { FuriganaText } from '@/components/ui/FuriganaText';
+import { ListenButton } from '@/components/ui/ListenButton';
 import type { ExampleBody } from '@/lib/types';
 
 export function Example({ body, title }: { body: ExampleBody; title: string }) {
@@ -8,10 +7,10 @@ export function Example({ body, title }: { body: ExampleBody; title: string }) {
     <>
       <h2>{title}</h2>
       <div className="lesson-example">
-        <p lang="ja">
-          <FuriganaText text={body.japanese} reading={body.reading} pitchAccent={body.pitch_accent} size="xl" />
+        <p lang="ja" className="lesson-example-japanese">
+          {body.reading ? <ruby>{body.japanese}<rt>{body.reading}</rt></ruby> : body.japanese}
         </p>
-        <AudioPlayer src={body.audio_url} text={body.japanese} lang="ja-JP" compact />
+        <ListenButton text={body.japanese} lang="ja-JP" />
         <p>{body.english}</p>
         {body.notes && <p className="lesson-example-notes">{body.notes}</p>}
       </div>

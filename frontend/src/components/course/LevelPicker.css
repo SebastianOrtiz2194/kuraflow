@@ -1,0 +1,76 @@
+.level-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  align-items: center;
+}
+
+.picker-courses,
+.picker-levels {
+  display: flex;
+  gap: 8px;
+}
+
+.level-picker button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 46px;
+  padding: 0 16px;
+  color: var(--color-soft);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  background: none;
+  border: 1.5px solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+
+.level-picker button:hover {
+  color: var(--color-ink);
+  border-color: var(--color-control-line);
+}
+
+.level-picker [aria-pressed="true"],
+.level-picker [aria-pressed="true"]:hover {
+  color: var(--color-on-action);
+  background: var(--color-action);
+  border-color: var(--color-action);
+}
+
+.picker-courses button {
+  min-height: 52px;
+  padding-inline: 10px 18px;
+}
+
+.picker-courses [aria-pressed="true"],
+.picker-courses [aria-pressed="true"]:hover {
+  color: var(--color-ink);
+  background: var(--color-card);
+  border-color: var(--color-control-line);
+}
+
+.picker-character {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--color-ink);
+  font-family: var(--font-title);
+  background: linear-gradient(160deg, var(--color-tile-top), var(--color-tile-middle) 50%, var(--color-tile-bottom));
+  border-radius: var(--radius-sm);
+}
+
+@media (max-width: 768px) {
+  .picker-courses,
+  .picker-levels {
+    width: 100%;
+  }
+
+  .level-picker button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}

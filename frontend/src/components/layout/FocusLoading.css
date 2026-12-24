@@ -1,0 +1,16 @@
+.focus-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 72px 20px 0;
+}
+
+.focus-loading .skeleton {
+  height: 44px;
+}
+
+.focus-loading .skeleton + .skeleton {
+  height: 340px;
+}

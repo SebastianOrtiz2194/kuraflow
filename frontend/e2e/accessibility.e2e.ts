@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { signInAsHana, useFakeApi } from './fakeApi';
 
 const publicPages = ['/', '/login', '/register', '/forgot-password', '/reset-password?token=example'];
-const signedInPages = ['/dashboard', '/streak', '/lessons', '/level/n5', '/lesson/wo', '/flashcards', '/leaderboard', '/profile', '/settings'];
+const signedInPages = ['/dashboard', '/streak', '/lessons', '/level/n5', '/lesson/wo', '/flashcards', '/flashcards/review', '/leaderboard', '/profile', '/settings'];
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 for (const colorScheme of ['light', 'dark'] as const) {

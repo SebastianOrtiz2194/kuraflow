@@ -1,0 +1,121 @@
+.focus {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.focus-header,
+.focus-stage,
+.focus-actions {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+.focus-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 6px var(--spacing-2);
+  align-items: center;
+  padding-block: 14px 12px;
+  background: var(--color-page);
+}
+
+.focus-header h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-header p {
+  color: var(--color-soft);
+}
+
+.focus-leave {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  color: var(--color-ink);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+}
+
+.focus-leave:hover {
+  background: var(--color-menu);
+}
+
+.focus-steps {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 6px;
+}
+
+.focus-steps > span {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  background: var(--color-line);
+  border-radius: var(--radius-full);
+}
+
+.focus-steps > span > span {
+  display: block;
+  height: 100%;
+  background: var(--color-action);
+  transition: width 0.3s ease;
+}
+
+.focus-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-block: 28px 40px;
+}
+
+.focus-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--color-page);
+  border-top: 1.5px solid var(--color-line);
+}
+
+.focus-footer.is-right {
+  background: var(--color-correct-tint);
+  border-color: var(--color-correct);
+}
+
+.focus-footer.is-mistake {
+  background: var(--color-seal-tint);
+  border-color: var(--color-seal);
+}
+
+.focus-actions {
+  display: flex;
+  gap: var(--spacing-6);
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 16px calc(16px + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 768px) {
+  .focus-stage {
+    padding-block: 18px 32px;
+  }
+
+  .focus-actions {
+    flex-direction: column;
+    gap: 14px;
+    align-items: stretch;
+  }
+}

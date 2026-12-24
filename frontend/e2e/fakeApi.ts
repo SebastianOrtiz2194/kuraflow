@@ -66,6 +66,11 @@ const lesson: LessonDetailResponse = {
   ],
 };
 
+const decks = [
+  { id: 'deck-1', moduleId: 'words', title: 'First Words', description: 'Family and food', cardCount: 2 },
+  { id: 'deck-2', moduleId: 'grammar', title: 'Particles', description: 'は, が and を', cardCount: 2 },
+];
+
 const cards: FlashcardResponse[] = [
   { id: 'card-1', deckId: 'deck-1', front: { text: '水', reading: 'みず' }, back: { text: 'water', example: '水を飲みます。' }, tags: [] },
   { id: 'card-2', deckId: 'deck-1', front: { text: '家族', reading: 'かぞく' }, back: { text: 'family' }, tags: [] },
@@ -73,10 +78,11 @@ const cards: FlashcardResponse[] = [
 
 const dueCards = [{ id: 'srs-1', userId: 'user-1', flashcardId: 'card-1', easeFactor: 2.5, intervalDays: 1, repetitions: 1, nextReview: '2026-12-23', lastReviewed: '2026-12-22', status: 'LEARNING' }];
 
-const schedule: CardSchedule[] = cards.map(card => ({
+/** The first card is due, and the second one is new. */
+const schedule: CardSchedule[] = cards.map((card, i) => ({
   flashcardId: card.id,
-  nextReview: null,
-  daysByQuality: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 },
+  nextReview: i === 0 ? '2026-01-10T00:00:00Z' : null,
+  daysByQuality: i === 0 ? { 0: 1, 1: 1, 2: 1, 3: 6, 4: 6, 5: 8 } : { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 },
 }));
 
 const ranking = [
@@ -120,15 +126,16 @@ function answer(path: string, query: URLSearchParams): unknown {
   }
   if (path === '/progress') return progress;
   if (path === '/progress/srs/cards/due') return dueCards;
-  if (path === '/progress/srs/schedule') return schedule;
+  if (path === '/progress/srs/schedule') return schedule.filter(item => query.get('cardIds')!.split(',').includes(item.flashcardId));
   if (path === '/content/languages') return languages;
   if (path === '/content/levels') return page(levels);
-  if (path === '/content/modules') return page(modules);
+  if (path === '/content/modules') return page(modules.filter(item => item.levelId === query.get('levelId')));
   if (path === '/content/lessons') return page(lessons.filter(item => item.moduleId === query.get('moduleId')));
   if (path.startsWith('/content/lessons/')) return { ...lesson, ...lessons.find(item => path.endsWith(`/${item.id}`)) };
   if (path.startsWith('/progress/lessons/')) return { lessonId: 'wo', bestScore: 100, attempts: 1, xpAwarded: 20 };
-  if (path === '/content/flashcards/decks') return [{ id: 'deck-1', moduleId: 'words', title: 'First Words', description: 'Family and food', cardCount: 2 }];
-  if (path === '/content/flashcards/batch') return cards;
+  if (path === '/content/flashcards/decks') return decks.filter(deck => deck.moduleId === query.get('moduleId'));
+  if (path === '/content/flashcards/batch') return cards.filter(card => query.get('ids')!.split(',').includes(card.id));
+  if (/^\/progress\/srs\/cards\/[^/]+\/review$/.test(path)) return dueCards[0];
   if (path === '/content/flashcards') return page(cards);
   return undefined;
 }

@@ -2128,7 +2128,7 @@
         },
         {
           "title": "B1 Professional Vocabulary",
-          "description": "45 key words for workplace communication, business, and career development.",
+          "description": "44 key words for workplace communication, business, and career development.",
           "flashcards": [
             {
               "front": {
@@ -2921,22 +2921,6 @@
                 "professional"
               ],
               "sortOrder": 44
-            },
-            {
-              "front": {
-                "pronunciation": ""
-              },
-              "back": {
-                "example": "",
-                "notes": ""
-              },
-              "tags": [
-                "vocabulary",
-                "B1",
-                "work",
-                "professional"
-              ],
-              "sortOrder": 45
             }
           ]
         }

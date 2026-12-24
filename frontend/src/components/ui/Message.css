@@ -7,11 +7,20 @@
   text-align: center;
 }
 
-.message h1 {
+.message-title {
   margin: 0;
   font-size: var(--text-3xl);
 }
 
 .message p {
   max-width: 44ch;
+}
+
+.message.is-small {
+  gap: var(--spacing-3);
+  padding-block: 24px;
+}
+
+.is-small .message-title {
+  font-size: var(--text-xl);
 }
