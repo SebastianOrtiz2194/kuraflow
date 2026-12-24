@@ -15,7 +15,6 @@ import com.kuraflow.gamification.service.ProfileService;
 import com.kuraflow.shared.events.LessonCompletedEvent;
 import com.kuraflow.shared.events.ProfileChangedEvent;
 import com.kuraflow.shared.events.ReviewCompletedEvent;
-import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -35,10 +34,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -56,7 +57,7 @@ class LessonToXpIntegrationTest {
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
     @Container
     @SuppressWarnings("resource")
-    static final ConfluentKafkaContainer KAFKA = new ConfluentKafkaContainer("confluentinc/cp-kafka:7.5.3");
+    static final ConfluentKafkaContainer KAFKA = new ConfluentKafkaContainer("confluentinc/cp-kafka:8.1.1");
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
@@ -97,6 +98,7 @@ class LessonToXpIntegrationTest {
         LessonCompletedEvent lesson = LessonCompletedEvent.builder()
                 .userId(userId).lessonId(UUID.randomUUID()).score(100.0).xpAwarded(20).seconds(600)
                 .firstCompletion(true).firstPerfectScore(true).timestamp(Instant.now()).build();
+        sendBytes("user.profile-changed", "{this is not JSON");
         send("user.profile-changed", ProfileChangedEvent.builder()
                 .userId(userId).displayName("Hana").timezone("Asia/Tokyo").changedAt(Instant.now()).build());
         send("user.profile-changed", ProfileChangedEvent.builder()
@@ -123,7 +125,8 @@ class LessonToXpIntegrationTest {
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
                 assertThat(dailyQuestService.getDailyQuests(userId)).extracting(DailyQuestDto::currentCount).containsExactly(1, 1, 25, 1));
         assertThat(activityHistoryService.getRecentActivities(userId)).extracting(ActivityItemDto::xpEarned).containsExactlyInAnyOrder(20, 5);
-        assertThat(badgesAnnounced()).containsExactlyInAnyOrder("FIRST_LESSON", "PERFECT_SCORE");
+        assertThat(read("badge.earned", 2)).anyMatch(message -> message.contains("FIRST_LESSON")).anyMatch(message -> message.contains("PERFECT_SCORE"));
+        assertThat(read("user.profile-changed-dlt", 1)).containsExactly("{this is not JSON");
         assertThat(xpEntryRepository.findAll()).extracting(XpEntry::getAmount).containsExactlyInAnyOrder(20, 5, 20, 50);
 
         redis.getConnectionFactory().getConnection().serverCommands().flushAll();
@@ -132,6 +135,14 @@ class LessonToXpIntegrationTest {
         assertThat(leaderboardService.getAllTimeLeaderboard(userId).getCurrentUser().getScore()).isEqualTo(95);
         assertThat(leaderboardService.getWeeklyLeaderboard(userId).getCurrentUser().getScore()).isEqualTo(95);
         assertThat(activityHistoryService.getHeatmap(userId, 30)).last().satisfies(today -> assertThat(today.getXp()).isEqualTo(25));
+    }
+
+    private static void sendBytes(String topic, String text) {
+        try (KafkaProducer<String, String> producer = new KafkaProducer<>(Map.of("bootstrap.servers", KAFKA.getBootstrapServers()), new StringSerializer(), new StringSerializer())) {
+            ProducerRecord<String, String> message = new ProducerRecord<>(topic, "key", text);
+            message.headers().add("__TypeId__", "profileChanged".getBytes(StandardCharsets.UTF_8));
+            producer.send(message);
+        }
     }
 
     /** With the same names for the types as progress-service. */
@@ -146,16 +157,16 @@ class LessonToXpIntegrationTest {
         }
     }
 
-    private List<String> badgesAnnounced() {
-        Map<String, Object> config = Map.of("bootstrap.servers", KAFKA.getBootstrapServers(), "group.id", "test", "auto.offset.reset", "earliest");
+    private static List<String> read(String topic, int count) {
+        Map<String, Object> config = Map.of("bootstrap.servers", KAFKA.getBootstrapServers(), "group.id", "test-" + topic, "auto.offset.reset", "earliest");
         try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(config, new StringDeserializer(), new StringDeserializer())) {
-            consumer.subscribe(List.of("badge.earned"));
-            List<String> messages = new java.util.ArrayList<>();
+            consumer.subscribe(List.of(topic));
+            List<String> messages = new ArrayList<>();
             await().atMost(Duration.ofSeconds(20)).until(() -> {
-                for (ConsumerRecord<String, String> message : consumer.poll(Duration.ofMillis(500))) messages.add(message.value());
-                return messages.size() >= 2;
+                consumer.poll(Duration.ofMillis(500)).forEach(message -> messages.add(message.value()));
+                return messages.size() >= count;
             });
-            return messages.stream().map(message -> message.replaceAll(".*\"badgeCode\":\"([A-Z0-9_]+)\".*", "$1")).toList();
+            return messages;
         }
     }
 }
