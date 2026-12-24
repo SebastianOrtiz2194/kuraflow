@@ -12,6 +12,8 @@ export interface CourseProgress {
   modules: ModuleWithLessons[];
   lessons: LessonResponse[];
   done: Set<string>;
+  /** The lessons that are done, in this level and in the ones before. */
+  finished: LessonResponse[];
   /** The first lesson that is not done, or null when the whole level is. */
   next: LessonResponse | null;
   progress: UserProgressItem[];
@@ -34,6 +36,7 @@ export async function loadCourseProgress(languageCode: string): Promise<CoursePr
 
   const done = new Set(progress.filter(item => item.status === 'COMPLETED').map(item => item.lessonId));
   let current: CourseProgress | null = null;
+  const finished: LessonResponse[] = [];
 
   const levels = (await getLevels(language.id)).sort(bySortOrder);
   for (const level of levels) {
@@ -41,8 +44,9 @@ export async function loadCourseProgress(languageCode: string): Promise<CoursePr
     const lessons = modules.flatMap(item => item.lessons);
     if (lessons.length === 0) continue;
 
+    finished.push(...lessons.filter(lesson => done.has(lesson.id)));
     const next = lessons.find(lesson => !done.has(lesson.id)) ?? null;
-    current = { levels, level, modules, lessons, done, next, progress };
+    current = { levels, level, modules, lessons, done, finished, next, progress };
     if (next) break;
   }
   return current;

@@ -19,8 +19,8 @@ export function NextLesson({ course, progress, compact = false }: {
       <section className={className}>
         <div className="next-lesson-text">
           <h2>{course.levelTitle(level.code)} is done</h2>
-          <p>You finished every lesson that we have for now. Practise one again, or review your cards.</p>
-          <Link href="/lessons" className="btn btn-primary btn-lg next-lesson-action">See all lessons</Link>
+          <p>You finished every lesson that we have for now. Practise what you know, or review your cards.</p>
+          <Link href={`/practice?course=${course.code}`} className="btn btn-primary btn-lg next-lesson-action">Practise</Link>
         </div>
         <Cat mood="happy" size={compact ? 104 : 190} className="next-lesson-cat" />
       </section>

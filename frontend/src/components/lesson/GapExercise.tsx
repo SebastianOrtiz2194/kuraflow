@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { isRightAnswer, splitSentence } from '@/lib/exercises';
 import type { FillInTheBlankBody } from '@/lib/types';
-import type { ExerciseProps } from './LessonPlayer';
+import type { ExerciseProps } from './StepPlayer';
 
 export function GapExercise({ body, title, isChecked, onAnswer }: ExerciseProps<FillInTheBlankBody>) {
   const pieces = splitSentence(body);

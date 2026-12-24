@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import type { MCQBody } from '@/lib/types';
 import { useShortcuts } from '@/lib/useShortcuts';
-import type { ExerciseProps } from './LessonPlayer';
+import type { ExerciseProps } from './StepPlayer';
 
 /** Keys: 1 to 4, or A to D. */
 export function ChoiceExercise({ body, title, isChecked, onAnswer }: ExerciseProps<MCQBody>) {

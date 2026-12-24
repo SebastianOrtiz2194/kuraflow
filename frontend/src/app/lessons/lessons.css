@@ -41,6 +41,12 @@
   color: var(--color-soft);
 }
 
+.level-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .level-summary .btn {
   min-height: 52px;
 }
@@ -54,7 +60,11 @@
     gap: 24px;
   }
 
-  .level-summary .btn {
+  .level-summary-actions {
     width: 100%;
+  }
+
+  .level-summary .btn {
+    flex: 1 1 auto;
   }
 }
