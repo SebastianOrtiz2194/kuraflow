@@ -1,0 +1,31 @@
+# Small updates come together once a week. A new major version comes alone, because it needs a look.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+
+  - package-ecosystem: maven
+    directory: /services
+    schedule:
+      interval: weekly
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: [/services, /frontend]
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
