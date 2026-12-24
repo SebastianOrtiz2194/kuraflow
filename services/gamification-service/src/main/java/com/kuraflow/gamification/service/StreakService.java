@@ -1,5 +1,6 @@
 package com.kuraflow.gamification.service;
 
+import com.kuraflow.gamification.dto.UserStreakDto;
 import com.kuraflow.gamification.entity.UserStreak;
 import com.kuraflow.gamification.repository.UserStreakRepository;
 import com.kuraflow.shared.event.StreakUpdatedEvent;
@@ -20,6 +21,8 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class StreakService {
+
+    public static final int FREEZE_PRICE = 100;
 
     private final UserStreakRepository userStreakRepository;
     private final BadgeService badgeService;
@@ -143,44 +146,38 @@ public class StreakService {
                         .build());
     }
 
-    public com.kuraflow.gamification.dto.UserStreakDto getUserStreak(UUID userId) {
+    public UserStreakDto getUserStreak(UUID userId) {
         return convertToDto(getUserStreakEntity(userId));
     }
 
+    /** The price leaves the total, and the all-time leaderboard with it. The weekly one counts what was earned. */
     @Transactional
-    public void purchaseFreeze(UUID userId) {
+    public UserStreakDto purchaseFreeze(UUID userId) {
         UserStreak streak = userStreakRepository.lockFor(userId);
-        int cost = 100;
-        
-        if (streak.getTotalXp() < cost) {
-            throw new IllegalStateException("Not enough XP to purchase a streak freeze. Need " + cost + " XP.");
+        if (streak.getTotalXp() < FREEZE_PRICE) {
+            throw new IllegalStateException("Not enough XP for a streak freeze. It costs " + FREEZE_PRICE + " XP.");
         }
-        
-        streak.setTotalXp(streak.getTotalXp() - cost);
+
+        streak.setTotalXp(streak.getTotalXp() - FREEZE_PRICE);
         streak.setStreakFreezes(streak.getStreakFreezes() + 1);
         userStreakRepository.save(streak);
-        log.info("User {} purchased a streak freeze for {} XP", userId, cost);
+        leaderboardService.syncTotalXp(userId, streak.getTotalXp());
+        log.info("User {} bought a streak freeze for {} XP", userId, FREEZE_PRICE);
+        return convertToDto(streak);
     }
 
     @Transactional
     public void cleanupExpiredStreaks() {
-        LocalDate today = LocalDate.now(ZoneId.of("UTC"));
-
-        userStreakRepository.findByCurrentStreakGreaterThanAndLastActivityBefore(0, today.minusDays(1)).stream()
-                .filter(streak -> streak.getStreakFreezes() < daysMissed(streak.getLastActivity(), today))
-                .forEach(streak -> {
-                    log.info("Resetting streak for user {} (last active: {})", streak.getUserId(), streak.getLastActivity());
-                    streak.setCurrentStreak(0);
-                    userStreakRepository.save(streak);
-                });
+        int ended = userStreakRepository.endStreaksWithoutFreezes(LocalDate.now(ZoneId.of("UTC")));
+        log.info("Ended {} streaks", ended);
     }
 
     private static long daysMissed(LocalDate lastActivity, LocalDate day) {
         return ChronoUnit.DAYS.between(lastActivity, day) - 1;
     }
 
-    private com.kuraflow.gamification.dto.UserStreakDto convertToDto(UserStreak streak) {
-        return com.kuraflow.gamification.dto.UserStreakDto.builder()
+    private UserStreakDto convertToDto(UserStreak streak) {
+        return UserStreakDto.builder()
                 .userId(streak.getUserId())
                 .currentStreak(streak.getCurrentStreak())
                 .longestStreak(streak.getLongestStreak())

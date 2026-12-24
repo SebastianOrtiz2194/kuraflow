@@ -34,6 +34,14 @@ public interface UserStreakRepository extends JpaRepository<UserStreak, UUID> {
         return findAndLock(userId);
     }
 
-    List<UserStreak> findByCurrentStreakGreaterThanAndLastActivityBefore(int currentStreak, LocalDate day);
+
+    /** One statement, so it can't undo a change that another request makes at the same time. */
+    @Modifying(clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE gamification_schema.user_streaks SET current_streak = 0
+            WHERE current_streak > 0 AND CAST(:today AS date) - last_activity - 1 > streak_freezes
+            """)
+    int endStreaksWithoutFreezes(LocalDate today);
+
     List<UserStreak> findAllByUserIdIn(Collection<UUID> userIds);
 }

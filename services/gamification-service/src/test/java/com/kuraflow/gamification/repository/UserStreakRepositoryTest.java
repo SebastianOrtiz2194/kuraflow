@@ -13,6 +13,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers(disabledWithoutDocker = true)
 class UserStreakRepositoryTest {
 
-    private static final LocalDate YESTERDAY = LocalDate.of(2026, 3, 9);
+    private static final LocalDate TODAY = LocalDate.of(2026, 3, 10);
 
     @Container
     @SuppressWarnings("resource")
@@ -39,23 +40,33 @@ class UserStreakRepositoryTest {
     private UserStreakRepository userStreakRepository;
 
     @Test
-    @DisplayName("Finds only the running streaks that missed yesterday")
-    void findsStreaksThatMissedADay() {
-        UserStreak missedYesterday = save(4, YESTERDAY.minusDays(1));
-        save(4, YESTERDAY);
-        save(0, YESTERDAY.minusDays(1));
-        save(0, null);
+    @DisplayName("Ends the streaks with more missed days than freezes, and nothing else")
+    void endsStreaksWithoutFreezes() {
+        UserStreak studiedYesterday = save(5, TODAY.minusDays(1), 0);
+        UserStreak studiedToday = save(5, TODAY, 0);
+        UserStreak saved = save(5, TODAY.minusDays(3), 2);
+        UserStreak missedOne = save(5, TODAY.minusDays(2), 0);
+        UserStreak missedTooMany = save(5, TODAY.minusDays(4), 2);
+        save(0, TODAY.minusDays(9), 0);
+        save(0, null, 0);
 
-        assertThat(userStreakRepository.findByCurrentStreakGreaterThanAndLastActivityBefore(0, YESTERDAY))
-                .extracting(UserStreak::getUserId)
-                .containsExactly(missedYesterday.getUserId());
+        assertThat(userStreakRepository.endStreaksWithoutFreezes(TODAY)).isEqualTo(2);
+
+        assertThat(List.of(studiedYesterday, studiedToday, saved)).allSatisfy(streak -> assertThat(reload(streak).getCurrentStreak()).isEqualTo(5));
+        assertThat(List.of(missedOne, missedTooMany)).allSatisfy(streak -> assertThat(reload(streak).getCurrentStreak()).isZero());
+        assertThat(reload(missedTooMany).getStreakFreezes()).isEqualTo(2);
     }
 
-    private UserStreak save(int currentStreak, LocalDate lastActivity) {
+    private UserStreak reload(UserStreak streak) {
+        return userStreakRepository.findById(streak.getId()).orElseThrow();
+    }
+
+    private UserStreak save(int currentStreak, LocalDate lastActivity, int freezes) {
         return userStreakRepository.saveAndFlush(UserStreak.builder()
                 .userId(UUID.randomUUID())
                 .currentStreak(currentStreak)
                 .lastActivity(lastActivity)
+                .streakFreezes(freezes)
                 .build());
     }
 }
