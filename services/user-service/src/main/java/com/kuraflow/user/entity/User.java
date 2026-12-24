@@ -17,8 +17,8 @@ import java.util.UUID;
 @Builder
 public class User {
 
+    /** The id of the account. auth-service chooses it. */
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(nullable = false, unique = true)
