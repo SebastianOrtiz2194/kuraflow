@@ -41,7 +41,6 @@ function NotificationSwitch() {
     setIsBusy(true);
     try {
       await (turnOn ? subscribeToPushNotifications() : unsubscribeFromPushNotifications());
-      savePreference('notifications', String(turnOn));
     } catch (error) {
       console.error(error);
       showToast({
