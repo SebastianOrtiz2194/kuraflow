@@ -1,182 +1,91 @@
 package com.kuraflow.content.service;
 
-import com.kuraflow.content.dto.practice.PracticeQuestionDto;
-import com.kuraflow.content.dto.practice.PracticeQuestionType;
-import com.kuraflow.content.dto.practice.PracticeQuizResponse;
+import com.kuraflow.content.dto.LessonContentResponse;
 import com.kuraflow.content.entity.Flashcard;
-import com.kuraflow.content.entity.Lesson;
-import com.kuraflow.content.entity.LessonContent;
 import com.kuraflow.content.repository.FlashcardRepository;
 import com.kuraflow.content.repository.LessonContentRepository;
-import com.kuraflow.content.repository.LessonRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.stream.Stream;
 
-@Slf4j
+/** Mixes exercises of the given lessons with words of their decks. All of them look like the exercises of a lesson. */
 @Service
 @RequiredArgsConstructor
 public class PracticeService {
 
-    private static final int XP_PER_QUESTION = 5;
+    static final int MAX_LESSONS = 100;
+    static final int MAX_EXERCISES = 25;
 
-    private final LessonRepository lessonRepository;
+    private static final int OTHER_MEANINGS = 3;
+
     private final LessonContentRepository lessonContentRepository;
     private final FlashcardRepository flashcardRepository;
 
     @Transactional(readOnly = true)
-    public PracticeQuizResponse generateQuickQuiz(UUID levelId, UUID moduleId, int limit) {
-        int maxQuestions = Math.min(Math.max(limit, 5), 25);
-        List<PracticeQuestionDto> questions = new ArrayList<>(lessonQuizQuestions(levelId, moduleId));
-        if (questions.size() < maxQuestions) {
-            questions.addAll(flashcardQuestions(maxQuestions * 2 - questions.size()));
+    public List<LessonContentResponse> pickExercises(Collection<UUID> lessonIds, int limit) {
+        if (lessonIds.isEmpty() || lessonIds.size() > MAX_LESSONS) {
+            throw new IllegalArgumentException("Ask for 1 to " + MAX_LESSONS + " lessons");
         }
+        int total = Math.clamp(limit, 1, MAX_EXERCISES);
 
-        Collections.shuffle(questions);
-        List<PracticeQuestionDto> selected = questions.stream().limit(maxQuestions).toList();
+        List<LessonContentResponse> exercises = lessonContentRepository.findRandomExercises(lessonIds, total).stream()
+                .map(content -> new LessonContentResponse(
+                        content.getId(), content.getContentType(), content.getSortOrder(), content.getTitle(), content.getBody()))
+                .toList();
+        int words = Math.max(total * 2 / 5, total - exercises.size());
+        List<LessonContentResponse> meanings = flashcardRepository.findRandomOfLessons(lessonIds, words).stream()
+                .map(this::askForTheMeaning)
+                .filter(Objects::nonNull)
+                .toList();
 
-        return PracticeQuizResponse.builder()
-                .title("Dynamic Quick Practice")
-                .levelId(levelId)
-                .moduleId(moduleId)
-                .totalQuestions(selected.size())
-                .estimatedMinutes(Math.max(1, selected.size() / 2))
-                .totalXpReward(selected.size() * XP_PER_QUESTION)
-                .questions(selected)
-                .build();
+        List<LessonContentResponse> mixed = new ArrayList<>(meanings);
+        exercises.stream().limit(total - meanings.size()).forEach(mixed::add);
+        Collections.shuffle(mixed);
+        return mixed;
     }
 
-    private List<PracticeQuestionDto> lessonQuizQuestions(UUID levelId, UUID moduleId) {
-        List<Lesson> lessons;
-        if (moduleId != null) {
-            lessons = lessonRepository.findByModuleId(moduleId);
-        } else if (levelId != null) {
-            lessons = lessonRepository.findByModule_Level_Id(levelId);
-        } else {
-            lessons = lessonRepository.findAll();
+    /** The wrong meanings come from the same deck, so they are about the same thing. */
+    private LessonContentResponse askForTheMeaning(Flashcard card) {
+        String word = text(card.getFront(), "text");
+        String meaning = text(card.getBack(), "text");
+        List<String> others = flashcardRepository.findRandomOthers(card.getDeck().getId(), card.getId(), OTHER_MEANINGS * 2).stream()
+                .map(other -> text(other.getBack(), "text"))
+                .filter(other -> !other.isEmpty() && !other.equalsIgnoreCase(meaning))
+                .distinct()
+                .limit(OTHER_MEANINGS)
+                .toList();
+        if (word.isEmpty() || meaning.isEmpty() || others.isEmpty()) {
+            return null;
         }
 
-        List<PracticeQuestionDto> questions = new ArrayList<>();
-        for (Lesson lesson : lessons) {
-            List<LessonContent> contents = lessonContentRepository.findByLessonIdOrderBySortOrderAsc(lesson.getId());
-            for (LessonContent content : contents) {
-                if (content.getContentType() != null && content.getContentType().startsWith("QUIZ")) {
-                    PracticeQuestionDto questionDto = parseQuizContent(content);
-                    if (questionDto != null) {
-                        questions.add(questionDto);
-                    }
-                }
-            }
-        }
-        return questions;
-    }
-
-    private List<PracticeQuestionDto> flashcardQuestions(int maxCount) {
-        List<Flashcard> flashcards = flashcardRepository.findAll();
-        Collections.shuffle(flashcards);
-
-        List<PracticeQuestionDto> questions = new ArrayList<>();
-        for (Flashcard card : flashcards) {
-            if (questions.size() >= maxCount) break;
-            PracticeQuestionDto cardQuestion = convertFlashcardToQuestion(card, flashcards);
-            if (cardQuestion != null) {
-                questions.add(cardQuestion);
-            }
-        }
-        return questions;
-    }
-
-    private PracticeQuestionDto parseQuizContent(LessonContent content) {
-        Map<String, Object> body = content.getBody();
-        if (body == null) return null;
-
-        String question = (String) body.get("question");
-        if (question == null) {
-            question = content.getTitle();
-        }
-
-        List<?> optionsRaw = (List<?>) body.get("options");
-        List<String> options = new ArrayList<>();
-        if (optionsRaw != null) {
-            for (Object opt : optionsRaw) {
-                options.add(String.valueOf(opt));
-            }
-        }
-
-        Object correctObj = body.get("correct");
-        String correctAnswer = "";
-        if (correctObj instanceof Number num && !options.isEmpty()) {
-            int idx = num.intValue();
-            if (idx >= 0 && idx < options.size()) {
-                correctAnswer = options.get(idx);
-            }
-        } else if (correctObj instanceof String str) {
-            correctAnswer = str;
-        }
-
-        String explanation = (String) body.get("explanation");
-
-        return PracticeQuestionDto.builder()
-                .id(content.getId())
-                .type(PracticeQuestionType.MULTIPLE_CHOICE)
-                .prompt(question)
-                .options(options)
-                .correctAnswer(correctAnswer)
-                .explanation(explanation)
-                .sourceId(content.getLesson().getId())
-                .xpReward(XP_PER_QUESTION)
-                .build();
-    }
-
-    private PracticeQuestionDto convertFlashcardToQuestion(Flashcard targetCard, List<Flashcard> allCards) {
-        Map<String, Object> front = targetCard.getFront();
-        Map<String, Object> back = targetCard.getBack();
-        if (front == null || back == null) return null;
-
-        String prompt = extractText(front);
-        String correct = extractText(back);
-        if (prompt.isEmpty() || correct.isEmpty()) return null;
-
-        Set<String> optionsSet = new LinkedHashSet<>();
-        optionsSet.add(correct);
-
-        for (Flashcard other : allCards) {
-            if (!other.getId().equals(targetCard.getId()) && other.getBack() != null) {
-                String distractor = extractText(other.getBack());
-                if (!distractor.isEmpty() && !distractor.equalsIgnoreCase(correct)) {
-                    optionsSet.add(distractor);
-                }
-            }
-            if (optionsSet.size() >= 4) break;
-        }
-
-        List<String> options = new ArrayList<>(optionsSet);
+        List<String> options = new ArrayList<>(Stream.concat(Stream.of(meaning), others.stream()).toList());
         Collections.shuffle(options);
-
-        return PracticeQuestionDto.builder()
-                .id(targetCard.getId())
-                .type(PracticeQuestionType.FLASHCARD_PROMPT)
-                .prompt("What is the meaning of: \"" + prompt + "\"?")
-                .options(options)
-                .correctAnswer(correct)
-                .explanation("Flashcard Review: " + prompt + " = " + correct)
-                .sourceId(targetCard.getDeck().getId())
-                .xpReward(XP_PER_QUESTION)
-                .build();
+        return new LessonContentResponse(card.getId(), "QUIZ_MCQ", 0, "Pick the meaning", Map.of(
+                "question", word,
+                "options", options,
+                "correct", options.indexOf(meaning),
+                "explanation", noteOf(card, word)));
     }
 
-    private String extractText(Map<String, Object> map) {
-        for (String key : List.of("meaning", "translation", "english", "text", "word", "phrase", "kanji", "front", "back")) {
-            if (map.containsKey(key)) {
-                return String.valueOf(map.get(key));
-            }
-        }
-        if (!map.isEmpty()) {
-            return String.valueOf(map.values().iterator().next());
-        }
-        return "";
+    private static String noteOf(Flashcard card, String word) {
+        String reading = text(card.getFront(), "reading");
+        String example = text(card.getBack(), "example");
+        return Stream.of(reading.equals(word) ? "" : reading, example)
+                .filter(note -> !note.isEmpty())
+                .reduce((first, second) -> first + ". " + second)
+                .orElse("");
+    }
+
+    private static String text(Map<String, Object> side, String key) {
+        return side != null && side.get(key) instanceof String value ? value.strip() : "";
     }
 }
