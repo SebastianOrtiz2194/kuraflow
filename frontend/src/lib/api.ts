@@ -114,6 +114,11 @@ export async function getActivityDays(days: number): Promise<ActivityDay[]> {
   return response.json();
 }
 
+export async function buyStreakFreeze(): Promise<void> {
+  const response = await apiFetch(`${GAMIFICATION_URL}/streak/me/freeze`, { method: 'POST' });
+  if (!response.ok) throw new Error('Failed to buy a streak freeze');
+}
+
 export async function getDailyQuests(): Promise<DailyQuest[]> {
   const response = await apiFetch(`${GAMIFICATION_URL}/quests/daily`);
   if (!response.ok) throw new Error('Failed to fetch daily quests');

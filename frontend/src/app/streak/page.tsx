@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { Cat } from '@/components/brand/Cat';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { BuyFreeze } from '@/components/stamps/BuyFreeze';
 import { MonthStamps } from '@/components/stamps/MonthStamps';
 import { InkTexture } from '@/components/stamps/Stamp';
 import { TodayPage } from '@/components/stamps/TodayPage';
@@ -33,12 +34,16 @@ export default function StreakPage() {
   return (
     <MainLayout>
       <div className="streak-page">
+        <InkTexture />
         <header className="streak-header">
           <Link href="/dashboard" className="streak-back" aria-label="Back to the dashboard">
             <ChevronLeft size={26} aria-hidden="true" />
           </Link>
           <h1>{streakTitle(currentStreak)}</h1>
-          <p>{facts.join('. ')}.</p>
+          <div className="streak-facts">
+            <p>{facts.join('. ')}.</p>
+            {profile && <BuyFreeze profile={profile} onBought={refreshUser} />}
+          </div>
         </header>
 
         {failed && (
@@ -50,7 +55,6 @@ export default function StreakPage() {
         {!failed && !data && <div role="status" className="skeleton streak-skeleton"><span className="sr-only">Loading your stamps</span></div>}
         {data && (
           <div className="streak-columns">
-            <InkTexture />
             <TodayPage
               course={data.course}
               streak={currentStreak}

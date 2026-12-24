@@ -197,6 +197,8 @@ export interface UserProfile {
   totalLessonsCompleted: number;
   totalPerfectScores: number;
   streakFreezes: number;
+  /** In XP. */
+  streakFreezePrice: number;
   lastActivity: string | null;
   globalRank: number | null;
   weeklyRank: number | null;
