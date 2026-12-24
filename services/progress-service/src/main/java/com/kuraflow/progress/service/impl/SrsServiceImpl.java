@@ -1,5 +1,6 @@
 package com.kuraflow.progress.service.impl;
 
+import com.kuraflow.progress.client.FlashcardCatalog;
 import com.kuraflow.progress.dto.SrsDeckSummaryResponse;
 import com.kuraflow.progress.dto.SrsReviewRequest;
 import com.kuraflow.progress.dto.SrsStatsResponse;
@@ -9,8 +10,10 @@ import com.kuraflow.progress.service.KafkaEventPublisher;
 import com.kuraflow.progress.service.SrsService;
 import com.kuraflow.shared.events.ReviewCompletedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -25,23 +28,60 @@ import java.util.UUID;
 public class SrsServiceImpl implements SrsService {
 
     static final int MIN_PASSING_QUALITY = 3;
+    static final int REVIEW_XP = 5;
 
     private final SrsCardRepository srsCardRepository;
+    private final FlashcardCatalog flashcardCatalog;
     private final KafkaEventPublisher kafkaEventPublisher;
+    private final TransactionTemplate transaction;
 
     @Override
-    @Transactional
     public SrsCard reviewCard(UUID userId, UUID flashcardId, SrsReviewRequest request) {
-        SrsCard card = srsCardRepository.findByUserIdAndFlashcardId(userId, flashcardId)
-                .orElse(SrsCard.builder()
-                        .userId(userId)
-                        .flashcardId(flashcardId)
-                        .easeFactor(new BigDecimal("2.50"))
-                        .intervalDays(0)
-                        .repetitions(0)
-                        .build());
+        if (!srsCardRepository.existsByUserIdAndFlashcardId(userId, flashcardId)) {
+            flashcardCatalog.requireCard(flashcardId);
+        }
 
-        int quality = request.getQuality();
+        Review review;
+        try {
+            review = recordReview(userId, flashcardId, request.getQuality());
+        } catch (DataIntegrityViolationException sameCardReviewedConcurrently) {
+            review = recordReview(userId, flashcardId, request.getQuality());
+        }
+
+        kafkaEventPublisher.publishReviewCompleted(review.event());
+        return review.card();
+    }
+
+    private Review recordReview(UUID userId, UUID flashcardId, int quality) {
+        return transaction.execute(status -> {
+            OffsetDateTime now = OffsetDateTime.now();
+            SrsCard card = srsCardRepository.findLockedByUserIdAndFlashcardId(userId, flashcardId)
+                    .orElseGet(() -> SrsCard.builder()
+                            .userId(userId)
+                            .flashcardId(flashcardId)
+                            .nextReview(now)
+                            .build());
+
+            int xpAwarded = isDue(card, now) ? REVIEW_XP : 0;
+            schedule(card, quality, now);
+
+            return new Review(
+                    srsCardRepository.saveAndFlush(card),
+                    ReviewCompletedEvent.builder()
+                            .userId(userId)
+                            .cardId(flashcardId)
+                            .quality(quality)
+                            .xpAwarded(xpAwarded)
+                            .timestamp(now.toInstant())
+                            .build());
+        });
+    }
+
+    private static boolean isDue(SrsCard card, OffsetDateTime now) {
+        return card.getNextReview() == null || !card.getNextReview().isAfter(now);
+    }
+
+    private static void schedule(SrsCard card, int quality, OffsetDateTime now) {
         int repetitions = card.getRepetitions();
         BigDecimal easeFactor = card.getEaseFactor();
         int intervalDays = card.getIntervalDays();
@@ -64,14 +104,13 @@ public class SrsServiceImpl implements SrsService {
         if (easeFactorValue < 1.3) {
             easeFactorValue = 1.3;
         }
-        
+
         card.setRepetitions(repetitions);
         card.setIntervalDays(intervalDays);
         card.setEaseFactor(BigDecimal.valueOf(easeFactorValue).setScale(2, RoundingMode.HALF_UP));
-        
-        card.setLastReviewed(OffsetDateTime.now());
-        card.setNextReview(OffsetDateTime.now().plusDays(intervalDays));
-        
+        card.setLastReviewed(now);
+        card.setNextReview(now.plusDays(intervalDays));
+
         if (intervalDays > 21) {
             card.setStatus("GRADUATED");
         } else if (intervalDays > 0) {
@@ -79,18 +118,9 @@ public class SrsServiceImpl implements SrsService {
         } else {
             card.setStatus("LEARNING");
         }
-
-        SrsCard savedCard = srsCardRepository.save(card);
-
-        kafkaEventPublisher.publishReviewCompleted(ReviewCompletedEvent.builder()
-                .userId(userId)
-                .cardId(flashcardId)
-                .quality(quality)
-                .timestamp(savedCard.getLastReviewed().toInstant())
-                .build());
-
-        return savedCard;
     }
+
+    private record Review(SrsCard card, ReviewCompletedEvent event) {}
 
     @Override
     @Transactional(readOnly = true)

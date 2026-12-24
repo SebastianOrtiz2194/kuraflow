@@ -49,14 +49,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
 
-    @ExceptionHandler(LessonNotFoundException.class)
-    public ResponseEntity<ApiErrorResponse> handleLessonNotFound(LessonNotFoundException ex, HttpServletRequest request) {
+    @ExceptionHandler({LessonNotFoundException.class, FlashcardNotFoundException.class})
+    public ResponseEntity<ApiErrorResponse> handleContentNotFound(RuntimeException ex, HttpServletRequest request) {
         log.warn("Rejected progress in progress-service: {}", ex.getMessage());
         return error(HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
 
-    @ExceptionHandler(LessonCatalogUnavailableException.class)
-    public ResponseEntity<ApiErrorResponse> handleLessonCatalogUnavailable(LessonCatalogUnavailableException ex, HttpServletRequest request) {
+    @ExceptionHandler(ContentUnavailableException.class)
+    public ResponseEntity<ApiErrorResponse> handleContentUnavailable(ContentUnavailableException ex, HttpServletRequest request) {
         log.error("content-service did not answer progress-service", ex);
         return error(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request);
     }

@@ -1,6 +1,6 @@
 package com.kuraflow.progress.client;
 
-import com.kuraflow.progress.exception.LessonCatalogUnavailableException;
+import com.kuraflow.progress.exception.ContentUnavailableException;
 import com.kuraflow.progress.exception.LessonNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,7 +50,7 @@ class LessonCatalogTest {
     void reportsAnUnavailableCatalog() {
         contentServiceAnswers(withServerError());
 
-        assertThatThrownBy(() -> catalog.xpRewardOf(lessonId)).isInstanceOf(LessonCatalogUnavailableException.class);
+        assertThatThrownBy(() -> catalog.xpRewardOf(lessonId)).isInstanceOf(ContentUnavailableException.class);
     }
 
     private void contentServiceAnswers(ResponseCreator response) {

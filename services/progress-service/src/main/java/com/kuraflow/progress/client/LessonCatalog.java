@@ -1,6 +1,6 @@
 package com.kuraflow.progress.client;
 
-import com.kuraflow.progress.exception.LessonCatalogUnavailableException;
+import com.kuraflow.progress.exception.ContentUnavailableException;
 import com.kuraflow.progress.exception.LessonNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -29,7 +29,7 @@ public class LessonCatalog {
         } catch (HttpClientErrorException.NotFound e) {
             throw new LessonNotFoundException(lessonId);
         } catch (RestClientException e) {
-            throw new LessonCatalogUnavailableException(e);
+            throw new ContentUnavailableException("Lessons", e);
         }
     }
 

@@ -63,11 +63,14 @@ public class KafkaEventConsumer {
         log.info("Received review completed event: user={}, card={}, quality={}", 
                 event.getUserId(), event.getCardId(), event.getQuality());
         
-        int xpEarned = 5;
+        int xpEarned = event.getXpAwarded();
         streakService.processActivity(event.getUserId(), event.getTimestamp(), xpEarned, false, false);
         activityHistoryService.recordActivity(event.getUserId(), "REVIEW_COMPLETED",
-                "Completed SRS review", xpEarned, event.getTimestamp() != null ? event.getTimestamp() : Instant.now());
+                xpEarned > 0 ? "Reviewed a flashcard" : "Practised a flashcard early", xpEarned, event.getTimestamp() != null ? event.getTimestamp() : Instant.now());
 
+        if (xpEarned == 0) {
+            return;
+        }
         try {
             dailyQuestService.recordProgress(event.getUserId(), "REVIEW_COUNT", 1);
             dailyQuestService.recordProgress(event.getUserId(), "XP_EARNED", xpEarned);
