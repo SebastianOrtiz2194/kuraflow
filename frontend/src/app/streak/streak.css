@@ -11,9 +11,35 @@
   font-size: var(--text-3xl);
 }
 
-.streak-header p {
+.streak-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
   width: 100%;
   color: var(--color-soft);
+}
+
+.freeze-offer {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.freeze-offer .stamp {
+  flex: none;
+  margin-top: 4px;
+}
+
+.freeze-offer p + p {
+  margin-top: 12px;
+}
+
+@media (max-width: 480px) {
+  .freeze-offer {
+    flex-direction: column;
+    gap: 16px;
+  }
 }
 
 .streak-back {

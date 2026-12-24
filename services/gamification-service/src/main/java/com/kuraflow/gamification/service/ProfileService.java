@@ -40,6 +40,7 @@ public class ProfileService {
                 .totalLessonsCompleted(streak.getTotalLessonsCompleted())
                 .totalPerfectScores(streak.getTotalPerfectScores())
                 .streakFreezes(streak.getStreakFreezes())
+                .streakFreezePrice(StreakService.FREEZE_PRICE)
                 .lastActivity(streak.getLastActivity())
                 .globalRank(globalRank)
                 .weeklyRank(weeklyRank)

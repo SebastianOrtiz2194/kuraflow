@@ -37,10 +37,9 @@ public class GamificationController {
     }
 
     @PostMapping("/streak/me/freeze")
-    @Operation(summary = "Purchase a streak freeze using earned XP")
-    public ResponseEntity<Void> purchaseFreeze(@org.springframework.security.core.annotation.AuthenticationPrincipal com.kuraflow.shared.security.CustomUserDetails userDetails) {
-        streakService.purchaseFreeze(userDetails.getId());
-        return ResponseEntity.ok().build();
+    @Operation(summary = "Buy a streak freeze with XP")
+    public ResponseEntity<UserStreakDto> purchaseFreeze(@org.springframework.security.core.annotation.AuthenticationPrincipal com.kuraflow.shared.security.CustomUserDetails userDetails) {
+        return ResponseEntity.ok(streakService.purchaseFreeze(userDetails.getId()));
     }
 
     @GetMapping("/quests/daily")

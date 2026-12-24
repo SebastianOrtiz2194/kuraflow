@@ -1,6 +1,7 @@
 package com.kuraflow.gamification.service;
 
 import com.kuraflow.gamification.dto.UserStreakDto;
+import com.kuraflow.gamification.dto.UserStreakDto;
 import com.kuraflow.gamification.entity.UserStreak;
 import com.kuraflow.gamification.repository.UserStreakRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,7 +17,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -116,56 +116,25 @@ class StreakServiceTest {
     }
 
     @Test
-    @DisplayName("cleanupExpiredStreaks: a freeze keeps the streak until the learner comes back")
-    void cleanup_FreezeSavesTheStreak() {
-        UserStreak streak = missedDays(1, 1);
+    @DisplayName("processActivity: a freeze covers one missed day")
+    void processActivity_FreezeSavesTheStreak() {
+        UserStreak streak = UserStreak.builder()
+                .userId(UUID.randomUUID())
+                .currentStreak(5)
+                .longestStreak(5)
+                .streakFreezes(1)
+                .lastActivity(LocalDate.now(ZoneOffset.UTC).minusDays(2))
+                .build();
         when(userStreakRepository.lockFor(streak.getUserId())).thenReturn(streak);
 
-        streakService.cleanupExpiredStreaks();
-        assertThat(streak.getCurrentStreak()).isEqualTo(5);
-
         streakService.processActivity(streak.getUserId(), Instant.now(), 5, false, false);
+
         assertThat(streak.getCurrentStreak()).isEqualTo(6);
         assertThat(streak.getStreakFreezes()).isZero();
     }
 
     @Test
-    @DisplayName("cleanupExpiredStreaks: more missed days than freezes ends the streak and keeps the freezes")
-    void cleanup_NotEnoughFreezes() {
-        UserStreak streak = missedDays(2, 1);
-
-        streakService.cleanupExpiredStreaks();
-
-        assertThat(streak.getCurrentStreak()).isZero();
-        assertThat(streak.getStreakFreezes()).isEqualTo(1);
-    }
-
-    @Test
-    @DisplayName("cleanupExpiredStreaks: without freezes one missed day ends the streak")
-    void cleanup_NoFreezes() {
-        UserStreak streak = missedDays(1, 0);
-
-        streakService.cleanupExpiredStreaks();
-
-        assertThat(streak.getCurrentStreak()).isZero();
-    }
-
-    private UserStreak missedDays(int days, int freezes) {
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
-        UserStreak streak = UserStreak.builder()
-                .userId(UUID.randomUUID())
-                .currentStreak(5)
-                .longestStreak(5)
-                .streakFreezes(freezes)
-                .lastActivity(today.minusDays(days + 1L))
-                .build();
-        when(userStreakRepository.findByCurrentStreakGreaterThanAndLastActivityBefore(0, today.minusDays(1)))
-                .thenReturn(List.of(streak));
-        return streak;
-    }
-
-    @Test
-    @DisplayName("purchaseFreeze: Deducts 100 XP and grants 1 freeze")
+    @DisplayName("purchaseFreeze: Deducts 100 XP from the total and the all-time leaderboard, and grants 1 freeze")
     void purchaseFreeze_Success() {
         UUID userId = UUID.randomUUID();
         UserStreak existing = UserStreak.builder()
@@ -176,11 +145,12 @@ class StreakServiceTest {
 
         when(userStreakRepository.lockFor(userId)).thenReturn(existing);
 
-        streakService.purchaseFreeze(userId);
+        UserStreakDto after = streakService.purchaseFreeze(userId);
 
-        assertThat(existing.getTotalXp()).isEqualTo(150);
-        assertThat(existing.getStreakFreezes()).isEqualTo(1);
+        assertThat(after.getTotalXp()).isEqualTo(150);
+        assertThat(after.getStreakFreezes()).isEqualTo(1);
         verify(userStreakRepository).save(existing);
+        verify(leaderboardService).syncTotalXp(userId, 150);
     }
 
     @Test

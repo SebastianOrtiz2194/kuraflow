@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { signInAsHana, useFakeApi } from './fakeApi';
+import { profile, signInAsHana, useFakeApi } from './fakeApi';
 
 const learnEnglish = (page: Page) =>
   page.addInitScript(() => localStorage.setItem('kuraflow_learning_language', 'English (CEFR)'));
@@ -87,6 +87,51 @@ test('the stamp book knows studied days, the saved day and older months', async 
   await expect(page.getByRole('button', { name: 'Month after' })).toBeDisabled();
   await page.getByRole('button', { name: 'Month before' }).click();
   await expect(page.getByRole('button', { name: 'Month after' })).toBeEnabled();
+});
+
+test('a streak freeze says what it costs before you pay', async ({ page }) => {
+  await page.goto('/streak');
+  await expect(page.getByText('1 freeze left')).toBeVisible();
+  await page.getByRole('button', { name: 'Get a freeze' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Get a streak freeze?' });
+  await expect(dialog).toContainText('you go from 340 XP to 240 XP');
+  expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
+
+  const paid = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/streak/me/freeze'));
+  await dialog.getByRole('button', { name: 'Pay 100 XP' }).click();
+  await paid;
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('You have 2 freezes')).toBeVisible();
+});
+
+test('a freeze that fails can be tried again, and a lost answer is not paid twice', async ({ page }) => {
+  let freezes = 1;
+  await page.route('**/api/gamification/profile/me', async route => {
+    const response = { ...profile, streakFreezes: freezes };
+    await route.fulfill({ json: response, headers: { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' } });
+  });
+  await page.route('**/streak/me/freeze', route => route.abort());
+  await page.goto('/streak');
+  await page.getByRole('button', { name: 'Get a freeze' }).click();
+  await page.getByRole('button', { name: 'Pay 100 XP' }).click();
+  await expect(page.getByText('You didn’t get a freeze')).toBeVisible();
+
+  freezes = 2;
+  await page.getByRole('button', { name: 'Pay 100 XP' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByText('2 freezes left')).toBeVisible();
+});
+
+test('a freeze can wait until there is enough XP', async ({ page }) => {
+  await page.route('**/api/gamification/profile/me', route => route.fulfill({
+    json: { ...profile, totalXp: 40 },
+    headers: { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' },
+  }));
+  await page.goto('/streak');
+  await page.getByRole('button', { name: 'Get a freeze' }).click();
+  await expect(page.getByRole('dialog')).toContainText('It costs 100 XP, and you have 40 XP');
+  await expect(page.getByRole('button', { name: /^Pay/ })).toHaveCount(0);
 });
 
 test('the dashboard says when the lessons do not load, and tries again', async ({ page }) => {

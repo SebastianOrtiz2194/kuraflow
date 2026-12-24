@@ -16,7 +16,7 @@ const user: UserInfo = {
   followingCount: 1,
 };
 
-const profile: UserProfile = {
+export const profile: UserProfile = {
   userId: 'user-1',
   displayName: 'Hana Mori',
   avatarUrl: null,
@@ -26,6 +26,7 @@ const profile: UserProfile = {
   totalLessonsCompleted: 2,
   totalPerfectScores: 1,
   streakFreezes: 1,
+  streakFreezePrice: 100,
   lastActivity: '2026-12-23',
   globalRank: 2,
   weeklyRank: 2,
@@ -136,6 +137,7 @@ function answer(path: string, query: URLSearchParams): unknown {
   if (path === '/gamification/profile/me') return profile;
   if (path === '/gamification/profile/me/history') return history;
   if (path === '/gamification/profile/me/heatmap') return activityDays(Number(query.get('days')));
+  if (path === '/gamification/streak/me/freeze') return {};
   if (path === '/gamification/quests/daily') return quests;
   if (/^\/gamification\/quests\/[^/]+\/claim$/.test(path)) return {};
   if (path === '/gamification/leaderboard/friends') {

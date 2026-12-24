@@ -23,6 +23,8 @@ public class UserProfileDto {
     private Integer totalLessonsCompleted;
     private Integer totalPerfectScores;
     private Integer streakFreezes;
+    /** In XP. */
+    private Integer streakFreezePrice;
     private LocalDate lastActivity;
     private Integer globalRank;
     private Integer weeklyRank;
