@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Cat } from '@/components/brand/Cat';
 import { Icon } from '@/components/brand/Icon';
 import { Logo } from '@/components/brand/Logo';
+import { NotificationsButton } from './Notifications';
 import { SearchButton } from './Search';
 import { isCurrent, sideMenu } from './navigation';
 import './Sidebar.css';
@@ -36,11 +37,16 @@ export const Sidebar: React.FC = () => {
         ))}
       </nav>
 
-      <SearchButton className="sidebar-link sidebar-search">
-        <span className="sidebar-label sidebar-search-label">
-          Search <kbd>Ctrl K</kbd>
-        </span>
-      </SearchButton>
+      <div className="sidebar-foot">
+        <NotificationsButton className="sidebar-link">
+          <span className="sidebar-label">Notifications</span>
+        </NotificationsButton>
+        <SearchButton className="sidebar-link sidebar-search">
+          <span className="sidebar-label sidebar-search-label">
+            Search <kbd>Ctrl K</kbd>
+          </span>
+        </SearchButton>
+      </div>
     </aside>
   );
 };

@@ -2,6 +2,7 @@ package com.kuraflow.user.controller;
 
 import com.kuraflow.shared.security.CustomUserDetails;
 import com.kuraflow.user.dto.PublicUserProfileResponse;
+import com.kuraflow.user.dto.SettingsDto;
 import com.kuraflow.user.dto.UpdateProfileRequest;
 import com.kuraflow.user.dto.UserBriefResponse;
 import com.kuraflow.user.dto.UserProfileResponse;
@@ -49,6 +50,14 @@ public class UserController {
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody UpdateProfileRequest request) {
         return ResponseEntity.ok(userService.updateProfile(userDetails.getId(), userDetails.getEmail(), request));
+    }
+
+    @PutMapping("/me/settings")
+    @Operation(summary = "Save the settings of the current user")
+    public ResponseEntity<SettingsDto> saveSettings(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @Valid @RequestBody SettingsDto settings) {
+        return ResponseEntity.ok(userService.saveSettings(userDetails.getId(), userDetails.getEmail(), settings));
     }
 
     @GetMapping("/health")

@@ -15,6 +15,6 @@ public class BadgeEarnedEvent {
     private UUID userId;
     private String badgeCode;
     private String badgeName;
-    private String iconUrl;
+    private String badgeDescription;
     private long timestamp;
 }

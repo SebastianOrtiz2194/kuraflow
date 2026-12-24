@@ -1,0 +1,72 @@
+.notifications-icon {
+  position: relative;
+}
+
+.notifications-count {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  color: var(--color-on-seal);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  background: var(--color-seal);
+  border-radius: var(--radius-full);
+}
+
+.notifications-list {
+  max-height: min(26rem, var(--screen-height) / 2);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.notifications-list li {
+  display: flex;
+  gap: var(--spacing-4);
+  align-items: flex-start;
+  padding: var(--spacing-3) 0;
+}
+
+.notifications-list li + li {
+  border-top: 1.5px solid var(--color-line);
+}
+
+.notifications-picture {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--color-action);
+}
+
+.notifications-list p {
+  color: var(--color-soft);
+  line-height: 1.4;
+}
+
+.notifications-day {
+  margin-top: 2px;
+  font-size: var(--text-sm);
+}
+
+.notifications-day span {
+  margin-right: 8px;
+  color: var(--color-seal-text);
+  font-weight: 700;
+}
+
+.notifications-message {
+  display: flex;
+  gap: var(--spacing-4);
+  align-items: center;
+  color: var(--color-soft);
+}
+
+.notifications-message .btn {
+  margin-top: var(--spacing-2);
+}

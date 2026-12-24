@@ -3,11 +3,8 @@ package com.kuraflow.gamification.service;
 import com.kuraflow.gamification.dto.UserStreakDto;
 import com.kuraflow.gamification.entity.UserStreak;
 import com.kuraflow.gamification.repository.UserStreakRepository;
-import com.kuraflow.shared.event.StreakUpdatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,10 +24,6 @@ public class StreakService {
     private final UserStreakRepository userStreakRepository;
     private final BadgeService badgeService;
     private final LeaderboardService leaderboardService;
-    private final KafkaTemplate<String, Object> kafkaTemplate;
-
-    @Value("${app.kafka.topics.streak-updated:streak.updated}")
-    private String streakUpdatedTopic;
 
     private ZoneId getUserZoneId(UUID userId) {
         return ZoneId.of("UTC");
@@ -52,15 +45,11 @@ public class StreakService {
 
         ZoneId userZone = getUserZoneId(userId);
         LocalDate activityDate = activityTimestamp.atZone(userZone).toLocalDate();
-        boolean isNewRecord = false;
-        boolean streakChanged = false;
 
         if (streak.getLastActivity() == null) {
             streak.setCurrentStreak(1);
             streak.setLongestStreak(1);
             streak.setLastActivity(activityDate);
-            streakChanged = true;
-            isNewRecord = true;
         } else {
             LocalDate lastActivityDate = streak.getLastActivity();
             
@@ -68,10 +57,8 @@ public class StreakService {
                 log.debug("User {} already active today", userId);
             } else if (activityDate.isEqual(lastActivityDate.plusDays(1))) {
                 streak.setCurrentStreak(streak.getCurrentStreak() + 1);
-                streakChanged = true;
                 if (streak.getCurrentStreak() > streak.getLongestStreak()) {
                     streak.setLongestStreak(streak.getCurrentStreak());
-                    isNewRecord = true;
                 }
                 streak.setLastActivity(activityDate);
             } else if (activityDate.isAfter(lastActivityDate.plusDays(1))) {
@@ -81,15 +68,12 @@ public class StreakService {
                     log.info("Streak rescued by {} freezes for user {}", daysMissed, userId);
                     streak.setStreakFreezes((int) (streak.getStreakFreezes() - daysMissed));
                     streak.setCurrentStreak(streak.getCurrentStreak() + 1);
-                    streakChanged = true;
                     if (streak.getCurrentStreak() > streak.getLongestStreak()) {
                         streak.setLongestStreak(streak.getCurrentStreak());
-                        isNewRecord = true;
                     }
                 } else {
                     log.info("Streak reset for user {}", userId);
                     streak.setCurrentStreak(1);
-                    streakChanged = true;
                 }
                 streak.setLastActivity(activityDate);
             } else {
@@ -100,21 +84,6 @@ public class StreakService {
         userStreakRepository.save(streak);
         log.info("Updated streak for user {}: current={}, totalXp={}", userId, streak.getCurrentStreak(), streak.getTotalXp());
         
-        if (streakChanged) {
-            try {
-                StreakUpdatedEvent event = StreakUpdatedEvent.builder()
-                        .userId(userId)
-                        .currentStreak(streak.getCurrentStreak())
-                        .isNewRecord(isNewRecord)
-                        .timestamp(System.currentTimeMillis())
-                        .build();
-                kafkaTemplate.send(streakUpdatedTopic, userId.toString(), event);
-                log.info("Published StreakUpdatedEvent for user: {}", userId);
-            } catch (Exception e) {
-                log.error("Failed to publish StreakUpdatedEvent for user: {}", userId, e);
-            }
-        }
-
         leaderboardService.addXp(userId, xpEarned);
         badgeService.evaluateBadges(userId, badgeFacts);
     }

@@ -56,35 +56,18 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(Promise.all(OLD_CACHES.map((name) => caches.delete(name))));
 });
 
+/** The server writes the message, and says which page a click opens. */
 self.addEventListener("push", (event) => {
-  if (event.data) {
-    try {
-      const payload = event.data.json();
-      
-      const lang = self.navigator?.language || "en";
-      const isJapanese = lang.startsWith("ja");
-      
-      let title = payload.title || "KuraFlow";
-      const body = payload.body || "You have a new notification!";
-      
-      if (isJapanese && payload.type === "badge") {
-        title = "新しいバッジを獲得しました！ 🏆";
-      } else if (isJapanese && payload.type === "streak") {
-        title = "ストリーク継続！ 🔥";
-      }
-
-      event.waitUntil(
-        self.registration.showNotification(title, {
-          body: body,
-          icon: payload.icon || "/icons/icon-192x192.png",
-          badge: "/icons/icon-192x192.png",
-          data: { url: payload.url || "/profile" }
-        })
-      );
-    } catch (e) {
-      console.error("Error parsing push payload", e);
-    }
-  }
+  if (!event.data) return;
+  const { title, body, url } = event.data.json() as { title: string; body: string; url: string };
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "/icons/icon-192x192.png",
+      badge: "/icons/icon-192x192.png",
+      data: { url },
+    })
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {

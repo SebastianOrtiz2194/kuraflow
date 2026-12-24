@@ -24,4 +24,7 @@ public class UserProfileResponse {
     private OffsetDateTime createdAt;
     private Long followersCount;
     private Long followingCount;
+    private Long unreadNotifications;
+    /** Null until the learner saves them for the first time. */
+    private SettingsDto settings;
 }

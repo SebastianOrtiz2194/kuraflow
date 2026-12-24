@@ -7,12 +7,14 @@ import { Cat } from '@/components/brand/Cat';
 import { Icon } from '@/components/brand/Icon';
 import { useUser } from '@/context/UserContext';
 import { isCurrent, phoneBar } from './navigation';
+import { newNotifications } from './Notifications';
 import './MobileNav.css';
 
 /** Icons only. The names stay for screen readers. */
 export const MobileNav: React.FC = () => {
   const pathname = usePathname();
-  const { dueCards } = useUser();
+  const { dueCards, user } = useUser();
+  const unread = user?.unreadNotifications ?? 0;
 
   return (
     <>
@@ -31,6 +33,12 @@ export const MobileNav: React.FC = () => {
               <span className="phone-bar-count">
                 {dueCards.length > 99 ? '99+' : dueCards.length}
                 <span className="sr-only"> cards to review</span>
+              </span>
+            )}
+            {item.href === '/profile' && unread > 0 && (
+              <span className="phone-bar-count">
+                {newNotifications(unread)}
+                <span className="sr-only"> new notifications</span>
               </span>
             )}
           </Link>

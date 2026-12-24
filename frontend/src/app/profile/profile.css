@@ -8,6 +8,10 @@
   margin: 0;
 }
 
+.profile-buttons {
+  gap: 10px;
+}
+
 .profile > section > h2 {
   margin-bottom: 16px;
   font-size: var(--text-xl);

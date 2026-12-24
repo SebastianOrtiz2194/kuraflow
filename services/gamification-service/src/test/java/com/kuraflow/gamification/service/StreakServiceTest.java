@@ -4,15 +4,12 @@ import com.kuraflow.gamification.dto.UserStreakDto;
 import com.kuraflow.gamification.dto.UserStreakDto;
 import com.kuraflow.gamification.entity.UserStreak;
 import com.kuraflow.gamification.repository.UserStreakRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -36,16 +33,8 @@ class StreakServiceTest {
     @Mock
     private LeaderboardService leaderboardService;
 
-    @Mock
-    private KafkaTemplate<String, Object> kafkaTemplate;
-
     @InjectMocks
     private StreakService streakService;
-
-    @BeforeEach
-    void setUp() {
-        ReflectionTestUtils.setField(streakService, "streakUpdatedTopic", "streak.updated");
-    }
 
     @Test
     @DisplayName("processActivity: First time activity starts 1-day streak and emits event")
@@ -66,7 +55,6 @@ class StreakServiceTest {
 
         verify(leaderboardService).addXp(userId, 20);
         verify(badgeService).evaluateBadges(userId, BadgeFacts.NONE);
-        verify(kafkaTemplate).send(eq("streak.updated"), eq(userId.toString()), any());
     }
 
     @Test

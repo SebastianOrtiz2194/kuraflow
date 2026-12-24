@@ -1,13 +1,14 @@
 package com.kuraflow.user.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.kuraflow.shared.event.BadgeEarnedEvent;
 import com.kuraflow.shared.event.StreakReminderEvent;
-import com.kuraflow.shared.event.StreakUpdatedEvent;
 import com.kuraflow.shared.event.UserRegisteredEvent;
+import com.kuraflow.user.entity.NotificationType;
 import com.kuraflow.user.entity.User;
+import com.kuraflow.user.entity.UserSettings;
 import com.kuraflow.user.repository.UserRepository;
+import com.kuraflow.user.repository.UserSettingsRepository;
+import com.kuraflow.user.service.PushNotificationService.PushMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -21,9 +22,10 @@ import java.time.OffsetDateTime;
 public class UserGamificationEventListener {
 
     private final PushNotificationService pushNotificationService;
-    private final ObjectMapper objectMapper;
+    private final NotificationService notificationService;
     private final EmailService emailService;
     private final UserRepository userRepository;
+    private final UserSettingsRepository userSettingsRepository;
 
     @KafkaListener(topics = "user.registered", groupId = "user-service-group")
     public void handleUserRegistered(UserRegisteredEvent event) {
@@ -49,58 +51,23 @@ public class UserGamificationEventListener {
 
     @KafkaListener(topics = "badge.earned", groupId = "user-service-group")
     public void handleBadgeEarned(BadgeEarnedEvent event) {
-        log.info("Received badge.earned event for user: {}", event.getUserId());
-        try {
-            ObjectNode payload = objectMapper.createObjectNode();
-            payload.put("type", "badge");
-            payload.put("title", "New Badge Unlocked! 🏆");
-            payload.put("body", "You earned the " + event.getBadgeName() + " badge.");
-            if (event.getIconUrl() != null) {
-                payload.put("icon", event.getIconUrl());
-            }
-            
-            pushNotificationService.sendNotification(event.getUserId(), payload.toString());
-        } catch (Exception e) {
-            log.error("Failed to process badge.earned event", e);
-        }
-    }
-
-    @KafkaListener(topics = "streak.updated", groupId = "user-service-group")
-    public void handleStreakUpdated(StreakUpdatedEvent event) {
-        log.info("Received streak.updated event for user: {}", event.getUserId());
-        try {
-            ObjectNode payload = objectMapper.createObjectNode();
-            payload.put("type", "streak");
-            payload.put("title", "Streak Kept Alive! 🔥");
-            payload.put("body", "Your current streak is now " + event.getCurrentStreak() + " days.");
-            if (event.isNewRecord()) {
-                payload.put("body", payload.get("body").asText() + " That's a new record!");
-            }
-            
-            pushNotificationService.sendNotification(event.getUserId(), payload.toString());
-        } catch (Exception e) {
-            log.error("Failed to process streak.updated event", e);
+        String title = "New badge: " + event.getBadgeName();
+        boolean isNew = notificationService.add(
+                event.getUserId(), NotificationType.BADGE, event.getBadgeCode(), title, event.getBadgeDescription());
+        if (isNew) {
+            pushNotificationService.send(event.getUserId(), new PushMessage(title, event.getBadgeDescription(), "/profile"));
         }
     }
 
     @KafkaListener(topics = "streak.reminder", groupId = "user-service-group")
     public void handleStreakReminder(StreakReminderEvent event) {
-        log.info("Received streak.reminder event for user: {}", event.getUserId());
-        try {
-            ObjectNode payload = objectMapper.createObjectNode();
-            payload.put("type", "reminder");
-            payload.put("title", "Don't lose your streak! ⏳");
-            payload.put("body", "You're on a " + event.getCurrentStreak() + "-day streak. Complete a lesson today to keep it going!");
-            
-            pushNotificationService.sendNotification(event.getUserId(), payload.toString());
+        pushNotificationService.send(event.getUserId(), new PushMessage(
+                "Your " + event.getCurrentStreak() + " day streak ends today",
+                "One lesson or one review keeps it.", "/dashboard"));
 
-            User user = userRepository.findById(event.getUserId()).orElse(null);
-            if (user != null && user.getEmail() != null) {
-                emailService.sendStreakReminderEmail(user.getEmail(), user.getDisplayName(), event.getCurrentStreak());
-            }
-
-        } catch (Exception e) {
-            log.error("Failed to process streak.reminder event", e);
+        if (userSettingsRepository.findById(event.getUserId()).map(UserSettings::isReminderEmails).orElse(true)) {
+            userRepository.findById(event.getUserId())
+                    .ifPresent(user -> emailService.sendStreakReminderEmail(user.getEmail(), user.getDisplayName(), event.getCurrentStreak()));
         }
     }
 }

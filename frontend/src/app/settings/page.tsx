@@ -9,8 +9,9 @@ import { Segments } from '@/components/ui/Segments';
 import { Switch } from '@/components/ui/Switch';
 import { useToast } from '@/components/ui/Toast';
 import { useUser } from '@/context/UserContext';
+import { changeSettings, forgetSettings } from '@/lib/accountSettings';
 import { chooseCourse, COURSES } from '@/lib/courses';
-import { dailyGoal, notificationsAreOn, savePreference, soundsAreOn } from '@/lib/preferences';
+import { dailyGoal, notificationsAreOn, remindersAreOn, savePreference, soundsAreOn } from '@/lib/preferences';
 import { NotificationsBlockedError, subscribeToPushNotifications, unsubscribeFromPushNotifications } from '@/lib/push';
 import { sounds as player } from '@/lib/soundEffects';
 import { chooseTheme, useTheme } from '@/lib/theme';
@@ -73,18 +74,21 @@ export default function SettingsPage() {
   const course = useChosenCourse();
   const goal = usePreference(dailyGoal);
   const sounds = usePreference(soundsAreOn) ?? true;
+  const reminders = usePreference(remindersAreOn) ?? true;
   const [isResetting, setIsResetting] = useState(false);
 
+  const change = async (changeHere: () => void) => {
+    if (await changeSettings(changeHere)) return;
+    showToast({ type: 'info', title: 'Saved only in this browser', description: 'It goes to your account the next time that you open KuraFlow with a connection.' });
+  };
+
   const changeSounds = (turnOn: boolean) => {
-    savePreference('sounds', String(turnOn));
+    change(() => savePreference('sounds', String(turnOn)));
     if (turnOn) player.playCorrect();
   };
 
   const reset = () => {
-    savePreference('course', null);
-    savePreference('goal', null);
-    savePreference('sounds', null);
-    chooseTheme('system');
+    change(forgetSettings);
     setIsResetting(false);
   };
 
@@ -99,7 +103,7 @@ export default function SettingsPage() {
       <div className="settings">
         <div>
           <h1>Settings</h1>
-          <p className="settings-note">Every change is saved at once, in this browser.</p>
+          <p className="settings-note">Every change is saved at once, and follows your account to other devices.</p>
         </div>
 
         <fieldset className="settings-group">
@@ -107,7 +111,7 @@ export default function SettingsPage() {
           <div className="settings-choices is-courses">
             {Object.values(COURSES).map(({ code, name, character }) => (
               <label key={code} className="settings-choice">
-                <input type="radio" name="course" className="sr-only" checked={course?.code === code} onChange={() => chooseCourse(code)} />
+                <input type="radio" name="course" className="sr-only" checked={course?.code === code} onChange={() => change(() => chooseCourse(code))} />
                 <span aria-hidden="true" className="settings-character">{character}</span>
                 <strong>{name}</strong>
               </label>
@@ -120,7 +124,7 @@ export default function SettingsPage() {
           <div className="settings-choices is-goals">
             {GOALS.map(({ xp, text }) => (
               <label key={xp} className="settings-choice">
-                <input type="radio" name="goal" className="sr-only" checked={goal === xp} onChange={() => savePreference('goal', String(xp))} />
+                <input type="radio" name="goal" className="sr-only" checked={goal === xp} onChange={() => change(() => savePreference('goal', String(xp)))} />
                 <strong>{xp} XP</strong>
                 <span>{text}</span>
               </label>
@@ -130,14 +134,20 @@ export default function SettingsPage() {
 
         <section className="settings-group">
           <h2>Theme</h2>
-          <Segments label="Theme" options={THEMES} value={theme} onChange={chooseTheme} />
+          <Segments label="Theme" options={THEMES} value={theme} onChange={picked => change(() => chooseTheme(picked))} />
         </section>
 
         <section className="settings-group">
-          <h2>Sounds and notifications</h2>
+          <h2>Sounds and messages</h2>
           <div className="settings-card">
             <Switch label="Sounds" text="A short sound when you answer and when you finish a lesson." isOn={sounds} onChange={changeSounds} />
             <NotificationSwitch />
+            <Switch
+              label="Reminder emails"
+              text="In the evening, if your streak is about to end."
+              isOn={reminders}
+              onChange={turnOn => change(() => savePreference('reminderEmails', String(turnOn)))}
+            />
           </div>
         </section>
 
@@ -164,7 +174,7 @@ export default function SettingsPage() {
             </>
           }
         >
-          <p>You go back to Japanese, 50 XP a day, sounds on, and the theme of your device. Your XP, your streak and your lessons stay.</p>
+          <p>You go back to Japanese, 50 XP a day, sounds and reminder emails on, and the theme of your device. Your XP, your streak and your lessons stay.</p>
         </Dialog>
       )}
     </MainLayout>

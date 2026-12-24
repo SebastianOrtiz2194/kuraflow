@@ -3,6 +3,7 @@ package com.kuraflow.user.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -17,22 +18,27 @@ public class EmailService {
     @Value("${kuraflow.mail.from}")
     private String fromAddress;
 
+    @Value("${kuraflow.frontend-url}")
+    private String frontendUrl;
+
     public void sendStreakReminderEmail(String to, String displayName, int currentStreak) {
-        log.info("Sending streak reminder email to {}", to);
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromAddress);
+        message.setTo(to);
+        message.setSubject("Your %d day streak ends today".formatted(currentStreak));
+        message.setText("""
+                Hi %1$s,
+
+                One lesson or one review keeps your streak of %2$d days:
+                %3$s/dashboard
+
+                You can turn off these emails in the settings:
+                %3$s/settings
+                """.formatted(displayName, currentStreak, frontendUrl));
         try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(fromAddress);
-            message.setTo(to);
-            message.setSubject("Keep your streak alive, " + displayName + "! 🔥");
-            message.setText("Hi " + displayName + ",\n\n" +
-                    "Your current streak is " + currentStreak + " days! Don't lose your progress.\n" +
-                    "Log in to KuraFlow and complete a lesson today to keep your streak alive.\n\n" +
-                    "Happy learning,\nThe KuraFlow Team");
-            
             emailSender.send(message);
-            log.info("Streak reminder email sent to {}", to);
-        } catch (Exception e) {
-            log.error("Failed to send email to {}", to, e);
+        } catch (MailException e) {
+            log.error("A streak reminder could not be sent", e);
         }
     }
 }

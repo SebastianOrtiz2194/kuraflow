@@ -234,6 +234,28 @@ export interface UserInfo {
   createdAt: string;
   followersCount?: number;
   followingCount?: number;
+  unreadNotifications?: number;
+  /** Null until the learner saves them for the first time. */
+  settings?: AccountSettings | null;
+}
+
+export interface AccountSettings {
+  course: 'ja' | 'en';
+  dailyGoal: number;
+  sounds: boolean;
+  theme: 'light' | 'dark' | 'system';
+  reminderEmails: boolean;
+}
+
+export interface AppNotification {
+  id: string;
+  type: 'BADGE' | 'FOLLOWER';
+  /** The code of the badge, or the id of the person who follows. */
+  subject: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  isNew: boolean;
 }
 
 /** What everybody can see of a user. */

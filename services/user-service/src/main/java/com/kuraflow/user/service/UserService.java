@@ -1,15 +1,20 @@
 package com.kuraflow.user.service;
 
 import com.kuraflow.user.dto.PublicUserProfileResponse;
+import com.kuraflow.user.dto.SettingsDto;
 import com.kuraflow.user.dto.UpdateProfileRequest;
 import com.kuraflow.user.dto.UserBriefResponse;
 import com.kuraflow.user.dto.UserProfileResponse;
+import com.kuraflow.user.entity.NotificationType;
 import com.kuraflow.user.entity.User;
 import com.kuraflow.user.entity.UserFollow;
 import com.kuraflow.user.entity.UserFollowId;
+import com.kuraflow.user.entity.UserSettings;
 import com.kuraflow.user.exception.UserNotFoundException;
+import com.kuraflow.user.repository.NotificationRepository;
 import com.kuraflow.user.repository.UserFollowRepository;
 import com.kuraflow.user.repository.UserRepository;
+import com.kuraflow.user.repository.UserSettingsRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,6 +32,9 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final UserFollowRepository userFollowRepository;
+    private final UserSettingsRepository userSettingsRepository;
+    private final NotificationRepository notificationRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public UserProfileResponse getOrProvisionOwnProfile(UUID userId, String email) {
@@ -74,6 +82,26 @@ public class UserService {
         return toResponse(userRepository.save(user));
     }
 
+    @Transactional
+    public SettingsDto saveSettings(UUID userId, String email, SettingsDto settings) {
+        if (!userRepository.existsById(userId)) {
+            autoProvisionUser(userId, email, null);
+        }
+        userSettingsRepository.save(UserSettings.builder()
+                .userId(userId)
+                .course(settings.course())
+                .dailyGoal(settings.dailyGoal())
+                .sounds(settings.sounds())
+                .theme(settings.theme())
+                .reminderEmails(settings.reminderEmails())
+                .build());
+        return settings;
+    }
+
+    private static SettingsDto toDto(UserSettings settings) {
+        return new SettingsDto(settings.getCourse(), settings.getDailyGoal(), settings.isSounds(), settings.getTheme(), settings.isReminderEmails());
+    }
+
     private static String requireKnownTimezone(String timezone) {
         if (!ZoneId.getAvailableZoneIds().contains(timezone)) {
             throw new IllegalArgumentException("Unknown timezone: " + timezone + " (use an IANA zone such as Asia/Tokyo)");
@@ -111,6 +139,9 @@ public class UserService {
                     .followedId(followedId)
                     .build();
             userFollowRepository.save(follow);
+            userRepository.findById(followerId).ifPresent(follower -> notificationService.add(
+                    followedId, NotificationType.FOLLOWER, followerId.toString(),
+                    follower.getDisplayName() + " follows you", "Find them on the leaderboard, with your friends."));
         }
     }
 
@@ -164,6 +195,8 @@ public class UserService {
                 .createdAt(user.getCreatedAt())
                 .followersCount(followersCount)
                 .followingCount(followingCount)
+                .unreadNotifications(notificationRepository.countByUserIdAndReadAtIsNull(user.getId()))
+                .settings(userSettingsRepository.findById(user.getId()).map(UserService::toDto).orElse(null))
                 .build();
     }
 }

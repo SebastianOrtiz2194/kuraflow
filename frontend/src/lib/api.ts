@@ -1,4 +1,4 @@
-import { LeaderboardResponse, UserProfile, ActivityItem, DailyQuest, ExerciseContent, CardSchedule, FlashcardDeckResponse, FlashcardResponse, Person, ReviewStats } from './types';
+import { AccountSettings, AppNotification, LeaderboardResponse, UserProfile, ActivityItem, DailyQuest, ExerciseContent, CardSchedule, FlashcardDeckResponse, FlashcardResponse, Person, ReviewStats } from './types';
 import { API_BASE_URL, apiFetch } from './session';
 import type { ActivityDay } from './studyDays';
 
@@ -148,6 +148,26 @@ export async function getUserInfo(): Promise<import('./types').UserInfo> {
   const response = await apiFetch(`${USERS_URL}/me`);
   if (!response.ok) throw new Error('Failed to fetch user info');
   return response.json();
+}
+
+export async function saveSettings(settings: AccountSettings): Promise<void> {
+  const response = await apiFetch(`${USERS_URL}/me/settings`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(settings),
+  });
+  if (!response.ok) throw new Error('Failed to save the settings');
+}
+
+export async function getNotifications(): Promise<AppNotification[]> {
+  const response = await apiFetch(`${USERS_URL}/notifications`);
+  if (!response.ok) throw new Error('Failed to fetch notifications');
+  return response.json();
+}
+
+export async function markNotificationsRead(): Promise<void> {
+  const response = await apiFetch(`${USERS_URL}/notifications/read`, { method: 'POST' });
+  if (!response.ok) throw new Error('Failed to mark the notifications as read');
 }
 
 export async function getFollowingIds(userId: string): Promise<string[]> {
