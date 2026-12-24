@@ -62,6 +62,18 @@ test('on a phone, the notifications are one tap from the profile', async ({ page
   await expect(page.getByText('Kenji Abe follows you')).toBeVisible();
 });
 
+test('an address with nothing says so and leads back', async ({ page }) => {
+  const response = await page.goto('/lesons');
+  expect(response!.status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1, name: 'There is nothing here' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const back = page.getByRole('link', { name: 'Go to the dashboard' });
+  // The styles of buttons have to come with this page, too.
+  await expect(back).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await back.click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
 test('the first Tab offers to skip the menu', async ({ page }) => {
   await page.goto('/settings');
   await page.keyboard.press('Tab');
