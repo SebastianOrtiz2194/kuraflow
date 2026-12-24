@@ -57,6 +57,24 @@ test('friends can be found by name', async ({ page }) => {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
+test('the profile shows the study days of the year, and how well you know your cards', async ({ page }) => {
+  await page.goto('/profile');
+  const year = page.getByRole('region', { name: 'Study days' });
+  await expect(year.getByRole('img')).toHaveAccessibleName('7 study days in the last year');
+  const size = await year.boundingBox();
+  await year.locator('[data-week][data-level="2"]').last().hover();
+  await expect(year.getByText('20 XP', { exact: true })).toBeVisible();
+  expect(await year.boundingBox()).toEqual(size);
+
+  await year.getByText('See each month').click();
+  await expect(year.getByRole('row').nth(1)).toContainText(new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }));
+
+  const cards = page.getByRole('region', { name: 'Your flashcards' });
+  await expect(cards.getByRole('listitem')).toHaveText([/^8New to you/, /^11Getting there/, /^5Known well/]);
+  await expect(cards.getByRole('link', { name: '1 card to review now' })).toHaveAttribute('href', '/flashcards/review');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test('the profile puts the same things of a day in one line', async ({ page }) => {
   await page.goto('/profile');
   await expect(page.getByRole('heading', { name: 'Hana Mori' })).toBeVisible();

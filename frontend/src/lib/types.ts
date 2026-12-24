@@ -152,6 +152,15 @@ export interface CardSchedule {
   daysByQuality: Record<number, number>;
 }
 
+/** Cards by how long they stay away: up to a week, up to three weeks, and longer. */
+export interface ReviewStats {
+  started: number;
+  familiar: number;
+  known: number;
+  dueNow: number;
+  dueWithinADay: number;
+}
+
 export interface LeaderboardEntry {
   rank: number;
   userId: string;
