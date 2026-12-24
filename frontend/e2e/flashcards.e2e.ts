@@ -60,6 +60,24 @@ test('a deck works with the keyboard and offers to save again what was not saved
   await expect(page.getByText('not saved')).toBeHidden();
 });
 
+test('the next round waits until the last review is saved', async ({ page }) => {
+  let save = () => {};
+  const saving = new Promise<void>(resolve => { save = resolve; });
+  await page.route('**/srs/cards/card-1/review', async route => {
+    if (route.request().method() === 'POST') await saving;
+    await route.fallback();
+  });
+  await page.goto('/flashcards/review');
+  await page.getByRole('button', { name: 'Show the answer' }).click();
+  await page.getByRole('button', { name: /^Good/ }).click();
+
+  await page.getByRole('button', { name: 'More cards' }).click();
+  await expect(page.getByRole('button', { name: 'More cards' })).toBeDisabled();
+  await expect(page.getByRole('heading', { name: 'Review done' })).toBeVisible();
+  save();
+  await expect(page.getByText('Card 1 of 1')).toBeVisible();
+});
+
 test('you can look at the decks of another level and course', async ({ page }) => {
   await page.goto('/flashcards');
   await expect(page.getByRole('heading', { name: '1 card to review' })).toBeVisible();
