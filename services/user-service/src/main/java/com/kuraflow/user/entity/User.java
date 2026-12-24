@@ -44,10 +44,6 @@ public class User {
     @Builder.Default
     private String timezone = "UTC";
 
-    @Column(name = "is_premium")
-    @Builder.Default
-    private Boolean isPremium = false;
-
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private OffsetDateTime createdAt;

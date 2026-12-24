@@ -90,7 +90,6 @@ export default function ProfilePage() {
               <span>{userInfo?.followingCount || 0} Following</span>
             </div>
             <div style={{ marginTop: 'var(--spacing-4)', display: 'flex', gap: '1rem', alignItems: 'center' }}>
-              <Badge variant="secondary">Pro Learner</Badge>
               <Button 
                 onClick={handleSubscribe} 
                 disabled={isSubscribing}

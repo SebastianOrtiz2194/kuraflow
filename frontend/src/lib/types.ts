@@ -191,7 +191,6 @@ export interface UserInfo {
   preferredLanguageId: string | null;
   currentLevelId: string | null;
   timezone: string;
-  isPremium: boolean;
   createdAt: string;
   followersCount?: number;
   followingCount?: number;

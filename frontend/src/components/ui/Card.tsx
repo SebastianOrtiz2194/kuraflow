@@ -4,7 +4,7 @@ import './Card.css';
 interface CardProps {
   children: React.ReactNode;
   className?: string;
-  variant?: 'default' | 'premium' | 'outline' | 'glass';
+  variant?: 'default' | 'highlight' | 'outline' | 'glass';
   onClick?: () => void;
 }
 

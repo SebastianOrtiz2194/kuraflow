@@ -11,12 +11,10 @@ interface UserContextType {
   user: UserInfo | null;
   profile: UserProfile | null;
   isLoading: boolean;
-  isPro: boolean;
   currentStreak: number;
   displayName: string;
   avatarInitials: string;
   refreshUser: () => Promise<void>;
-  setProPlan: (isPro: boolean) => void;
   logout: () => Promise<boolean>;
 }
 
@@ -27,7 +25,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<UserInfo | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [customProState, setCustomProState] = useState<boolean | null>(null);
 
   const fetchUserData = useCallback(async () => {
     if (!isSignedIn()) {
@@ -45,11 +42,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (infoData) setUser(infoData);
       if (profileData) setProfile(profileData);
-
-      const savedPro = localStorage.getItem('kuraflow_is_pro');
-      if (savedPro !== null) {
-        setCustomProState(savedPro === 'true');
-      }
     } catch (error) {
       console.error('Error loading user session:', error);
     } finally {
@@ -58,7 +50,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const leave = useCallback(() => {
-    localStorage.removeItem('kuraflow_is_pro');
     localStorage.removeItem('kuraflow_push_enabled');
     setUser(null);
     setProfile(null);
@@ -70,14 +61,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     forgetStoredTokens();
     fetchUserData();
-
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'kuraflow_is_pro') {
-        fetchUserData();
-      }
-    };
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
   }, [fetchUserData]);
 
   const displayName = user?.displayName || profile?.displayName || 'Learner';
@@ -90,16 +73,6 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     return displayName.slice(0, 2).toUpperCase();
   }, [displayName]);
-
-  const isPro = customProState !== null ? customProState : !!user?.isPremium;
-
-  const setProPlan = (pro: boolean) => {
-    setCustomProState(pro);
-    localStorage.setItem('kuraflow_is_pro', String(pro));
-    if (user) {
-      setUser({ ...user, isPremium: pro });
-    }
-  };
 
   const logout = async () => {
     await unsubscribeFromPushNotifications().catch(err => console.error('Failed to stop notifications:', err));
@@ -116,12 +89,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         profile,
         isLoading,
-        isPro,
         currentStreak,
         displayName,
         avatarInitials,
         refreshUser: fetchUserData,
-        setProPlan,
         logout,
       }}
     >
