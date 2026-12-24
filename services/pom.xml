@@ -25,6 +25,7 @@
 
     <modules>
         <module>shared-lib</module>
+        <module>test-support</module>
         <module>auth-service</module>
         <module>user-service</module>
         <module>content-service</module>

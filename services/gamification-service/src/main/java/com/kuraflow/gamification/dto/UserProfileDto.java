@@ -1,5 +1,6 @@
 package com.kuraflow.gamification.dto;
 
+import jakarta.annotation.Nullable;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,6 +17,7 @@ import java.util.UUID;
 public class UserProfileDto {
     private UUID userId;
     private String displayName;
+    @Nullable
     private String avatarUrl;
     private Integer currentStreak;
     private Integer longestStreak;
@@ -25,8 +27,11 @@ public class UserProfileDto {
     private Integer streakFreezes;
     /** In XP. */
     private Integer streakFreezePrice;
+    @Nullable
     private LocalDate lastActivity;
+    @Nullable
     private Integer globalRank;
+    @Nullable
     private Integer weeklyRank;
     private List<UserBadgeDto> badges;
 }

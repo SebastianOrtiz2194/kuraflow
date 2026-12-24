@@ -22,6 +22,8 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
 
     List<Lesson> findByTitleContainingIgnoreCase(String title);
 
+    List<Lesson> findByModule_Level_Language_IdOrderBySortOrder(UUID languageId);
+
     @Query("SELECT l.id FROM Lesson l WHERE l.module.id = :moduleId")
     List<UUID> findIdsByModule(UUID moduleId);
 

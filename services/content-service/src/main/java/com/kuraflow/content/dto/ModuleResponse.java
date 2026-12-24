@@ -1,5 +1,6 @@
 package com.kuraflow.content.dto;
 
+import jakarta.annotation.Nullable;
 import java.util.UUID;
 
 public record ModuleResponse(
@@ -7,7 +8,7 @@ public record ModuleResponse(
     UUID levelId,
     String type,
     String title,
-    String description,
+    @Nullable String description,
     Integer sortOrder,
-    String iconUrl
+    @Nullable String iconUrl
 ) {}

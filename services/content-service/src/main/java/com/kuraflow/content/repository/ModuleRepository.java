@@ -14,4 +14,6 @@ public interface ModuleRepository extends JpaRepository<Module, UUID> {
     Page<Module> findByLevelId(UUID levelId, Pageable pageable);
     boolean existsByLevelId(UUID levelId);
     List<Module> findByTitleContainingIgnoreCase(String title);
+
+    List<Module> findByLevel_Language_IdOrderBySortOrder(UUID languageId);
 }

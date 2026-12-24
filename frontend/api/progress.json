@@ -1,0 +1,429 @@
+{
+  "components" : {
+    "schemas" : {
+      "CardScheduleResponse" : {
+        "properties" : {
+          "daysByQuality" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "description" : "Days until the next review for each quality rating, 0 to 5",
+            "type" : "object"
+          },
+          "flashcardId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "nextReview" : {
+            "description" : "Null when the learner has not reviewed the card yet",
+            "format" : "date-time",
+            "type" : [ "string", "null" ],
+            "x-can-be-missing" : true
+          }
+        },
+        "required" : [ "daysByQuality", "flashcardId" ],
+        "type" : "object"
+      },
+      "LessonCompletionResponse" : {
+        "properties" : {
+          "attempts" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "bestScore" : {
+            "type" : "number"
+          },
+          "lessonId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "xpAwarded" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "attempts", "bestScore", "lessonId", "xpAwarded" ],
+        "type" : "object"
+      },
+      "SaveProgressRequest" : {
+        "properties" : {
+          "score" : {
+            "maximum" : 100,
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "seconds" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : [ "integer", "null" ],
+            "x-can-be-missing" : true
+          }
+        },
+        "required" : [ "score" ],
+        "type" : "object"
+      },
+      "SrsCard" : {
+        "properties" : {
+          "easeFactor" : {
+            "type" : "number"
+          },
+          "flashcardId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "intervalDays" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lastReviewed" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ],
+            "x-can-be-missing" : true
+          },
+          "nextReview" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "repetitions" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "easeFactor", "flashcardId", "id", "intervalDays", "nextReview", "repetitions", "status", "userId" ],
+        "type" : "object"
+      },
+      "SrsReviewRequest" : {
+        "properties" : {
+          "quality" : {
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "quality" ],
+        "type" : "object"
+      },
+      "SrsStatsResponse" : {
+        "properties" : {
+          "dueNow" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "dueWithinADay" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "familiar" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "known" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "started" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "dueNow", "dueWithinADay", "familiar", "known", "started" ],
+        "type" : "object"
+      },
+      "UserProgress" : {
+        "properties" : {
+          "attempts" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "completedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ],
+            "x-can-be-missing" : true
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastAccessed" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ],
+            "x-can-be-missing" : true
+          },
+          "lessonId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "score" : {
+            "type" : [ "number", "null" ],
+            "x-can-be-missing" : true
+          },
+          "startedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ],
+            "x-can-be-missing" : true
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "xpEarned" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "attempts", "id", "lessonId", "status", "userId", "xpEarned" ],
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "bearerAuth" : {
+        "bearerFormat" : "JWT",
+        "name" : "bearerAuth",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "description" : "Progress Tracking & Spaced Repetition (SRS) Service for KuraFlow",
+    "title" : "KuraFlow Progress Service API",
+    "version" : "1.0"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/progress" : {
+      "get" : {
+        "operationId" : "getUserProgressList",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/UserProgress"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "progress-controller" ]
+      }
+    },
+    "/api/progress/lessons/{lessonId}" : {
+      "get" : {
+        "operationId" : "getLessonProgress",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lessonId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserProgress"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "progress-controller" ]
+      },
+      "post" : {
+        "operationId" : "saveLessonProgress",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "lessonId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveProgressRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LessonCompletionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "progress-controller" ]
+      }
+    },
+    "/api/progress/practice" : {
+      "post" : {
+        "operationId" : "recordPractice",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "progress-controller" ]
+      }
+    },
+    "/api/progress/srs/cards/due" : {
+      "get" : {
+        "operationId" : "getDueCards",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SrsCard"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get list of flashcards due for review",
+        "tags" : [ "SRS API" ]
+      }
+    },
+    "/api/progress/srs/cards/{flashcardId}/review" : {
+      "post" : {
+        "operationId" : "reviewCard",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "flashcardId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SrsReviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SrsCard"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Submit a flashcard review with SM-2 quality rating (0-5)",
+        "tags" : [ "SRS API" ]
+      }
+    },
+    "/api/progress/srs/schedule" : {
+      "get" : {
+        "operationId" : "getSchedules",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "cardIds",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CardScheduleResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get when each card comes back, now and after each quality rating",
+        "tags" : [ "SRS API" ]
+      }
+    },
+    "/api/progress/srs/stats" : {
+      "get" : {
+        "operationId" : "getSrsStats",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SrsStatsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get how many cards the learner knows, and how many are due",
+        "tags" : [ "SRS API" ]
+      }
+    }
+  },
+  "security" : [ {
+    "bearerAuth" : [ ]
+  } ],
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost"
+  } ],
+  "tags" : [ {
+    "description" : "Spaced Repetition System review, due cards and stats",
+    "name" : "SRS API"
+  } ]
+}

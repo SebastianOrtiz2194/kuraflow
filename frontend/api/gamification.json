@@ -1,0 +1,585 @@
+{
+  "components" : {
+    "schemas" : {
+      "ActivityHeatmapDto" : {
+        "properties" : {
+          "count" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "level" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "xp" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "count", "date", "level", "xp" ],
+        "type" : "object"
+      },
+      "ActivityItemDto" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "xpEarned" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "description", "timestamp", "type", "xpEarned" ],
+        "type" : "object"
+      },
+      "ClaimQuestResponse" : {
+        "properties" : {
+          "questId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "totalXp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "xpClaimed" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "questId", "totalXp", "xpClaimed" ],
+        "type" : "object"
+      },
+      "DailyQuestDto" : {
+        "properties" : {
+          "claimed" : {
+            "type" : "boolean"
+          },
+          "completed" : {
+            "type" : "boolean"
+          },
+          "currentCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "targetCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "xpReward" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "claimed", "completed", "currentCount", "id", "targetCount", "title", "xpReward" ],
+        "type" : "object"
+      },
+      "LeaderboardEntryDto" : {
+        "properties" : {
+          "avatarUrl" : {
+            "type" : [ "string", "null" ],
+            "x-can-be-missing" : true
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "rank" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "score" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "rank", "score", "userId" ],
+        "type" : "object"
+      },
+      "LeaderboardResponse" : {
+        "properties" : {
+          "currentUser" : {
+            "$ref" : "#/components/schemas/LeaderboardEntryDto",
+            "x-can-be-missing" : true
+          },
+          "entries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LeaderboardEntryDto"
+            },
+            "type" : "array"
+          },
+          "totalParticipants" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "entries", "totalParticipants", "type" ],
+        "type" : "object"
+      },
+      "UserBadgeDto" : {
+        "properties" : {
+          "badgeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "earnedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "iconUrl" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "xpReward" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "badgeId", "category", "code", "description", "earnedAt", "iconUrl", "name", "xpReward" ],
+        "type" : "object"
+      },
+      "UserProfileDto" : {
+        "properties" : {
+          "avatarUrl" : {
+            "type" : [ "string", "null" ],
+            "x-can-be-missing" : true
+          },
+          "badges" : {
+            "items" : {
+              "$ref" : "#/components/schemas/UserBadgeDto"
+            },
+            "type" : "array"
+          },
+          "currentStreak" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "globalRank" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ],
+            "x-can-be-missing" : true
+          },
+          "lastActivity" : {
+            "format" : "date",
+            "type" : [ "string", "null" ],
+            "x-can-be-missing" : true
+          },
+          "longestStreak" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "streakFreezePrice" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "streakFreezes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalLessonsCompleted" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalPerfectScores" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalXp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "weeklyRank" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ],
+            "x-can-be-missing" : true
+          }
+        },
+        "required" : [ "badges", "currentStreak", "displayName", "longestStreak", "streakFreezePrice", "streakFreezes", "totalLessonsCompleted", "totalPerfectScores", "totalXp", "userId" ],
+        "type" : "object"
+      },
+      "UserStreakDto" : {
+        "properties" : {
+          "currentStreak" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lastActivity" : {
+            "format" : "date",
+            "type" : [ "string", "null" ],
+            "x-can-be-missing" : true
+          },
+          "longestStreak" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "streakFreezes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalXp" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "userId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "currentStreak", "longestStreak", "streakFreezes", "totalXp", "userId" ],
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "bearerAuth" : {
+        "bearerFormat" : "JWT",
+        "name" : "bearerAuth",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "description" : "Gamification, Streaks, Leaderboards, Badges, and Quests Service for KuraFlow",
+    "title" : "KuraFlow Gamification Service API",
+    "version" : "1.0"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/gamification/leaderboard/alltime" : {
+      "get" : {
+        "operationId" : "getAllTimeLeaderboard",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeaderboardResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get all-time global XP leaderboard",
+        "tags" : [ "Gamification API" ]
+      }
+    },
+    "/api/gamification/leaderboard/friends" : {
+      "get" : {
+        "operationId" : "getFriendsLeaderboard",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "timeframe",
+          "required" : false,
+          "schema" : {
+            "default" : "weekly",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeaderboardResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get friends XP leaderboard",
+        "tags" : [ "Gamification API" ]
+      }
+    },
+    "/api/gamification/leaderboard/weekly" : {
+      "get" : {
+        "operationId" : "getWeeklyLeaderboard",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeaderboardResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get this week's XP leaderboard",
+        "tags" : [ "Gamification API" ]
+      }
+    },
+    "/api/gamification/profile/me" : {
+      "get" : {
+        "operationId" : "getMyProfile",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserProfileDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get current authenticated user's gamified profile",
+        "tags" : [ "Gamification API" ]
+      }
+    },
+    "/api/gamification/profile/me/heatmap" : {
+      "get" : {
+        "operationId" : "getMyHeatmap",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 365,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ActivityHeatmapDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get 365-day activity density heatmap and XP breakdown",
+        "tags" : [ "Gamification API" ]
+      }
+    },
+    "/api/gamification/profile/me/history" : {
+      "get" : {
+        "operationId" : "getMyActivityHistory",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ActivityItemDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get recent activity history items",
+        "tags" : [ "Gamification API" ]
+      }
+    },
+    "/api/gamification/profile/{userId}" : {
+      "get" : {
+        "operationId" : "getUserProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserProfileDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get gamified user profile including badges, ranks, and streak",
+        "tags" : [ "Gamification API" ]
+      }
+    },
+    "/api/gamification/quests/daily" : {
+      "get" : {
+        "operationId" : "getDailyQuests",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DailyQuestDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get today's daily quests and real-time completion progress",
+        "tags" : [ "Gamification API" ]
+      }
+    },
+    "/api/gamification/quests/{questId}/claim" : {
+      "post" : {
+        "operationId" : "claimQuest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "questId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClaimQuestResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Claim bonus XP rewards for a completed daily quest",
+        "tags" : [ "Gamification API" ]
+      }
+    },
+    "/api/gamification/streak/me" : {
+      "get" : {
+        "operationId" : "getMyStreak",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserStreakDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get current authenticated user's streak details",
+        "tags" : [ "Gamification API" ]
+      }
+    },
+    "/api/gamification/streak/me/freeze" : {
+      "post" : {
+        "operationId" : "purchaseFreeze",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserStreakDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Buy a streak freeze with XP",
+        "tags" : [ "Gamification API" ]
+      }
+    },
+    "/api/gamification/streak/{userId}" : {
+      "get" : {
+        "operationId" : "getUserStreak",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserStreakDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Get streak information for a user by ID",
+        "tags" : [ "Gamification API" ]
+      }
+    }
+  },
+  "security" : [ {
+    "bearerAuth" : [ ]
+  } ],
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost"
+  } ],
+  "tags" : [ {
+    "description" : "Endpoints for Streaks, Leaderboards, Badges, Daily Quests, and Heatmaps",
+    "name" : "Gamification API"
+  } ]
+}

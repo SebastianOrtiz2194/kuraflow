@@ -15,6 +15,7 @@ import com.kuraflow.gamification.service.ProfileService;
 import com.kuraflow.shared.events.LessonCompletedEvent;
 import com.kuraflow.shared.events.ProfileChangedEvent;
 import com.kuraflow.shared.events.ReviewCompletedEvent;
+import com.kuraflow.testsupport.ApiDescription;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -24,10 +25,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.kafka.ConfluentKafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -48,6 +51,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** From the message that progress-service sends to everything that the learner sees, with nothing faked in between. */
+@AutoConfigureMockMvc
 @SpringBootTest(properties = "jwt.secret=test-secret-that-is-at-least-32-bytes-long")
 @Testcontainers(disabledWithoutDocker = true)
 class LessonToXpIntegrationTest {
@@ -72,6 +76,8 @@ class LessonToXpIntegrationTest {
         registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
     }
 
+    @Autowired
+    private MockMvc mvc;
     @Autowired
     private ProfileService profileService;
     @Autowired
@@ -135,6 +141,12 @@ class LessonToXpIntegrationTest {
         assertThat(leaderboardService.getAllTimeLeaderboard(userId).getCurrentUser().getScore()).isEqualTo(95);
         assertThat(leaderboardService.getWeeklyLeaderboard(userId).getCurrentUser().getScore()).isEqualTo(95);
         assertThat(activityHistoryService.getHeatmap(userId, 30)).last().satisfies(today -> assertThat(today.getXp()).isEqualTo(25));
+    }
+
+    @Test
+    @DisplayName("The web app knows this version of the API")
+    void apiDescriptionIsUpToDate() throws Exception {
+        ApiDescription.isUpToDate(mvc, "gamification");
     }
 
     private static void sendBytes(String topic, String text) {

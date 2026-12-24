@@ -1,5 +1,6 @@
 package com.kuraflow.gamification.dto;
 
+import jakarta.annotation.Nullable;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,6 +17,7 @@ public class UserStreakDto {
     private UUID userId;
     private Integer currentStreak;
     private Integer longestStreak;
+    @Nullable
     private LocalDate lastActivity;
     private Integer streakFreezes;
     private Integer totalXp;
