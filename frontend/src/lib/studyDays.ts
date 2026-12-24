@@ -1,5 +1,5 @@
 export interface ActivityDay {
-  /** Like 2026-12-23. The server counts days in UTC, and the streak uses the same days. */
+  /** Like 2026-12-23. A day of the learner: the server knows their time zone, and the streak uses the same days. */
   date: string;
   count: number;
   xp: number;
@@ -30,9 +30,15 @@ export function weekdayOf(day: string): number {
   return (toDate(day).getUTCDay() + 6) % 7;
 }
 
+/** The day of a moment, where the learner is. */
+export function localDay(moment: Date): string {
+  const twoDigits = (value: number) => String(value).padStart(2, '0');
+  return `${moment.getFullYear()}-${twoDigits(moment.getMonth() + 1)}-${twoDigits(moment.getDate())}`;
+}
+
 /** The last day of the list is today. */
 export function todayOf(activity: ActivityDay[]): string {
-  return activity.at(-1)?.date ?? new Date().toISOString().slice(0, 10);
+  return activity.at(-1)?.date ?? localDay(new Date());
 }
 
 /**

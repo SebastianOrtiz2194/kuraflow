@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { getSrsDueCards, getUserInfo, getUserProfile, type SrsDueCard } from '@/lib/api';
+import { getSrsDueCards, getUserInfo, getUserProfile, saveTimezone, type SrsDueCard } from '@/lib/api';
 import { forgetStoredTokens, isSignedIn, onSignedOutElsewhere, signOut } from '@/lib/session';
 import { settingsVersion, syncSettings } from '@/lib/accountSettings';
 import { savePreference } from '@/lib/preferences';
@@ -51,6 +51,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (infoData) {
         syncSettings(infoData.id, infoData.settings, version).catch(error => console.error('Failed to save the settings:', error));
         setUser(infoData);
+        const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+        if (timeZone && timeZone !== infoData.timezone) {
+          saveTimezone(timeZone).catch(error => console.error('Failed to save the time zone:', error));
+        }
         stopNotificationsOfOthers(infoData.id).catch(error => console.error('Failed to stop notifications:', error));
       }
       if (profileData) setProfile(profileData);

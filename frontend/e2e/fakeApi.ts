@@ -187,7 +187,7 @@ async function respond(route: Route, origin: string) {
     'access-control-allow-origin': origin,
     'access-control-allow-credentials': 'true',
     'access-control-allow-headers': 'content-type',
-    'access-control-allow-methods': 'GET, POST, PUT, DELETE',
+    'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE',
   };
   if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
   const { pathname, searchParams } = new URL(request.url());

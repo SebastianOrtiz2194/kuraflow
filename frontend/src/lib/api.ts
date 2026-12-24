@@ -150,6 +150,16 @@ export async function getUserInfo(): Promise<import('./types').UserInfo> {
   return response.json();
 }
 
+/** So that days start and end at the midnight of the learner. */
+export async function saveTimezone(timezone: string): Promise<void> {
+  const response = await apiFetch(`${USERS_URL}/me`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ timezone }),
+  });
+  if (!response.ok) throw new Error('Failed to save the time zone');
+}
+
 export async function saveSettings(settings: AccountSettings): Promise<void> {
   const response = await apiFetch(`${USERS_URL}/me/settings`, {
     method: 'PUT',

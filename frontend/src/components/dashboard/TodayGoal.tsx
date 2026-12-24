@@ -3,14 +3,14 @@ import Link from 'next/link';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import type { UserProgressItem } from '@/lib/api';
 import { dailyGoal, DEFAULT_GOAL } from '@/lib/preferences';
-import { todayOf, type ActivityDay } from '@/lib/studyDays';
+import { localDay, todayOf, type ActivityDay } from '@/lib/studyDays';
 import { usePreference } from '@/lib/usePreference';
 
 export function TodayGoal({ activity, progress }: { activity: ActivityDay[]; progress: UserProgressItem[] }) {
   const today = todayOf(activity);
   const goal = usePreference(dailyGoal) ?? DEFAULT_GOAL;
   const earned = activity.at(-1)?.xp ?? 0;
-  const lessons = progress.filter(item => item.completedAt?.startsWith(today)).length;
+  const lessons = progress.filter(item => item.completedAt && localDay(new Date(item.completedAt)) === today).length;
 
   const rows = [
     { label: `Earn ${goal} XP`, value: earned, target: goal },
