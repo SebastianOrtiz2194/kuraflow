@@ -8,8 +8,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDate;
-import java.util.Collection;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,16 +34,33 @@ public interface UserStreakRepository extends JpaRepository<UserStreak, UUID> {
     }
 
 
-    /** One statement, so it can't undo a change that another request makes at the same time. */
+    /** The date is the one where the learner is. One statement, so it can't undo a change that another request makes at the same time. */
     @Modifying(clearAutomatically = true)
     @Query(nativeQuery = true, value = """
-            UPDATE gamification_schema.user_streaks SET current_streak = 0
-            WHERE current_streak > 0 AND CAST(:today AS date) - last_activity - 1 > streak_freezes
+            UPDATE gamification_schema.user_streaks s SET current_streak = 0
+            WHERE s.current_streak > 0 AND s.streak_freezes < CAST(CAST(:now AS timestamptz) AT TIME ZONE COALESCE(
+                (SELECT p.timezone FROM gamification_schema.profiles p WHERE p.user_id = s.user_id), 'UTC') AS date) - s.last_activity - 1
             """)
-    int endStreaksWithoutFreezes(LocalDate today);
+    int endStreaksWithoutFreezes(Instant now);
+
+    interface EndingStreak {
+        UUID getUserId();
+
+        int getCurrentStreak();
+    }
+
+    /** Where it is this hour of the evening now, the streaks that end at midnight: no study today, and no freeze for it. */
+    @Query(nativeQuery = true, value = """
+            SELECT user_id AS "userId", current_streak AS "currentStreak" FROM (
+                SELECT s.user_id, s.current_streak, s.streak_freezes, s.last_activity,
+                       CAST(:now AS timestamptz) AT TIME ZONE COALESCE(p.timezone, 'UTC') AS local_time
+                FROM gamification_schema.user_streaks s LEFT JOIN gamification_schema.profiles p ON p.user_id = s.user_id
+                WHERE s.current_streak > 0
+            ) AS streaks
+            WHERE EXTRACT(HOUR FROM local_time) = :hour AND CAST(local_time AS date) - last_activity = streak_freezes + 1
+            """)
+    List<EndingStreak> findEndingToday(Instant now, int hour);
 
     @Query("SELECT new com.kuraflow.gamification.repository.XpEntryRepository$Score(s.userId, CAST(s.totalXp AS long)) FROM UserStreak s WHERE s.totalXp > 0")
     List<XpEntryRepository.Score> findAllScores();
-
-    List<UserStreak> findAllByUserIdIn(Collection<UUID> userIds);
 }

@@ -8,6 +8,7 @@ import com.kuraflow.auth.repository.UserCredentialRepository;
 import com.kuraflow.auth.util.JwtUtils;
 import com.kuraflow.auth.util.JwtUtils.RefreshTokenClaims;
 import com.kuraflow.shared.event.UserRegisteredEvent;
+import com.kuraflow.shared.outbox.Outbox;
 import com.kuraflow.shared.security.CustomUserDetails;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +17,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -56,7 +56,7 @@ class AuthServiceTest {
     @Mock
     private RefreshTokenStore refreshTokenStore;
     @Mock
-    private ApplicationEventPublisher eventPublisher;
+    private Outbox outbox;
 
     private final JwtUtils jwtUtils = new JwtUtils(SECRET, Duration.ofHours(1), REFRESH_TTL);
     private final CustomUserDetails user = new CustomUserDetails(UUID.randomUUID(), "user@kuraflow.com", "hashed");
@@ -66,7 +66,7 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         authService = new AuthService(userCredentialRepository, passwordEncoder, jwtUtils, authenticationManager,
-                userDetailsService, refreshTokenStore, eventPublisher);
+                userDetailsService, refreshTokenStore, outbox);
     }
 
     @Test
@@ -85,7 +85,7 @@ class AuthServiceTest {
         ArgumentCaptor<UserCredential> saved = ArgumentCaptor.forClass(UserCredential.class);
         verify(userCredentialRepository).save(saved.capture());
         verify(refreshTokenStore).create(saved.getValue().getId(), refresh.sessionId(), refresh.tokenId(), REFRESH_TTL);
-        verify(eventPublisher).publishEvent(any(UserRegisteredEvent.class));
+        verify(outbox).add(any(), eq(saved.getValue().getId().toString()), eq(UserRegisteredEvent.class.getName()), any(UserRegisteredEvent.class));
     }
 
     @Test
@@ -99,7 +99,7 @@ class AuthServiceTest {
                 .hasMessageContaining("Email already in use");
 
         verify(userCredentialRepository, never()).save(any());
-        verifyNoInteractions(eventPublisher, refreshTokenStore);
+        verifyNoInteractions(outbox, refreshTokenStore);
     }
 
     @Test

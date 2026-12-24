@@ -2,6 +2,7 @@ package com.kuraflow.gamification.service;
 
 import com.kuraflow.gamification.dto.LeaderboardEntryDto;
 import com.kuraflow.gamification.dto.LeaderboardResponse;
+import com.kuraflow.gamification.entity.Profile;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -17,9 +18,13 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -27,9 +32,12 @@ public class LeaderboardService {
 
     private static final int WEEKLY_RETENTION_WEEKS = 4;
     private static final int CLEANUP_LOOKBACK_WEEKS = 10;
+    /** Until the message about the profile arrives. */
+    static final String NAMELESS = "Learner";
 
     private final StringRedisTemplate redisTemplate;
     private final UserServiceClient userServiceClient;
+    private final PeopleService peopleService;
     private final String weeklyKeyPrefix;
     private final String alltimeKey;
     private final int pageSize;
@@ -37,11 +45,13 @@ public class LeaderboardService {
     public LeaderboardService(
             StringRedisTemplate redisTemplate,
             UserServiceClient userServiceClient,
+            PeopleService peopleService,
             @Value("${app.leaderboard.weekly-key}") String weeklyKeyPrefix,
             @Value("${app.leaderboard.alltime-key}") String alltimeKey,
             @Value("${app.leaderboard.page-size}") int pageSize) {
         this.redisTemplate = redisTemplate;
         this.userServiceClient = userServiceClient;
+        this.peopleService = peopleService;
         this.weeklyKeyPrefix = weeklyKeyPrefix;
         this.alltimeKey = alltimeKey;
         this.pageSize = pageSize;
@@ -61,7 +71,7 @@ public class LeaderboardService {
         redisTemplate.opsForZSet().add(getCurrentWeeklyKey(), scores);
     }
 
-    /** Weeks start on Monday, in UTC like the days. */
+    /** Weeks start on Monday in UTC, at the same moment for everybody. */
     public static LocalDate currentMonday() {
         return LocalDate.now(ZoneOffset.UTC).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
@@ -90,40 +100,15 @@ public class LeaderboardService {
 
         String key = timeframe.equals("alltime") ? alltimeKey : getCurrentWeeklyKey();
 
-        List<LeaderboardEntryDto> entries = new ArrayList<>();
-        for (UUID id : targetIds) {
-            String userIdStr = id.toString();
-            Double score = redisTemplate.opsForZSet().score(key, userIdStr);
-            if (score != null) {
-                entries.add(LeaderboardEntryDto.builder()
-                        .userId(id)
-                        .score(score.longValue())
-                        .build());
-            } else {
-                entries.add(LeaderboardEntryDto.builder()
-                        .userId(id)
-                        .score(0L)
-                        .build());
-            }
+        List<LeaderboardEntryDto> entries = new ArrayList<>(targetIds.stream()
+                .map(id -> LeaderboardEntryDto.builder().userId(id).score(scoreIn(key, id).orElse(0L)).build())
+                .sorted(Comparator.comparing(LeaderboardEntryDto::getScore).reversed())
+                .toList());
+        for (int i = 0; i < entries.size(); i++) {
+            entries.get(i).setRank(i + 1);
         }
-
-        entries.sort((a, b) -> Long.compare(b.getScore(), a.getScore()));
-
-        int rank = 1;
-        for (LeaderboardEntryDto entry : entries) {
-            entry.setRank(rank++);
-        }
-
-        userServiceClient.batchFetchProfiles(targetIds);
-
-        LeaderboardEntryDto currentUser = null;
-        for (LeaderboardEntryDto entry : entries) {
-            entry.setDisplayName(userServiceClient.getDisplayName(entry.getUserId()));
-            entry.setAvatarUrl(userServiceClient.getAvatarUrl(entry.getUserId()));
-            if (entry.getUserId().equals(requestingUserId)) {
-                currentUser = entry;
-            }
-        }
+        addNames(entries);
+        LeaderboardEntryDto currentUser = entries.stream().filter(entry -> entry.getUserId().equals(requestingUserId)).findFirst().orElse(null);
 
         return LeaderboardResponse.builder()
                 .type("friends")
@@ -147,63 +132,45 @@ public class LeaderboardService {
     }
 
     private LeaderboardResponse getLeaderboard(String key, String type, UUID requestingUserId) {
-        Set<ZSetOperations.TypedTuple<String>> topEntries = 
-                redisTemplate.opsForZSet().reverseRangeWithScores(key, 0, pageSize - 1);
-
-        Set<UUID> userIdsToFetch = new HashSet<>();
-
+        Set<ZSetOperations.TypedTuple<String>> top = redisTemplate.opsForZSet().reverseRangeWithScores(key, 0, pageSize - 1);
         List<LeaderboardEntryDto> entries = new ArrayList<>();
-        int rank = 1;
-
-        if (topEntries != null) {
-            for (ZSetOperations.TypedTuple<String> entry : topEntries) {
-                UUID userId = UUID.fromString(entry.getValue());
-                userIdsToFetch.add(userId);
-                entries.add(LeaderboardEntryDto.builder()
-                        .rank(rank++)
-                        .userId(userId)
-                        .displayName(null)
-                        .score(entry.getScore() != null ? entry.getScore().longValue() : 0L)
-                        .build());
-            }
+        for (ZSetOperations.TypedTuple<String> entry : top == null ? Set.<ZSetOperations.TypedTuple<String>>of() : top) {
+            entries.add(LeaderboardEntryDto.builder()
+                    .rank(entries.size() + 1)
+                    .userId(UUID.fromString(entry.getValue()))
+                    .score(entry.getScore() == null ? 0L : entry.getScore().longValue())
+                    .build());
         }
 
-        if (requestingUserId != null) {
-            userIdsToFetch.add(requestingUserId);
-        }
-
-        userServiceClient.batchFetchProfiles(userIdsToFetch);
-
-        for (LeaderboardEntryDto entry : entries) {
-            entry.setDisplayName(userServiceClient.getDisplayName(entry.getUserId()));
-            entry.setAvatarUrl(userServiceClient.getAvatarUrl(entry.getUserId()));
-        }
-
-        LeaderboardEntryDto currentUser = null;
-        if (requestingUserId != null) {
-            String userIdStr = requestingUserId.toString();
-            Long userRank = redisTemplate.opsForZSet().reverseRank(key, userIdStr);
-            Double userScore = redisTemplate.opsForZSet().score(key, userIdStr);
-            
-            if (userRank != null && userScore != null) {
-                currentUser = LeaderboardEntryDto.builder()
-                        .rank(userRank.intValue() + 1)
+        LeaderboardEntryDto currentUser = requestingUserId == null ? null : scoreIn(key, requestingUserId)
+                .map(score -> LeaderboardEntryDto.builder()
+                        .rank(rankIn(key, requestingUserId).orElse(null))
                         .userId(requestingUserId)
-                        .displayName(userServiceClient.getDisplayName(requestingUserId))
-                        .avatarUrl(userServiceClient.getAvatarUrl(requestingUserId))
-                        .score(userScore.longValue())
-                        .build();
-            }
-        }
+                        .score(score)
+                        .build())
+                .orElse(null);
+        addNames(currentUser == null ? entries : Stream.concat(entries.stream(), Stream.of(currentUser)).toList());
 
         Long totalParticipants = redisTemplate.opsForZSet().zCard(key);
-
         return LeaderboardResponse.builder()
                 .type(type)
                 .entries(entries)
                 .currentUser(currentUser)
                 .totalParticipants(totalParticipants != null ? totalParticipants : 0L)
                 .build();
+    }
+
+    private Optional<Long> scoreIn(String key, UUID userId) {
+        return Optional.ofNullable(redisTemplate.opsForZSet().score(key, userId.toString())).map(Double::longValue);
+    }
+
+    private void addNames(List<LeaderboardEntryDto> entries) {
+        Map<UUID, Profile> people = peopleService.find(entries.stream().map(LeaderboardEntryDto::getUserId).collect(Collectors.toSet()));
+        for (LeaderboardEntryDto entry : entries) {
+            Profile person = people.get(entry.getUserId());
+            entry.setDisplayName(person == null ? NAMELESS : person.getDisplayName());
+            entry.setAvatarUrl(person == null ? null : person.getAvatarUrl());
+        }
     }
 
     private String getCurrentWeeklyKey() {

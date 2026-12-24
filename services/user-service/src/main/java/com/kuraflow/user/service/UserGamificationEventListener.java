@@ -4,20 +4,15 @@ import com.kuraflow.shared.event.BadgeEarnedEvent;
 import com.kuraflow.shared.event.StreakReminderEvent;
 import com.kuraflow.shared.event.UserRegisteredEvent;
 import com.kuraflow.user.entity.NotificationType;
-import com.kuraflow.user.entity.User;
 import com.kuraflow.user.entity.UserSettings;
 import com.kuraflow.user.repository.UserRepository;
 import com.kuraflow.user.repository.UserSettingsRepository;
 import com.kuraflow.user.service.PushNotificationService.PushMessage;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-import java.time.OffsetDateTime;
-
 @Component
-@Slf4j
 @RequiredArgsConstructor
 public class UserGamificationEventListener {
 
@@ -26,27 +21,11 @@ public class UserGamificationEventListener {
     private final EmailService emailService;
     private final UserRepository userRepository;
     private final UserSettingsRepository userSettingsRepository;
+    private final UserService userService;
 
     @KafkaListener(topics = "user.registered", groupId = "user-service-group")
     public void handleUserRegistered(UserRegisteredEvent event) {
-        log.info("Received user.registered event for user: {}", event.getUserId());
-        try {
-            if (!userRepository.existsById(event.getUserId())) {
-                User user = User.builder()
-                        .id(event.getUserId())
-                        .email(event.getEmail())
-                        .displayName(event.getDisplayName() != null ? event.getDisplayName() : event.getEmail().split("@")[0])
-                        .authProvider(event.getAuthProvider() != null ? event.getAuthProvider() : "local")
-                        .timezone("UTC")
-                        .createdAt(OffsetDateTime.now())
-                        .updatedAt(OffsetDateTime.now())
-                        .build();
-                userRepository.save(user);
-                log.info("Successfully provisioned User entity for user: {}", event.getUserId());
-            }
-        } catch (Exception e) {
-            log.error("Failed to process user.registered event for user: {}", event.getUserId(), e);
-        }
+        userService.createProfile(event.getUserId(), event.getEmail(), event.getDisplayName(), event.getAuthProvider());
     }
 
     @KafkaListener(topics = "badge.earned", groupId = "user-service-group")

@@ -1,5 +1,6 @@
 package com.kuraflow.user.service;
 
+import com.kuraflow.shared.outbox.Outbox;
 import com.kuraflow.user.dto.PublicUserProfileResponse;
 import com.kuraflow.user.dto.UpdateProfileRequest;
 import com.kuraflow.user.dto.UserBriefResponse;
@@ -48,6 +49,9 @@ class UserServiceTest {
     @Mock
     private NotificationService notificationService;
 
+    @Mock
+    private Outbox outbox;
+
     @InjectMocks
     private UserService userService;
 
@@ -87,6 +91,33 @@ class UserServiceTest {
 
         assertThat(response.getId()).isEqualTo(userId);
         assertThat(response.getEmail()).isEqualTo("real@kuraflow.com");
+    }
+
+    @Test
+    @DisplayName("createProfile: the message brings the real name, also when the first page was faster")
+    void createProfile_BringsTheName() {
+        UUID userId = UUID.randomUUID();
+        User early = User.builder().id(userId).email("hana@kuraflow.com").displayName("Learner " + userId.toString().substring(0, 4)).build();
+        when(userRepository.findById(userId)).thenReturn(Optional.empty(), Optional.of(early));
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+
+        userService.createProfile(userId, "hana@kuraflow.com", "Hana", "local");
+        userService.createProfile(userId, "hana@kuraflow.com", "Hana", "local");
+
+        assertThat(early.getDisplayName()).isEqualTo("Hana");
+        verify(userRepository, times(2)).save(argThat(user -> user.getId().equals(userId) && user.getDisplayName().equals("Hana")));
+    }
+
+    @Test
+    @DisplayName("createProfile: a message that comes again does not undo a new name")
+    void createProfile_KeepsANewName() {
+        UUID userId = UUID.randomUUID();
+        when(userRepository.findById(userId)).thenReturn(Optional.of(User.builder().id(userId).email("hana@kuraflow.com").displayName("Hana K.").build()));
+
+        userService.createProfile(userId, "hana@kuraflow.com", "Hana", "local");
+
+        verify(userRepository, never()).save(any());
+        verifyNoInteractions(outbox);
     }
 
     @Test

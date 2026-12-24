@@ -50,12 +50,19 @@ spring:
         spring.json.trusted.packages: "com.kuraflow.shared.event"
 
 kuraflow:
+  outbox:
+    table: user_schema.outbox
   security:
     public-paths:
       - /api/system/**
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
   mail:
     from: ${MAIL_FROM:noreply@kuraflow.com}
+
+app:
+  kafka:
+    topics:
+      profile-changed: user.profile-changed
 
 management:
   health:

@@ -8,10 +8,11 @@ import com.kuraflow.auth.repository.UserCredentialRepository;
 import com.kuraflow.auth.util.JwtUtils;
 import com.kuraflow.auth.util.JwtUtils.RefreshTokenClaims;
 import com.kuraflow.shared.event.UserRegisteredEvent;
+import com.kuraflow.shared.outbox.Outbox;
 import com.kuraflow.shared.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -35,7 +36,10 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final UserDetailsService userDetailsService;
     private final RefreshTokenStore refreshTokenStore;
-    private final ApplicationEventPublisher eventPublisher;
+    private final Outbox outbox;
+
+    @Value("${app.kafka.topics.user-registered}")
+    private String userRegisteredTopic;
 
     @Transactional
     public SessionTokens register(RegisterRequest request) {
@@ -48,16 +52,15 @@ public class AuthService {
                 .id(userId)
                 .email(request.getEmail())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
-                .displayName(request.getDisplayName())
                 .authProvider("local")
                 .build();
 
         userCredentialRepository.save(credential);
 
-        eventPublisher.publishEvent(UserRegisteredEvent.builder()
+        outbox.add(userRegisteredTopic, userId.toString(), UserRegisteredEvent.class.getName(), UserRegisteredEvent.builder()
                 .userId(userId)
                 .email(credential.getEmail())
-                .displayName(credential.getDisplayName())
+                .displayName(request.getDisplayName())
                 .authProvider(credential.getAuthProvider())
                 .timestamp(Instant.now())
                 .build());

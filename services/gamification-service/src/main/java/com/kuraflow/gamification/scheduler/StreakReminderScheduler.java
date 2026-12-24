@@ -1,63 +1,40 @@
 package com.kuraflow.gamification.scheduler;
 
-import com.kuraflow.gamification.entity.UserStreak;
 import com.kuraflow.gamification.repository.UserStreakRepository;
-import com.kuraflow.gamification.service.UserServiceClient;
+import com.kuraflow.gamification.repository.UserStreakRepository.EndingStreak;
 import com.kuraflow.shared.event.StreakReminderEvent;
+import com.kuraflow.shared.outbox.Outbox;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.List;
-import java.util.UUID;
 
-@Component
 @Slf4j
+@Component
 @RequiredArgsConstructor
 public class StreakReminderScheduler {
 
-    private final UserServiceClient userServiceClient;
+    private static final int EVENING = 20;
+
     private final UserStreakRepository userStreakRepository;
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final Outbox outbox;
 
     @Scheduled(cron = "0 0 * * * *")
+    @Transactional
     public void sendStreakReminders() {
-        log.info("Starting hourly streak reminder check...");
-        int targetHour = 20;
-        
-        List<UUID> targetUserIds = userServiceClient.getUsersAtLocalHour(targetHour);
-        if (targetUserIds.isEmpty()) {
-            log.info("No users found at local hour {}", targetHour);
-            return;
+        Instant now = Instant.now();
+        List<EndingStreak> ending = userStreakRepository.findEndingToday(now, EVENING);
+        for (EndingStreak streak : ending) {
+            outbox.add("streak.reminder", streak.getUserId().toString(), StreakReminderEvent.class.getName(), StreakReminderEvent.builder()
+                    .userId(streak.getUserId())
+                    .currentStreak(streak.getCurrentStreak())
+                    .timestamp(now)
+                    .build());
         }
-        
-        List<UserStreak> streaks = userStreakRepository.findAllByUserIdIn(targetUserIds);
-        
-        int count = 0;
-        for (UserStreak streak : streaks) {
-            if (streak.getCurrentStreak() > 0) {
-                LocalDate userToday = ZonedDateTime.now(ZoneId.of("UTC")).toLocalDate();
-                
-                if (streak.getLastActivity() == null || streak.getLastActivity().isBefore(userToday)) {
-                    StreakReminderEvent event = StreakReminderEvent.builder()
-                            .userId(streak.getUserId())
-                            .currentStreak(streak.getCurrentStreak())
-                            .timestamp(Instant.now())
-                            .build();
-                    
-                    kafkaTemplate.send("streak.reminder", event.getUserId().toString(), event);
-                    log.info("Sent streak reminder to user {}", streak.getUserId());
-                    count++;
-                }
-            }
-        }
-        
-        log.info("Finished streak reminder check. Sent {} reminders.", count);
+        log.info("Reminded {} learners of their streak", ending.size());
     }
 }

@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Propagation;
@@ -19,10 +18,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DataJpaTest(properties = {
-        "spring.jpa.hibernate.ddl-auto=create-only",
-        "spring.jpa.properties.hibernate.hbm2ddl.create_namespaces=true"
-})
+@DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Testcontainers(disabledWithoutDocker = true)
@@ -41,25 +37,19 @@ class UserCredentialRepositoryTest {
 
     @Autowired
     private UserCredentialRepository users;
-    @Autowired
-    private JdbcTemplate jdbc;
 
     @Test
-    void aNewPasswordDoesNotUndoAProfileChangeMadeByAnotherService() {
+    void aNewPasswordChangesOnlyThatAccount() {
         UUID hana = save("hana@kuraflow.com", null);
         UUID ken = save("ken@kuraflow.com", "ken-hash");
-        jdbc.update("update user_schema.users set display_name = 'Hana K.' where id = ?", hana);
 
         assertThat(users.updatePasswordHash(hana, "new-hash", OffsetDateTime.now())).isEqualTo(1);
 
-        UserCredential changed = users.findById(hana).orElseThrow();
-        assertThat(changed.getPasswordHash()).isEqualTo("new-hash");
-        assertThat(changed.getDisplayName()).isEqualTo("Hana K.");
+        assertThat(users.findById(hana).orElseThrow().getPasswordHash()).isEqualTo("new-hash");
         assertThat(users.findById(ken).orElseThrow().getPasswordHash()).isEqualTo("ken-hash");
     }
 
     private UUID save(String email, String hash) {
-        return users.save(UserCredential.builder().id(UUID.randomUUID()).email(email).displayName("Hana")
-                .passwordHash(hash).build()).getId();
+        return users.save(UserCredential.builder().id(UUID.randomUUID()).email(email).passwordHash(hash).build()).getId();
     }
 }

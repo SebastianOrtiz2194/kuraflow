@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -24,6 +23,7 @@ public class DailyQuestService {
 
     private final DailyQuestRepository dailyQuestRepository;
     private final StreakService streakService;
+    private final PeopleService peopleService;
 
     @Transactional
     public List<DailyQuestDto> getDailyQuests(UUID userId) {
@@ -36,7 +36,7 @@ public class DailyQuestService {
     @Transactional
     public void recordProgress(UUID userId, QuestType type, int amount) {
         questsOfToday(userId);
-        dailyQuestRepository.addProgress(userId, today(), type, amount);
+        dailyQuestRepository.addProgress(userId, peopleService.today(userId), type, amount);
     }
 
     @Transactional
@@ -54,18 +54,15 @@ public class DailyQuestService {
     }
 
     private List<DailyQuest> questsOfToday(UUID userId) {
-        List<DailyQuest> quests = dailyQuestRepository.findByUserIdAndQuestDate(userId, today());
+        LocalDate today = peopleService.today(userId);
+        List<DailyQuest> quests = dailyQuestRepository.findByUserIdAndQuestDate(userId, today);
         if (quests.size() == QuestType.values().length) {
             return quests;
         }
         for (QuestType type : QuestType.values()) {
-            dailyQuestRepository.createIfMissing(userId, today(), type.name(), type.getTitle(), type.getTarget(), type.getXpReward());
+            dailyQuestRepository.createIfMissing(userId, today, type.name(), type.getTitle(), type.getTarget(), type.getXpReward());
         }
-        return dailyQuestRepository.findByUserIdAndQuestDate(userId, today());
-    }
-
-    private static LocalDate today() {
-        return LocalDate.now(ZoneOffset.UTC);
+        return dailyQuestRepository.findByUserIdAndQuestDate(userId, today);
     }
 
     private static DailyQuestDto toDto(DailyQuest quest) {

@@ -13,10 +13,9 @@ public class StreakScheduler {
 
     private final StreakService streakService;
 
-    @Scheduled(cron = "0 5 0 * * *", zone = "UTC")
-    public void dailyStreakCheck() {
-        log.info("Starting daily streak check...");
+    /** Every hour, because midnight comes at another time in each place. */
+    @Scheduled(cron = "0 5 * * * *")
+    public void endStreaks() {
         streakService.cleanupExpiredStreaks();
-        log.info("Daily streak check completed.");
     }
 }

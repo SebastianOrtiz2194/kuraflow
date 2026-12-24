@@ -12,7 +12,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,6 +40,8 @@ class UserStreakRepositoryTest {
 
     @Autowired
     private UserStreakRepository userStreakRepository;
+    @Autowired
+    private ProfileRepository profileRepository;
 
     @Test
     @DisplayName("Ends the streaks with more missed days than freezes, and nothing else")
@@ -50,11 +54,37 @@ class UserStreakRepositoryTest {
         save(0, TODAY.minusDays(9), 0);
         save(0, null, 0);
 
-        assertThat(userStreakRepository.endStreaksWithoutFreezes(TODAY)).isEqualTo(2);
+        assertThat(userStreakRepository.endStreaksWithoutFreezes(TODAY.atTime(0, 5).toInstant(ZoneOffset.UTC))).isEqualTo(2);
 
         assertThat(List.of(studiedYesterday, studiedToday, saved)).allSatisfy(streak -> assertThat(reload(streak).getCurrentStreak()).isEqualTo(5));
         assertThat(List.of(missedOne, missedTooMany)).allSatisfy(streak -> assertThat(reload(streak).getCurrentStreak()).isZero());
         assertThat(reload(missedTooMany).getStreakFreezes()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A streak ends at the midnight of the learner, and the reminder comes in their evening")
+    void daysFollowTheLearner() {
+        UserStreak tokyo = save(5, LocalDate.of(2026, 3, 8), 0);
+        UserStreak newYork = save(5, LocalDate.of(2026, 3, 8), 0);
+        UserStreak newYorkWithFreeze = save(5, LocalDate.of(2026, 3, 8), 1);
+        UserStreak newYorkDone = save(5, LocalDate.of(2026, 3, 9), 0);
+        zone(tokyo, "Asia/Tokyo");
+        List.of(newYork, newYorkWithFreeze, newYorkDone).forEach(streak -> zone(streak, "America/New_York"));
+
+        // It is 9 March, 20:00 in New York, and 10 March, 9:00 in Tokyo.
+        Instant now = Instant.parse("2026-03-10T00:00:00Z");
+        assertThat(userStreakRepository.findEndingToday(now, 20)).singleElement().satisfies(ending -> {
+            assertThat(ending.getUserId()).isEqualTo(newYork.getUserId());
+            assertThat(ending.getCurrentStreak()).isEqualTo(5);
+        });
+
+        assertThat(userStreakRepository.endStreaksWithoutFreezes(now)).isEqualTo(1);
+        assertThat(reload(tokyo).getCurrentStreak()).isZero();
+        assertThat(reload(newYork).getCurrentStreak()).isEqualTo(5);
+    }
+
+    private void zone(UserStreak streak, String timezone) {
+        profileRepository.store(streak.getUserId(), "Learner", null, timezone, Instant.parse("2026-01-01T00:00:00Z"));
     }
 
     private UserStreak reload(UserStreak streak) {

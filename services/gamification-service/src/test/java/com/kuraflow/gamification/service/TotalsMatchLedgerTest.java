@@ -28,7 +28,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Import({StudyEventHandler.class, DailyQuestService.class, StreakService.class, BadgeService.class, XpService.class})
+@Import({StudyEventHandler.class, DailyQuestService.class, StreakService.class, BadgeService.class, XpService.class, PeopleService.class})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Testcontainers(disabledWithoutDocker = true)

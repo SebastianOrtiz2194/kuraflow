@@ -1,59 +1,25 @@
 package com.kuraflow.user.controller;
 
-import com.kuraflow.user.dto.UserBriefResponse;
-import com.kuraflow.user.entity.User;
-import com.kuraflow.user.repository.UserRepository;
+import com.kuraflow.user.service.UserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.List;
+import java.util.UUID;
 
+/** For the other services. The gateway has no way to these addresses. */
 @RestController
 @RequestMapping("/api/system/users")
 @RequiredArgsConstructor
 public class InternalUserController {
 
-    private final UserRepository userRepository;
-    private final com.kuraflow.user.service.UserService userService;
-
-    @PostMapping("/profiles")
-    public ResponseEntity<Map<UUID, UserBriefResponse>> getBatchProfiles(@RequestBody List<UUID> userIds) {
-        if (userIds == null || userIds.isEmpty()) {
-            return ResponseEntity.ok(Map.of());
-        }
-
-        List<User> users = userRepository.findAllById(userIds);
-
-        Map<UUID, UserBriefResponse> result = users.stream()
-                .collect(Collectors.toMap(
-                        User::getId,
-                        user -> UserBriefResponse.builder()
-                                .id(user.getId())
-                                .displayName(user.getDisplayName())
-                                .avatarUrl(user.getAvatarUrl())
-                                .build()
-                ));
-
-        return ResponseEntity.ok(result);
-    }
+    private final UserService userService;
 
     @GetMapping("/{id}/following")
-    public ResponseEntity<List<UUID>> getFollowingIds(@PathVariable UUID id) {
-        return ResponseEntity.ok(userService.getFollowingIds(id));
-    }
-
-    @GetMapping("/timezone/{hour}")
-    public ResponseEntity<List<UUID>> getUsersAtLocalHour(@PathVariable int hour) {
-        Set<String> targetZones = java.time.ZoneId.getAvailableZoneIds().stream()
-                .filter(z -> java.time.ZonedDateTime.now(java.time.ZoneId.of(z)).getHour() == hour)
-                .collect(Collectors.toSet());
-        
-        if (targetZones.isEmpty()) {
-            return ResponseEntity.ok(List.of());
-        }
-        
-        return ResponseEntity.ok(userRepository.findIdsByTimezoneIn(targetZones));
+    public List<UUID> getFollowingIds(@PathVariable UUID id) {
+        return userService.getFollowingIds(id);
     }
 }

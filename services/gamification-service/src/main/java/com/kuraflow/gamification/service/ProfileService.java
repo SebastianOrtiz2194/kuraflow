@@ -2,6 +2,7 @@ package com.kuraflow.gamification.service;
 
 import com.kuraflow.gamification.dto.UserBadgeDto;
 import com.kuraflow.gamification.dto.UserProfileDto;
+import com.kuraflow.gamification.entity.Profile;
 import com.kuraflow.gamification.entity.UserBadge;
 import com.kuraflow.gamification.entity.UserStreak;
 import com.kuraflow.gamification.repository.UserBadgeRepository;
@@ -21,19 +22,20 @@ public class ProfileService {
     private final StreakService streakService;
     private final LeaderboardService leaderboardService;
     private final UserBadgeRepository userBadgeRepository;
-    private final UserServiceClient userServiceClient;
+    private final PeopleService peopleService;
 
     @Transactional(readOnly = true)
     public UserProfileDto getUserProfile(UUID userId) {
         UserStreak streak = streakService.getUserStreakEntity(userId);
+        Profile person = peopleService.find(List.of(userId)).get(userId);
         List<UserBadgeDto> badges = getUserBadges(userId);
         Integer globalRank = leaderboardService.getAllTimeRank(userId).orElse(null);
         Integer weeklyRank = leaderboardService.getWeeklyRank(userId).orElse(null);
 
         return UserProfileDto.builder()
                 .userId(userId)
-                .displayName(userServiceClient.getDisplayName(userId))
-                .avatarUrl(userServiceClient.getAvatarUrl(userId))
+                .displayName(person == null ? LeaderboardService.NAMELESS : person.getDisplayName())
+                .avatarUrl(person == null ? null : person.getAvatarUrl())
                 .currentStreak(streak.getCurrentStreak())
                 .longestStreak(streak.getLongestStreak())
                 .totalXp(streak.getTotalXp())

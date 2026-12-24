@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
 public class ActivityHistoryService {
 
     private final XpEntryRepository xpEntryRepository;
+    private final PeopleService peopleService;
 
     @Transactional(readOnly = true)
     public List<ActivityItemDto> getRecentActivities(UUID userId) {
@@ -32,13 +33,14 @@ public class ActivityHistoryService {
                 .toList();
     }
 
-    /** One entry for each of the last days, today included. */
+    /** One entry for each of the last days where the learner is, today included. */
     @Transactional(readOnly = true)
     public List<ActivityHeatmapDto> getHeatmap(UUID userId, int days) {
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        ZoneId zone = peopleService.zoneOf(userId);
+        LocalDate today = LocalDate.now(zone);
         LocalDate first = today.minusDays(Math.clamp(days, 7, 365) - 1L);
         Map<LocalDate, StudyDay> studied = xpEntryRepository
-                .studyDays(userId, first.atStartOfDay(ZoneOffset.UTC).toInstant(), XpReason.STUDY.stream().map(XpReason::name).toList()).stream()
+                .studyDays(userId, zone.getId(), first.atStartOfDay(zone).toInstant(), XpReason.STUDY.stream().map(XpReason::name).toList()).stream()
                 .collect(Collectors.toMap(StudyDay::getDay, Function.identity()));
 
         return first.datesUntil(today.plusDays(1)).map(date -> {

@@ -151,6 +151,6 @@ class PasswordResetServiceTest {
     }
 
     private static UserCredential account() {
-        return UserCredential.builder().id(USER_ID).email(EMAIL).displayName("Hana").build();
+        return UserCredential.builder().id(USER_ID).email(EMAIL).build();
     }
 }

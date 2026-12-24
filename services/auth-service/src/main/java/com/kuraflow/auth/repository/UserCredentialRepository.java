@@ -16,7 +16,6 @@ public interface UserCredentialRepository extends JpaRepository<UserCredential, 
     Optional<UserCredential> findByEmail(String email);
     boolean existsByEmail(String email);
 
-    // user-service writes to the same row, so this must not save the whole entity.
     @Modifying
     @Transactional
     @Query("update UserCredential u set u.passwordHash = :passwordHash, u.updatedAt = :now where u.id = :id")
