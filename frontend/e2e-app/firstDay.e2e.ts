@@ -69,8 +69,10 @@ test('the first day: sign up, two lessons, XP, badges, quests, the leaderboard, 
       await page.goto('/profile');
       await expect(page.getByRole('list', { name: 'Your numbers' })).toContainText('2 lessons done', { timeout: 3_000 });
     }).toPass({ timeout: 30_000 });
-    await expect(page.getByText('Getting Started')).toBeVisible();
-    await expect(page.getByText('Perfect 10')).toBeVisible();
+    // The message about a new badge can still be on the screen, with the same name.
+    for (const badge of ['Getting Started', 'Perfect 10']) {
+      await expect(page.getByRole('listitem').filter({ hasText: badge })).toBeVisible();
+    }
     await expect(page.getByRole('listitem').filter({ hasText: 'Finished 2 lessons' })).toBeVisible();
   });
 
