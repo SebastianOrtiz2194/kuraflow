@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
-  <img src="docs/images/banner-light.svg" alt="KuraFlow. Learn Japanese and English, a little every day." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.webp">
+  <img src="docs/images/banner-light.webp" alt="KuraFlow. Learn Japanese and English, one stop at a time. A train passes Mount Fuji, and a ferry crosses Sydney Harbour." width="100%">
 </picture>
 
 [![CI](https://github.com/SebastianOrtiz2194/kuraflow/actions/workflows/ci.yml/badge.svg)](https://github.com/SebastianOrtiz2194/kuraflow/actions/workflows/ci.yml)
@@ -9,9 +9,11 @@
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-51608F)
 [![MIT license](https://img.shields.io/badge/License-MIT-CF6244)](LICENSE)
 
-KuraFlow is a web app for learning **Japanese** (JLPT N5–N3) and **English** (CEFR A1–C1) with short lessons and flashcards. It runs on Spring Boot microservices behind an API gateway, with a Next.js frontend.
+KuraFlow is a web app for learning **Japanese** (JLPT N5–N3) and **English** (CEFR A1–C1), one stop at a time. Each level is a line and each lesson is a stop. For Japanese you take a train past Mount Fuji, and for English a ferry across Sydney Harbour. Flashcards come back when it is time to review them, and every study day puts a stamp in your book.
 
-*Kura* (倉) is a storehouse: a place to keep what you learn.
+Behind it are five Spring Boot services and an API gateway. They talk through Kafka and keep their data in PostgreSQL and Redis. The web app is made with Next.js.
+
+*Kura* (倉) is a storehouse: a place to keep what you learn. The cat in the logo winks with a く, the *ku* in *Kura*.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.webp">
