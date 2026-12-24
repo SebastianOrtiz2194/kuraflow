@@ -33,12 +33,14 @@ public class JwtUtils {
         this.refreshTokenTtl = refreshTokenTtl;
     }
 
-    public String generateAccessToken(UUID userId, String email) {
+    /** @param name of a new account, or null */
+    public String generateAccessToken(UUID userId, String email, String name) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(email)
                 .claim(JwtClaims.TOKEN_TYPE, JwtClaims.ACCESS_TOKEN)
                 .claim(JwtClaims.USER_ID, userId.toString())
+                .claim(JwtClaims.NAME, name)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(accessTokenTtl)))
                 .signWith(signingKey)

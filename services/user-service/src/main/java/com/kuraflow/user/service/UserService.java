@@ -44,9 +44,9 @@ public class UserService {
     private String profileChangedTopic;
 
     @Transactional
-    public UserProfileResponse getOrProvisionOwnProfile(UUID userId, String email) {
+    public UserProfileResponse getOrProvisionOwnProfile(UUID userId, String email, String name) {
         User user = userRepository.findById(userId)
-                .orElseGet(() -> autoProvisionUser(userId, email));
+                .orElseGet(() -> autoProvisionUser(userId, email, name));
         return toResponse(user);
     }
 
@@ -68,7 +68,7 @@ public class UserService {
     @Transactional
     public UserProfileResponse updateProfile(UUID userId, String email, UpdateProfileRequest request) {
         User user = userRepository.findById(userId)
-                .orElseGet(() -> autoProvisionUser(userId, email));
+                .orElseGet(() -> autoProvisionUser(userId, email, null));
 
         if (request.getDisplayName() != null) {
             user.setDisplayName(request.getDisplayName().trim());
@@ -94,7 +94,7 @@ public class UserService {
     @Transactional
     public SettingsDto saveSettings(UUID userId, String email, SettingsDto settings) {
         if (!userRepository.existsById(userId)) {
-            autoProvisionUser(userId, email);
+            autoProvisionUser(userId, email, null);
         }
         userSettingsRepository.save(UserSettings.builder()
                 .userId(userId)
@@ -186,9 +186,13 @@ public class UserService {
     }
 
     @Transactional
-    public User autoProvisionUser(UUID userId, String email) {
+    public User autoProvisionUser(UUID userId, String email, String name) {
         log.info("Creating the profile of user {} before its message arrived", userId);
-        User user = userRepository.save(newUser(userId, email != null ? email : userId.toString().substring(0, 8) + "@kuraflow.local"));
+        User user = newUser(userId, email != null ? email : userId.toString().substring(0, 8) + "@kuraflow.local");
+        if (name != null) {
+            user.setDisplayName(name);
+        }
+        user = userRepository.save(user);
         announce(user);
         return user;
     }

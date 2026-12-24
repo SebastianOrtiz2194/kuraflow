@@ -10,6 +10,9 @@ public final class JwtClaims {
     /** The user's UUID; present on access tokens only. */
     public static final String USER_ID = "userId";
 
+    /** Only on the first access token of a new account: the profile may not be there yet. */
+    public static final String NAME = "name";
+
     /** Refresh tokens: the login session ("token family") the token belongs to. */
     public static final String SESSION_ID = "sid";
 

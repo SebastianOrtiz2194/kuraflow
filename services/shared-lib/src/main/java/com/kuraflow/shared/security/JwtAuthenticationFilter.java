@@ -60,7 +60,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
 
             UUID userId = UUID.fromString(userIdStr);
-            CustomUserDetails userDetails = new CustomUserDetails(userId, email, "");
+            CustomUserDetails userDetails = new CustomUserDetails(userId, email, "", claims.get(JwtClaims.NAME, String.class));
             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                     userDetails, null, Collections.emptyList()
             );
