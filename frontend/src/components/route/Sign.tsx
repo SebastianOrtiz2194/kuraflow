@@ -6,9 +6,8 @@ export type StopState = 'done' | 'current' | 'ahead';
 interface SignProps {
   text: string;
   state: StopState;
-  width: number;
-  /** With posts and a lamp it stands by the track. Without them it is a small label. */
-  standing?: boolean;
+  /** The width of a small label. Without it, the sign stands by the track, with posts and a lamp, and grows with the picture. */
+  width?: number;
 }
 
 function textSize(text: string): number {
@@ -18,14 +17,15 @@ function textSize(text: string): number {
 }
 
 /** A station sign with the character of a lesson. */
-export function Sign({ text, state, width, standing = false }: SignProps) {
+export function Sign({ text, state, width }: SignProps) {
+  const standing = width === undefined;
   const size = textSize(text);
   return (
     <svg
       aria-hidden="true"
-      className={`sign sign-${state}`}
+      className={`sign sign-${state} ${standing ? 'sign-standing' : ''}`}
       width={width}
-      height={standing ? (width * 77) / 72 : (width * 50) / 70}
+      height={standing ? undefined : (width * 50) / 70}
       viewBox={standing ? '0 0 72 77' : '1 10 70 50'}
       overflow="visible"
     >

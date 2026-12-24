@@ -25,8 +25,122 @@
 
 @keyframes arrive {
   from {
-    transform: translateX(-150px);
+    transform: translateX(calc(-150 * var(--unit, 1px)));
   }
+}
+
+/*
+ * The picture is 1280 units wide, and the train and the signs are measured in the same units. A unit grows with the
+ * page, so everything keeps its shape. In a very wide window it stops, and the sides of the picture fade.
+ */
+.route-frame {
+  --unit: clamp(var(--unit-min, 1px), 100cqw / 1280, var(--unit-max, 1.45px));
+
+  container-type: inline-size;
+}
+
+.route-view {
+  --text-place: calc(13 * var(--unit));
+
+  position: relative;
+  height: calc(292 * var(--unit));
+  overflow: hidden;
+}
+
+.route-picture {
+  --side: calc(50% - 640 * var(--unit));
+  --faded: min(var(--side) * 1000, var(--side) + 160 * var(--unit));
+
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(264 * var(--unit));
+  background: var(--scene) center / auto 100% no-repeat;
+  mask-image: linear-gradient(
+    to right,
+    transparent var(--side),
+    var(--color-ink) var(--faded),
+    var(--color-ink) calc(100% - var(--faded)),
+    transparent calc(100% - var(--side))
+  );
+}
+
+.route-line {
+  position: absolute;
+  top: calc(170 * var(--unit));
+  right: 0;
+  left: 0;
+  height: calc(22 * var(--unit));
+}
+
+.route-line svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.route-line-done {
+  right: auto;
+  left: -100vw;
+  width: calc(100vw + var(--place));
+}
+
+.in-japan .route-line-done {
+  background: var(--color-track-shade);
+}
+
+.route-vehicle {
+  position: absolute;
+  left: var(--place);
+  background: var(--vehicle) center / 100% 100%;
+}
+
+.in-japan .route-vehicle {
+  top: calc(91 * var(--unit));
+  width: calc(286 * var(--unit));
+  height: calc(143 * var(--unit));
+  margin-left: calc(-143 * var(--unit));
+}
+
+.in-sydney .route-vehicle {
+  top: calc(97 * var(--unit));
+  width: calc(270 * var(--unit));
+  height: calc(139 * var(--unit));
+  margin-left: calc(-135 * var(--unit));
+}
+
+.route-stops {
+  position: absolute;
+  top: calc(184 * var(--unit));
+  right: 0;
+  left: 0;
+  display: flex;
+  list-style: none;
+}
+
+.stop {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--unit));
+  align-items: center;
+  justify-content: flex-end;
+  height: calc(104 * var(--unit));
+  color: var(--color-ink);
+  font-size: var(--text-place);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.stop-current {
+  font-weight: 700;
+}
+
+.stop-ahead {
+  color: var(--color-soft);
+}
+
+a.stop:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Computers: the whole level in one line, from edge to edge */
@@ -41,14 +155,9 @@
 .wide-route-heading,
 .wide-route-inner {
   width: 100%;
-  max-width: calc(1200px + 2 * var(--page-pad));
+  max-width: calc(max(1200px, var(--line, 0px)) + 2 * var(--page-pad));
   margin-inline: auto;
   padding-inline: var(--page-pad);
-}
-
-.wide-route-places {
-  position: relative;
-  height: 100%;
 }
 
 .wide-route-heading {
@@ -69,65 +178,20 @@
   overflow: auto hidden;
 }
 
-.wide-route-canvas {
-  position: relative;
-  height: 292px;
-  overflow: hidden;
-}
+/* Each lesson needs 82 units, so a small window scrolls */
+.wide-route .route-view {
+  --line: calc(var(--lessons) * 82 * var(--unit));
 
-.wide-route-scene {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: max(1280px, 100%);
-  height: 264px;
-  background: var(--scene) center / 100% 100%;
-  transform: translateX(-50%);
+  min-width: calc(var(--line) + 2 * var(--page-pad));
 }
 
 .wide-route-inner {
   height: 100%;
 }
 
-.wide-route-line {
-  position: absolute;
-  top: 170px;
-  right: 0;
-  left: 0;
-  height: 22px;
-}
-
-.wide-route-line svg {
-  display: block;
-}
-
-.wide-route-line-done {
-  right: auto;
-  left: -100vw;
-  width: calc(100vw + var(--place));
-}
-
-.in-japan .wide-route-line-done {
-  background: var(--color-track-shade);
-}
-
-.wide-route-vehicle {
-  position: absolute;
-  background: var(--vehicle) center / 100% 100%;
-}
-
-.in-japan .wide-route-vehicle {
-  top: 91px;
-  width: 286px;
-  height: 143px;
-  margin-left: -143px;
-}
-
-.in-sydney .wide-route-vehicle {
-  top: 97px;
-  width: 270px;
-  height: 139px;
-  margin-left: -135px;
+.wide-route-places {
+  position: relative;
+  height: 100%;
 }
 
 .wide-route-modules {
@@ -138,53 +202,19 @@
 }
 
 .wide-route-modules span {
-  padding-left: 18px;
+  flex: var(--lessons) 0 calc(var(--lessons) * 82 * var(--unit));
+  padding-left: calc(18 * var(--unit));
 }
 
 .wide-route-modules .is-current {
   color: var(--color-ink);
 }
 
-.wide-route-stops {
-  position: absolute;
-  top: 184px;
-  right: 0;
-  left: 0;
+.wide-route .route-stops li {
   display: flex;
-  list-style: none;
-}
-
-.wide-route-stops li {
-  display: flex;
-  flex: 1 0 82px;
+  flex: 1 0 calc(82 * var(--unit));
   justify-content: center;
   min-width: 0;
-}
-
-.stop {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: center;
-  justify-content: flex-end;
-  height: 104px;
-  color: var(--color-ink);
-  font-size: var(--text-sm);
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.stop-current {
-  font-weight: 700;
-}
-
-.stop-ahead {
-  color: var(--color-soft);
-}
-
-.stop:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* Phones: the line turns towards you and becomes the lesson list */
@@ -263,7 +293,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .wide-route-vehicle,
+  .route-vehicle,
   .phone-route-vehicle {
     animation: arrive 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.4s backwards;
   }

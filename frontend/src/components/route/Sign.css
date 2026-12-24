@@ -15,6 +15,15 @@
   --sign-color: var(--color-control-line);
 }
 
+.sign-standing {
+  width: calc(68 * var(--unit));
+  height: auto;
+}
+
+.sign-standing.sign-current {
+  width: calc(78 * var(--unit));
+}
+
 .sign-board {
   fill: var(--color-sign);
   stroke: var(--color-sign-line);

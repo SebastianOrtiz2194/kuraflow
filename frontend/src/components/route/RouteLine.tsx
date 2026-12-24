@@ -1,11 +1,14 @@
 import React, { useId } from 'react';
 import type { Course } from '@/lib/courses';
 
+/** The line is as high as its box, and as long as it needs to be. */
+const FRAME = { viewBox: '0 0 9000 22', preserveAspectRatio: 'xMinYMin slice' };
+
 function TrainLine({ ahead = false }: { ahead?: boolean }) {
   const pattern = useId();
   const tone = (name: string) => `var(--color-${name}${ahead ? '-ahead' : ''})`;
   return (
-    <svg width="100%" height="22" style={{ opacity: ahead ? 'var(--opacity-track-ahead)' : 1 }}>
+    <svg {...FRAME} style={{ opacity: ahead ? 'var(--opacity-track-ahead)' : 1 }}>
       <defs>
         <pattern id={pattern} width="13" height="22" patternUnits="userSpaceOnUse">
           <path d="M3 3.5H9.5L10.5 13H2z" fill={tone('sleeper')} />
@@ -24,7 +27,7 @@ function FerryLine({ ahead = false }: { ahead?: boolean }) {
   const pattern = useId();
   const wave = 'M-12 11q6 -4 12 0t12 0t12 0t12 0t12 0t12 0';
   return (
-    <svg width="100%" height="22">
+    <svg {...FRAME}>
       <defs>
         {ahead ? (
           <pattern id={pattern} width="20" height="22" patternUnits="userSpaceOnUse">

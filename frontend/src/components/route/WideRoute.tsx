@@ -36,35 +36,33 @@ export function WideRoute({ course, progress }: { course: Course; progress: Cour
 
       <div
         ref={scroller}
-        className="wide-route-scroller"
+        className="wide-route-scroller route-frame"
         role="region"
         aria-label={`Lessons in ${course.levelTitle(level.code)}`}
         tabIndex={0}
       >
-        <div className="wide-route-canvas" style={{ minWidth: lessons.length * 82 + 32 }}>
-          <div className="wide-route-scene" />
-          <div aria-hidden="true" className="wide-route-line"><RouteLine course={course} ahead /></div>
+        <div className="route-view" style={{ '--lessons': lessons.length } as React.CSSProperties}>
+          <div className="route-picture" />
+          <div aria-hidden="true" className="route-line"><RouteLine course={course} ahead /></div>
 
           <div className="wide-route-inner">
-            <div className="wide-route-places">
-              <div aria-hidden="true" className="wide-route-line wide-route-line-done" style={{ '--place': place } as React.CSSProperties}>
-                <RouteLine course={course} />
-              </div>
-              <div aria-hidden="true" className="wide-route-vehicle" style={{ left: place }} />
+            <div className="wide-route-places" style={{ '--place': place } as React.CSSProperties}>
+              <div aria-hidden="true" className="route-line route-line-done"><RouteLine course={course} /></div>
+              <div aria-hidden="true" className="route-vehicle" />
 
               <div className="wide-route-modules">
                 {modules.map(item => (
                   <span
                     key={item.id}
                     className={next?.moduleId === item.id ? 'is-current' : undefined}
-                    style={{ flex: `${item.lessons.length} 0 ${item.lessons.length * 82}px` }}
+                    style={{ '--lessons': item.lessons.length } as React.CSSProperties}
                   >
                     {item.title}
                   </span>
                 ))}
               </div>
 
-              <ol className="wide-route-stops">
+              <ol className="route-stops">
                 {lessons.map(lesson => {
                   const state: StopState = lesson.id === next?.id ? 'current' : done.has(lesson.id) ? 'done' : 'ahead';
                   return (
@@ -75,7 +73,7 @@ export function WideRoute({ course, progress }: { course: Course; progress: Cour
                         className={`stop stop-${state}`}
                         aria-current={state === 'current' ? 'step' : undefined}
                       >
-                        <Sign text={signOf(lesson)} state={state} width={state === 'current' ? 78 : 68} standing />
+                        <Sign text={signOf(lesson)} state={state} />
                         <span>
                           {shortTitleOf(lesson)}
                           <span className="sr-only">, {STATE_WORDS[state]}</span>
