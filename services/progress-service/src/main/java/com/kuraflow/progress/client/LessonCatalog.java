@@ -8,6 +8,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -19,13 +20,12 @@ public class LessonCatalog {
         this.contentService = builder.baseUrl(baseUrl).build();
     }
 
-    public int xpRewardOf(UUID lessonId) {
+    public LessonPlace placeOf(UUID lessonId) {
         try {
-            Lesson lesson = contentService.get()
-                    .uri("/api/content/lessons/{id}", lessonId)
+            return contentService.get()
+                    .uri("/api/content/lessons/{id}/place", lessonId)
                     .retrieve()
-                    .body(Lesson.class);
-            return lesson == null || lesson.xpReward() == null ? 0 : lesson.xpReward();
+                    .body(LessonPlace.class);
         } catch (HttpClientErrorException.NotFound e) {
             throw new LessonNotFoundException(lessonId);
         } catch (RestClientException e) {
@@ -33,5 +33,5 @@ public class LessonCatalog {
         }
     }
 
-    private record Lesson(Integer xpReward) {}
+    public record LessonPlace(int xpReward, List<UUID> moduleLessonIds, List<UUID> levelLessonIds) {}
 }

@@ -25,6 +25,8 @@ public interface SrsCardRepository extends JpaRepository<SrsCard, UUID> {
 
     List<SrsCard> findByUserIdAndFlashcardIdIn(UUID userId, Collection<UUID> flashcardIds);
 
+    long countByUserIdAndIntervalDaysGreaterThan(UUID userId, int days);
+
     long countByUserIdAndNextReviewLessThanEqual(UUID userId, OffsetDateTime time);
 
     @Query("""

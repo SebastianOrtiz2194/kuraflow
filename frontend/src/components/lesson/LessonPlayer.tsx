@@ -61,6 +61,8 @@ export function LessonPlayer({ lesson, onRestart }: { lesson: LessonDetailRespon
   const [saveState, setSaveState] = useState<SaveState | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const startedAt = useRef(0);
+  const seconds = useRef(0);
 
   const content = lesson.contents[step];
   const total = lesson.contents.length;
@@ -70,7 +72,10 @@ export function LessonPlayer({ lesson, onRestart }: { lesson: LessonDetailRespon
   const save = async () => {
     setSaveState({ status: 'saving' });
     try {
-      const { xpAwarded } = await saveLessonProgress(lesson.id, { score: scoreLesson(lesson.contents, rightSteps) });
+      const { xpAwarded } = await saveLessonProgress(lesson.id, {
+        score: scoreLesson(lesson.contents, rightSteps),
+        seconds: seconds.current,
+      });
       setSaveState({ status: 'saved', xp: xpAwarded });
       // Badges are given a moment after the lesson is saved.
       setTimeout(checkNewBadges, 1500);
@@ -94,6 +99,7 @@ export function LessonPlayer({ lesson, onRestart }: { lesson: LessonDetailRespon
       setIsChecked(false);
     } else {
       sounds.playCelebration();
+      seconds.current = Math.round((performance.now() - startedAt.current) / 1000);
       save();
     }
   };
@@ -102,6 +108,10 @@ export function LessonPlayer({ lesson, onRestart }: { lesson: LessonDetailRespon
     const isOnControl = event.target instanceof HTMLElement && event.target.closest('a, button, input');
     if (event.key === 'Enter' && !isOnControl) form.current?.requestSubmit();
   });
+
+  useEffect(() => {
+    startedAt.current = performance.now();
+  }, []);
 
   // Each step starts at its top: in the field if there is one, so you can write at once.
   useEffect(() => {

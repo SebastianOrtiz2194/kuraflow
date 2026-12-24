@@ -64,13 +64,18 @@ public class SrsServiceImpl implements SrsService {
             int xpAwarded = ReviewSchedule.isDue(card, now) ? REVIEW_XP : 0;
             apply(ReviewSchedule.after(card, quality, now), card, now);
 
+            SrsCard saved = srsCardRepository.saveAndFlush(card);
+            long knownCards = saved.getIntervalDays() > KNOWN_AFTER_DAYS
+                    ? srsCardRepository.countByUserIdAndIntervalDaysGreaterThan(userId, KNOWN_AFTER_DAYS) : 0;
+
             return new Review(
-                    srsCardRepository.saveAndFlush(card),
+                    saved,
                     ReviewCompletedEvent.builder()
                             .userId(userId)
                             .cardId(flashcardId)
                             .quality(quality)
                             .xpAwarded(xpAwarded)
+                            .knownCards(knownCards)
                             .timestamp(now.toInstant())
                             .build());
         });

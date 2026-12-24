@@ -4,6 +4,8 @@ import type { ActivityDay } from './studyDays';
 
 export interface SaveProgressRequest {
   score: number;
+  /** How long the lesson took. */
+  seconds: number;
 }
 
 export interface LessonCompletion {

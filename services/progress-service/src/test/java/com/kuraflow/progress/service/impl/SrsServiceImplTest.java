@@ -93,6 +93,17 @@ class SrsServiceImplTest {
     }
 
     @Test
+    @DisplayName("reviewCard: counts the known cards when this one is known well")
+    void countsKnownCards() {
+        when(srsCardRepository.countByUserIdAndIntervalDaysGreaterThan(userId, 21)).thenReturn(50L);
+        givenCard(card(3, 15, OffsetDateTime.now().minusHours(1)));
+
+        review(4);
+
+        assertThat(publishedEvent().getKnownCards()).isEqualTo(50);
+    }
+
+    @Test
     @DisplayName("reviewCard: a card practised before it is due earns nothing")
     void earlyReviewEarnsNothing() {
         givenCard(card(2, 6, OffsetDateTime.now().plusDays(3)));

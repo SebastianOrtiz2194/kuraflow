@@ -51,7 +51,7 @@ test('a lesson with the mouse: a mistake shows the right answer, and the score i
 
   const saved = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/progress/lessons/wo'));
   await press(page, 'Finish lesson');
-  expect((await saved).postDataJSON()).toEqual({ score: 67 });
+  expect((await saved).postDataJSON()).toEqual({ score: 67, seconds: expect.any(Number) });
   await expect(page.getByRole('heading', { name: 'Lesson done' })).toBeVisible();
   await expect(page.getByText('2 of 3 answers were right.')).toBeVisible();
   await expect(page.getByText('You earned 20 XP')).toBeVisible();

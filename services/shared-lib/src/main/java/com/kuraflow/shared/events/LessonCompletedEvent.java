@@ -19,5 +19,10 @@ public class LessonCompletedEvent {
     private int xpAwarded;
     private boolean firstCompletion;
     private boolean firstPerfectScore;
+    /** Every lesson of the module is done, not only this one. */
+    private boolean moduleComplete;
+    private boolean levelComplete;
+    /** How long the lesson took, or null when we don't know. */
+    private Integer seconds;
     private Instant timestamp;
 }

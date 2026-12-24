@@ -1,5 +1,6 @@
 package com.kuraflow.progress.client;
 
+import com.kuraflow.progress.client.LessonCatalog.LessonPlace;
 import com.kuraflow.progress.exception.ContentUnavailableException;
 import com.kuraflow.progress.exception.LessonNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,6 +11,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.web.client.RestClient;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,27 +35,29 @@ class LessonCatalogTest {
     }
 
     @Test
-    void readsTheRewardFromTheLesson() {
-        contentServiceAnswers(withSuccess("{\"id\":\"" + lessonId + "\",\"xpReward\":15,\"contents\":[]}", MediaType.APPLICATION_JSON));
+    void readsTheRewardAndTheLessonsAround() {
+        UUID other = UUID.randomUUID();
+        contentServiceAnswers(withSuccess(
+                "{\"xpReward\":15,\"moduleLessonIds\":[\"%1$s\"],\"levelLessonIds\":[\"%1$s\",\"%2$s\"]}".formatted(lessonId, other), MediaType.APPLICATION_JSON));
 
-        assertThat(catalog.xpRewardOf(lessonId)).isEqualTo(15);
+        assertThat(catalog.placeOf(lessonId)).isEqualTo(new LessonPlace(15, List.of(lessonId), List.of(lessonId, other)));
     }
 
     @Test
     void reportsALessonThatDoesNotExist() {
         contentServiceAnswers(withStatus(HttpStatus.NOT_FOUND));
 
-        assertThatThrownBy(() -> catalog.xpRewardOf(lessonId)).isInstanceOf(LessonNotFoundException.class);
+        assertThatThrownBy(() -> catalog.placeOf(lessonId)).isInstanceOf(LessonNotFoundException.class);
     }
 
     @Test
     void reportsAnUnavailableCatalog() {
         contentServiceAnswers(withServerError());
 
-        assertThatThrownBy(() -> catalog.xpRewardOf(lessonId)).isInstanceOf(ContentUnavailableException.class);
+        assertThatThrownBy(() -> catalog.placeOf(lessonId)).isInstanceOf(ContentUnavailableException.class);
     }
 
     private void contentServiceAnswers(ResponseCreator response) {
-        contentService.expect(requestTo("http://content/api/content/lessons/" + lessonId)).andRespond(response);
+        contentService.expect(requestTo("http://content/api/content/lessons/" + lessonId + "/place")).andRespond(response);
     }
 }

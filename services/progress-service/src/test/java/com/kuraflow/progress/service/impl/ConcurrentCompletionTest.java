@@ -1,6 +1,7 @@
 package com.kuraflow.progress.service.impl;
 
 import com.kuraflow.progress.client.LessonCatalog;
+import com.kuraflow.progress.client.LessonCatalog.LessonPlace;
 import com.kuraflow.progress.dto.LessonCompletionResponse;
 import com.kuraflow.progress.dto.SaveProgressRequest;
 import com.kuraflow.progress.service.KafkaEventPublisher;
@@ -60,9 +61,9 @@ class ConcurrentCompletionTest {
     @DisplayName("Two devices completing the same lesson at once earn its XP only once")
     void awardsTheRewardOnce() {
         CyclicBarrier bothRequestsArrived = new CyclicBarrier(2);
-        when(lessonCatalog.xpRewardOf(any())).thenAnswer(call -> {
+        when(lessonCatalog.placeOf(any())).thenAnswer(call -> {
             bothRequestsArrived.await(5, TimeUnit.SECONDS);
-            return 15;
+            return new LessonPlace(15, List.of(), List.of());
         });
         UUID userId = UUID.randomUUID();
         UUID lessonId = UUID.randomUUID();
