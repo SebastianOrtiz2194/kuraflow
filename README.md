@@ -129,9 +129,10 @@ The frontend reads `NEXT_PUBLIC_API_URL` from `frontend/.env.local`. The default
 (cd services && ./mvnw verify)                             # needs Docker for the integration tests
 (cd frontend && npm ci && npm run lint && npm test)
 (cd frontend && npx playwright install firefox && npm run build && npm run e2e)
+(cd frontend && npm run e2e:app)                           # the whole app has to be running
 ```
 
-Both run on every pull request, along with a production build of the frontend.
+All of them run on every pull request. The last one signs up, does two lessons and follows the XP through every service, with nothing faked.
 
 ## License
 
