@@ -15,6 +15,7 @@ body {
   font-size: var(--text-base);
   font-weight: 500;
   line-height: 1.5;
+  zoom: var(--page-scale);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
