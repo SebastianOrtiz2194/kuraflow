@@ -1,8 +1,6 @@
-import { getUserInfo } from './api';
+import { subscribeBrowser, unsubscribeBrowser } from './api';
 import { readPreference, savePreference } from './preferences';
-import { API_BASE_URL, apiFetch } from './session';
-
-const NOTIFICATIONS_URL = `${API_BASE_URL}/users/notifications`;
+import { fetchAccount } from './queries';
 
 export function urlBase64ToUint8Array(base64String: string) {
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -32,7 +30,7 @@ export async function subscribeToPushNotifications() {
     throw new NotificationsBlockedError('Notifications are blocked.');
   }
 
-  const owner = await getUserInfo();
+  const owner = await fetchAccount();
   const registration = await navigator.serviceWorker.ready;
   const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   
@@ -58,21 +56,11 @@ export async function subscribeToPushNotifications() {
     throw new Error('Invalid subscription keys');
   }
 
-  const response = await apiFetch(`${NOTIFICATIONS_URL}/subscribe`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      endpoint: subscription.endpoint,
-      p256dh: btoa(String.fromCharCode.apply(null, new Uint8Array(p256dh) as unknown as number[])),
-      auth: btoa(String.fromCharCode.apply(null, new Uint8Array(auth) as unknown as number[]))
-    }),
+  await subscribeBrowser({
+    endpoint: subscription.endpoint,
+    p256dh: btoa(String.fromCharCode(...new Uint8Array(p256dh))),
+    auth: btoa(String.fromCharCode(...new Uint8Array(auth))),
   });
-
-  if (!response.ok) {
-    throw new Error('Failed to save subscription on the server');
-  }
   savePreference('notifications', owner.id);
 }
 
@@ -89,11 +77,7 @@ export async function unsubscribeFromPushNotifications() {
   savePreference('notifications', null);
   if (!subscription) return;
 
-  await apiFetch(`${NOTIFICATIONS_URL}/unsubscribe`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ endpoint: subscription.endpoint }),
-  }).catch(error => console.error('The server could not be told that notifications are off:', error));
+  await unsubscribeBrowser(subscription.endpoint).catch(error => console.error('The server could not be told that notifications are off:', error));
 }
 
 /** On a shared browser, nobody gets the notifications of the person before. */

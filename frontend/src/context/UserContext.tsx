@@ -2,12 +2,13 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { getSrsDueCards, getUserInfo, getUserProfile, saveTimezone, type SrsDueCard } from '@/lib/api';
+import { saveTimezone } from '@/lib/api';
 import { forgetStoredTokens, isSignedIn, onSignedOutElsewhere, signOut } from '@/lib/session';
 import { settingsVersion, syncSettings } from '@/lib/accountSettings';
 import { savePreference } from '@/lib/preferences';
 import { stopNotificationsOfOthers, unsubscribeFromPushNotifications } from '@/lib/push';
-import type { UserInfo, UserProfile } from '@/lib/types';
+import { fetchAccount, fetchDueCards, fetchProfile, queryClient } from '@/lib/queries';
+import type { SrsDueCard, UserInfo, UserProfile } from '@/lib/types';
 
 interface UserContextType {
   user: UserInfo | null;
@@ -43,9 +44,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const version = settingsVersion();
       const [infoData, profileData, dueData] = await Promise.all([
-        getUserInfo().catch(() => null),
-        getUserProfile().catch(() => null),
-        getSrsDueCards().catch(() => null),
+        fetchAccount().catch(() => null),
+        fetchProfile().catch(() => null),
+        fetchDueCards().catch(() => null),
       ]);
 
       if (infoData) {
@@ -79,6 +80,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
     setProfile(null);
     setDueCards(null);
+    // The next person here must not see any of this.
+    queryClient.clear();
     router.push('/login');
   }, [router]);
 

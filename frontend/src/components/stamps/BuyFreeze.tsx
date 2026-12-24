@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { useToast } from '@/components/ui/Toast';
-import { buyStreakFreeze, getUserProfile } from '@/lib/api';
+import { buyStreakFreeze } from '@/lib/api';
+import { fetchProfile } from '@/lib/queries';
 import type { UserProfile } from '@/lib/types';
 import { Stamp } from './Stamp';
 
@@ -21,7 +22,7 @@ export function BuyFreeze({ profile, onBought }: { profile: UserProfile; onBough
     const bought = await buyStreakFreeze().then(
       () => true,
       // The answer may have been lost: look before anybody pays twice.
-      () => getUserProfile().then(now => now.streakFreezes > streakFreezes, () => false),
+      () => fetchProfile().then(now => now.streakFreezes > streakFreezes, () => false),
     );
     setIsBuying(false);
     if (!bought) {

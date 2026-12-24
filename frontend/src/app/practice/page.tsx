@@ -23,7 +23,7 @@ function Practice() {
     const course = code === 'ja' || code === 'en' ? COURSES[code] : chosenCourse();
     const finished = (await loadCourseProgress(course.code))?.finished ?? [];
     return finished.length > 0 ? getPractice(finished.map(lesson => lesson.id), EXERCISES) : [];
-  });
+  }, { once: true });
 
   if (failed) {
     return (

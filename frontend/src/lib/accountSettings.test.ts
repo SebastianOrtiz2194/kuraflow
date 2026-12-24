@@ -20,9 +20,9 @@ beforeEach(() => {
     setItem: (key: string, value: string) => store.set(key, value),
     removeItem: (key: string) => store.delete(key),
   });
-  vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+  vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
     if (!isOnline) throw new TypeError('offline');
-    saved(JSON.parse(init.body as string));
+    saved(await request.json());
     return new Response(null, { status: 200 });
   }));
 });

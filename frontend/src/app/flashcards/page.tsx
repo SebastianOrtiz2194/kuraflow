@@ -7,9 +7,7 @@ import { ReviewDeck } from '@/components/dashboard/ReviewDeck';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Button } from '@/components/ui/Button';
 import { Message } from '@/components/ui/Message';
-import { loadDecks } from '@/lib/courseProgress';
 import { useLevelPicker } from '@/lib/useLevelPicker';
-import { useLoad } from '@/lib/useLoad';
 import '../skeleton.css';
 import './flashcards.css';
 
@@ -19,12 +17,12 @@ const loading = (
 
 function LevelDecks() {
   const { course, progress, levelId, failed, retry, show } = useLevelPicker();
-  const decks = useLoad(levelId, () => loadDecks(levelId!));
+  const modules = progress?.levels.find(item => item.id === levelId)?.modules.filter(item => item.decks.length > 0);
 
-  if (failed || decks.failed) {
+  if (failed) {
     return (
       <Message small mood="oops" title="The decks didn’t load" text="Check your connection and try again.">
-        <Button size="lg" onClick={failed ? retry : decks.retry}>Try again</Button>
+        <Button size="lg" onClick={retry}>Try again</Button>
       </Message>
     );
   }
@@ -39,15 +37,15 @@ function LevelDecks() {
         levelId={levelId}
         onLevel={id => show(course, id)}
       />
-      {!decks.data && loading}
-      {decks.data?.length === 0 && (
+      {!modules && loading}
+      {modules?.length === 0 && (
         <Message small mood="asleep" title="No decks yet" text="This level has no cards for now. Pick another one." />
       )}
-      {decks.data?.map(({ id, title, decks: list }) => (
+      {modules?.map(({ id, title, decks }) => (
         <section key={id} aria-labelledby={id}>
           <h2 id={id}>{title}</h2>
           <ul className="deck-list">
-            {list.map(deck => (
+            {decks.map(deck => (
               <li key={deck.id}>
                 <Link href={`/flashcards/deck/${deck.id}`} prefetch={false} className="deck">
                   <span className="deck-count"><strong>{deck.cardCount}</strong> cards</span>

@@ -8,14 +8,17 @@ import type { DailyQuest } from '@/lib/types';
 /** Four small things to do today. The XP of a finished one waits for a click. */
 export function DailyQuests({ quests: loaded, onClaimed }: { quests: DailyQuest[]; onClaimed: () => void }) {
   const { showToast } = useToast();
-  const [quests, setQuests] = useState(loaded);
+  /** What changed here after the page loaded. */
+  const [changed, setChanged] = useState<{ since: DailyQuest[]; quests: DailyQuest[] } | null>(null);
+  const quests = changed?.since === loaded ? changed.quests : loaded;
+  const setQuests = (next: DailyQuest[]) => setChanged({ since: loaded, quests: next });
   const [claiming, setClaiming] = useState<string | null>(null);
 
   const claim = async ({ id }: DailyQuest) => {
     setClaiming(id);
     try {
       await claimQuest(id);
-      setQuests(all => all.map(quest => (quest.id === id ? { ...quest, claimed: true } : quest)));
+      setQuests(quests.map(quest => (quest.id === id ? { ...quest, claimed: true } : quest)));
       onClaimed();
     } catch {
       // The answer may have been lost, so ask what the server knows.

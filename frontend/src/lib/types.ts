@@ -1,3 +1,34 @@
+import type { components as ContentComponents } from './apiTypes/content';
+import type { components as GamificationComponents } from './apiTypes/gamification';
+import type { components as ProgressComponents } from './apiTypes/progress';
+import type { components as UserComponents } from './apiTypes/user';
+
+type Content = ContentComponents['schemas'];
+type Gamification = GamificationComponents['schemas'];
+type Progress = ProgressComponents['schemas'];
+type User = UserComponents['schemas'];
+
+export type LessonResponse = Content['LessonResponse'];
+export type ModuleResponse = Content['ModuleResponse'];
+export type LevelResponse = Content['LevelResponse'];
+export type FlashcardDeckResponse = Content['FlashcardDeckResponse'];
+
+export type UserProgressItem = Progress['UserProgress'];
+export type SrsDueCard = Progress['SrsCard'];
+export type CardSchedule = Progress['CardScheduleResponse'];
+export type ReviewStats = Progress['SrsStatsResponse'];
+
+export type LeaderboardEntry = Gamification['LeaderboardEntryDto'];
+export type LeaderboardResponse = Gamification['LeaderboardResponse'];
+export type UserProfile = Gamification['UserProfileDto'];
+export type DailyQuest = Gamification['DailyQuestDto'];
+export type ActivityItem = Gamification['ActivityItemDto'];
+
+export type UserInfo = Omit<User['UserProfileResponse'], 'settings'> & { settings?: AccountSettings | null };
+export type AppNotification = User['NotificationResponse'];
+/** What everybody can see of a user. */
+export type Person = User['UserBriefResponse'];
+
 interface LessonStep<Type extends string, Body> {
   id: string;
   contentType: Type;
@@ -39,31 +70,7 @@ export interface ReorderBody {
   translation?: string;
 }
 
-export interface LessonDetailResponse {
-  id: string;
-  moduleId: string;
-  title: string;
-  shortTitle?: string | null;
-  sign?: string | null;
-  description: string;
-  estimatedMinutes: number;
-  xpReward: number;
-  contents: LessonContentResponse[];
-}
-
-export interface LessonResponse {
-  id: string;
-  moduleId: string;
-  title: string;
-  /** A name that fits under a sign, like "Food". Older cached answers don't have it. */
-  shortTitle?: string | null;
-  /** The character or word that stands for the lesson, like 食. */
-  sign?: string | null;
-  description: string;
-  sortOrder: number;
-  estimatedMinutes: number;
-  xpReward: number;
-}
+export type LessonDetailResponse = Omit<Content['LessonDetailResponse'], 'contents'> & { contents: LessonContentResponse[] };
 
 export interface ExplanationBody {
   html: string;
@@ -75,34 +82,6 @@ export interface ExampleBody {
   reading?: string;
   english: string;
   notes?: string;
-}
-
-export interface ModuleResponse {
-  id: string;
-  levelId: string;
-  type: string;
-  title: string;
-  description: string;
-  sortOrder: number;
-  iconUrl: string | null;
-}
-
-export interface LevelResponse {
-  id: string;
-  languageId: string;
-  code: string;
-  name: string;
-  description: string;
-  sortOrder: number;
-  totalXpRequired: number;
-}
-
-export interface LanguageResponse {
-  id: string;
-  code: string;
-  name: string;
-  framework: string;
-  isActive: boolean;
 }
 
 export interface FlashcardFront {
@@ -126,141 +105,10 @@ export interface FlashcardResponse {
   tags: string[];
 }
 
-export interface FlashcardDeckResponse {
-  id: string;
-  moduleId: string;
-  title: string;
-  description: string;
-  cardCount: number;
-}
-
-export interface SrsCard {
-  id: string;
-  userId: string;
-  flashcardId: string;
-  easeFactor: number;
-  intervalDays: number;
-  repetitions: number;
-  nextReview: string;
-  lastReviewed: string | null;
-  status: string;
-}
-
-export interface CardSchedule {
-  flashcardId: string;
-  nextReview: string | null;
-  daysByQuality: Record<number, number>;
-}
-
-/** Cards by how long they stay away: up to a week, up to three weeks, and longer. */
-export interface ReviewStats {
-  started: number;
-  familiar: number;
-  known: number;
-  dueNow: number;
-  dueWithinADay: number;
-}
-
-export interface LeaderboardEntry {
-  rank: number;
-  userId: string;
-  displayName: string;
-  avatarUrl: string | null;
-  score: number;
-}
-
-export interface LeaderboardResponse {
-  type: 'weekly' | 'alltime';
-  entries: LeaderboardEntry[];
-  currentUser: LeaderboardEntry | null;
-  totalParticipants: number;
-}
-
-export interface UserBadge {
-  badgeId: string;
-  code: string;
-  name: string;
-  description: string;
-  iconUrl: string;
-  category: string;
-  xpReward: number;
-  earnedAt: string;
-}
-
-export interface UserProfile {
-  userId: string;
-  displayName: string | null;
-  avatarUrl: string | null;
-  currentStreak: number;
-  longestStreak: number;
-  totalXp: number;
-  totalLessonsCompleted: number;
-  totalPerfectScores: number;
-  streakFreezes: number;
-  /** In XP. */
-  streakFreezePrice: number;
-  lastActivity: string | null;
-  globalRank: number | null;
-  weeklyRank: number | null;
-  badges: UserBadge[];
-}
-
-export interface DailyQuest {
-  id: string;
-  title: string;
-  targetCount: number;
-  currentCount: number;
-  xpReward: number;
-  completed: boolean;
-  claimed: boolean;
-}
-
-export interface ActivityItem {
-  type: string;
-  description: string;
-  xpEarned: number;
-  timestamp: string;
-}
-
-export interface UserInfo {
-  id: string;
-  email: string;
-  displayName: string | null;
-  avatarUrl: string | null;
-  authProvider: string;
-  preferredLanguageId: string | null;
-  currentLevelId: string | null;
-  timezone: string;
-  createdAt: string;
-  followersCount?: number;
-  followingCount?: number;
-  unreadNotifications?: number;
-  /** Null until the learner saves them for the first time. */
-  settings?: AccountSettings | null;
-}
-
 export interface AccountSettings {
   course: 'ja' | 'en';
   dailyGoal: number;
   sounds: boolean;
   theme: 'light' | 'dark' | 'system';
   reminderEmails: boolean;
-}
-
-export interface AppNotification {
-  id: string;
-  type: 'BADGE' | 'FOLLOWER';
-  /** The code of the badge, or the id of the person who follows. */
-  subject: string;
-  title: string;
-  body: string;
-  createdAt: string;
-  isNew: boolean;
-}
-
-/** What everybody can see of a user. */
-export interface Person {
-  id: string;
-  displayName: string;
-  avatarUrl: string | null;
 }

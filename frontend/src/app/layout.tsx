@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+import { DataProvider } from "@/components/layout/DataProvider";
 import { ThemeWatcher } from "@/components/layout/ThemeWatcher";
 import { ToastProvider } from "@/components/ui/Toast";
 import { UserProvider } from "@/context/UserContext";
@@ -39,11 +40,13 @@ export default async function RootLayout({
       </head>
       <body>
         <ThemeWatcher />
-        <ToastProvider>
-          <UserProvider>
-            {children}
-          </UserProvider>
-        </ToastProvider>
+        <DataProvider>
+          <ToastProvider>
+            <UserProvider>
+              {children}
+            </UserProvider>
+          </ToastProvider>
+        </DataProvider>
       </body>
     </html>
   );

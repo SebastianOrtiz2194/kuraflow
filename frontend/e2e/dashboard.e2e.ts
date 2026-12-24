@@ -134,8 +134,22 @@ test('a freeze can wait until there is enough XP', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Pay/ })).toHaveCount(0);
 });
 
+test('the dashboard asks for each thing once', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', request => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith('/api/') && request.method() === 'GET') asked.push(pathname);
+  });
+  await page.goto('/dashboard');
+  await expect(page.getByText('Daily quests')).toBeVisible();
+  await expect(page.locator('.review-deck-word')).toBeVisible();
+
+  expect(asked.filter((path, i) => asked.indexOf(path) !== i)).toEqual([]);
+  expect(asked.length).toBeLessThan(10);
+});
+
 test('the dashboard says when the lessons do not load, and tries again', async ({ page }) => {
-  await page.route('**/api/content/languages', route => route.abort(), { times: 1 });
+  await page.route('**/api/content/courses/*', route => route.abort(), { times: 1 });
   await page.goto('/dashboard');
   await expect(page.getByRole('heading', { name: 'Your lessons didn’t load' })).toBeVisible();
   await page.getByRole('button', { name: 'Try again' }).click();
