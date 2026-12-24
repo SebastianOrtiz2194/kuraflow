@@ -8,27 +8,25 @@ import type { DailyQuest } from '@/lib/types';
 /** Four small things to do today. The XP of a finished one waits for a click. */
 export function DailyQuests({ quests: loaded, onClaimed }: { quests: DailyQuest[]; onClaimed: () => void }) {
   const { showToast } = useToast();
-  /** What changed here after the page loaded. */
-  const [changed, setChanged] = useState<{ since: DailyQuest[]; quests: DailyQuest[] } | null>(null);
-  const quests = changed?.since === loaded ? changed.quests : loaded;
-  const setQuests = (next: DailyQuest[]) => setChanged({ since: loaded, quests: next });
-  const [claiming, setClaiming] = useState<string | null>(null);
+  const [claimed, setClaimed] = useState<ReadonlySet<string>>(new Set());
+  /** What the server said after a claim failed, until the page loads again. */
+  const [asked, setAsked] = useState<{ since: DailyQuest[]; quests: DailyQuest[] } | null>(null);
+  const quests = (asked?.since === loaded ? asked.quests : loaded).map(quest => (claimed.has(quest.id) ? { ...quest, claimed: true } : quest));
 
   const claim = async ({ id }: DailyQuest) => {
-    setClaiming(id);
     try {
       await claimQuest(id);
-      setQuests(quests.map(quest => (quest.id === id ? { ...quest, claimed: true } : quest)));
-      onClaimed();
     } catch {
       // The answer may have been lost, so ask what the server knows.
       const known = await getDailyQuests().catch(() => null);
-      if (known) setQuests(known);
-      if (known?.find(quest => quest.id === id)?.claimed) onClaimed();
-      else showToast({ type: 'info', title: 'The XP is still waiting', description: 'Check your connection and try again.' });
-    } finally {
-      setClaiming(null);
+      if (known) setAsked({ since: loaded, quests: known });
+      if (!known?.find(quest => quest.id === id)?.claimed) {
+        showToast({ type: 'info', title: 'The XP is still waiting', description: 'Check your connection and try again.' });
+        return;
+      }
     }
+    setClaimed(before => new Set(before).add(id));
+    onClaimed();
   };
 
   return (
@@ -43,9 +41,7 @@ export function DailyQuests({ quests: loaded, onClaimed }: { quests: DailyQuest[
               <div className="goal-row">
                 <span>{quest.title}</span>
                 {quest.completed && !quest.claimed ? (
-                  <Button size="sm" className="quest-claim" isLoading={claiming === quest.id} onClick={() => claim(quest)}>
-                    Claim {quest.xpReward} XP
-                  </Button>
+                  <ClaimButton quest={quest} onClaim={() => claim(quest)} />
                 ) : (
                   <span className="goal-count">
                     {quest.claimed ? 'Claimed' : `${quest.currentCount} of ${quest.targetCount}`}
@@ -60,4 +56,14 @@ export function DailyQuests({ quests: loaded, onClaimed }: { quests: DailyQuest[
       )}
     </section>
   );
+}
+
+function ClaimButton({ quest, onClaim }: { quest: DailyQuest; onClaim: () => Promise<void> }) {
+  const [isClaiming, setIsClaiming] = useState(false);
+  const claim = async () => {
+    setIsClaiming(true);
+    await onClaim();
+    setIsClaiming(false);
+  };
+  return <Button size="sm" className="quest-claim" isLoading={isClaiming} onClick={claim}>Claim {quest.xpReward} XP</Button>;
 }

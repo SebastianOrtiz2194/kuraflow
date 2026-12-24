@@ -9,10 +9,11 @@ import type { AccountSettings } from './types';
  * `owner` is the person that the copy belongs to, and `unsaved` says that the account doesn't have the last change.
  */
 let changes = 0;
+let saves = 0;
 let lastSave: Promise<boolean> = Promise.resolve(true);
 
-/** Take it before asking for the account: it tells if somebody changed a setting while the answer was on its way. */
-export const settingsVersion = () => changes;
+/** Take it before asking for the account: it tells if a setting changed, or was saved, while the answer was on its way. */
+export const settingsVersion = () => changes + saves;
 
 function copyHere(): AccountSettings {
   return {
@@ -47,6 +48,7 @@ function save(): Promise<boolean> {
   lastSave = lastSave.then(async () => {
     const version = changes;
     const isSaved = await saveSettings(copyHere()).then(() => true, () => false);
+    if (isSaved) saves++;
     if (isSaved && version === changes) savePreference('unsaved', null);
     return isSaved;
   });
@@ -63,7 +65,7 @@ export function changeSettings(change: () => void): Promise<boolean> {
 
 /** Brings the copy and the account together when the app opens or somebody signs in. */
 export async function syncSettings(userId: string, account: AccountSettings | null | undefined, version: number) {
-  if (account === undefined || version !== changes) return;
+  if (account === undefined || version !== settingsVersion()) return;
   const owner = readPreference('owner');
   const isOthers = owner !== null && owner !== userId;
   if (isOthers) {

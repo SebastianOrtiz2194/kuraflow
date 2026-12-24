@@ -41,6 +41,28 @@ test('the XP of a finished quest is claimed once, and the leaderboard follows', 
   await expect(page.getByRole('button', { name: /^Claim/ })).toHaveCount(0);
 });
 
+test('two quests can be claimed one right after the other', async ({ page, baseURL }) => {
+  const quest = { targetCount: 1, currentCount: 1, completed: true, claimed: false };
+  await page.route('**/quests/daily', route => route.fulfill({
+    headers: { 'access-control-allow-origin': new URL(baseURL!).origin, 'access-control-allow-credentials': 'true' },
+    json: [{ ...quest, id: 'q1', title: 'Finish a lesson', xpReward: 30 }, { ...quest, id: 'q4', title: 'Get 100% in a lesson', xpReward: 50 }],
+  }));
+  let answerFirst = () => {};
+  const firstAnswer = new Promise<void>(resolve => { answerFirst = resolve; });
+  await page.route('**/quests/q1/claim', async route => {
+    if (route.request().method() === 'POST') await firstAnswer;
+    await route.fallback();
+  });
+  await page.goto('/dashboard');
+
+  await page.getByRole('button', { name: 'Claim 30 XP' }).click();
+  await page.getByRole('button', { name: 'Claim 50 XP' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Get 100% in a lesson' })).toContainText('Claimed');
+  answerFirst();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Finish a lesson' })).toContainText('Claimed');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Get 100% in a lesson' })).toContainText('Claimed');
+});
+
 test('a claim that fails can be tried again', async ({ page }) => {
   await page.route('**/quests/q4/claim', route => route.abort(), { times: 1 });
   await page.goto('/dashboard');
