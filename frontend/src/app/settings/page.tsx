@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useUser } from '@/context/UserContext';
 import { getLanguages } from '@/lib/api';
+import { courseCharacter } from '@/lib/courses';
 import { subscribeToPushNotifications, unsubscribeFromPushNotifications } from '@/lib/push';
 import { LanguageResponse } from '@/lib/types';
 import './settings.css';
@@ -472,7 +473,7 @@ export default function SettingsPage() {
                           onClick={() => setTempLang(displayTitle)}
                         >
                           <span style={{ fontSize: '1.5rem' }}>
-                            {lang.code === 'ja' ? '🇯🇵' : lang.code === 'en' ? '🇬🇧' : '🌐'}
+                            {courseCharacter(lang.code)}
                           </span>
                           <span style={{ fontWeight: 600 }}>{displayTitle}</span>
                         </div>

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Metadata } from 'next';
+import { courseCharacter } from '@/lib/courses';
 import { Button } from '@/components/ui/Button';
 import { FuriganaText } from '@/components/ui/FuriganaText';
 import { AudioPlayer } from '@/components/ui/AudioPlayer';
@@ -263,7 +264,7 @@ export default function LandingPage() {
                 <h3 style={{ fontSize: '1.5rem', fontWeight: 800 }}>Japanese (日本語)</h3>
                 <p style={{ color: 'var(--muted-foreground)', fontSize: '0.9rem' }}>JLPT Curriculum Track</p>
               </div>
-              <span className="framework-flag">🎌</span>
+              <span className="framework-flag" lang="ja" aria-hidden="true">{courseCharacter('ja')}</span>
             </div>
 
             <div className="framework-levels-chips">
@@ -283,7 +284,7 @@ export default function LandingPage() {
                 <h3 style={{ fontSize: '1.5rem', fontWeight: 800 }}>English (Global)</h3>
                 <p style={{ color: 'var(--muted-foreground)', fontSize: '0.9rem' }}>CEFR Standard Track</p>
               </div>
-              <span className="framework-flag">🇬🇧</span>
+              <span className="framework-flag" aria-hidden="true">{courseCharacter('en')}</span>
             </div>
 
             <div className="framework-levels-chips">

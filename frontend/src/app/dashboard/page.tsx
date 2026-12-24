@@ -21,6 +21,7 @@ import {
   getLessons,
 } from '@/lib/api';
 import type { UserProfile, UserInfo, ActivityItem, LessonResponse, ModuleResponse, LevelResponse } from '@/lib/types';
+import { courseCharacter } from '@/lib/courses';
 import { isSignedIn } from '@/lib/session';
 import type { UserProgressItem, SrsDueCard } from '@/lib/api';
 import './dashboard.css';
@@ -31,6 +32,7 @@ interface DashboardData {
   activities: ActivityItem[];
   progressList: UserProgressItem[];
   srsDueCards: SrsDueCard[];
+  languageCode: string;
   activeLevel: LevelResponse | null;
   modules: ModuleResponse[];
   lessons: LessonResponse[];
@@ -46,6 +48,7 @@ export default function Home() {
     activities: [],
     progressList: [],
     srsDueCards: [],
+    languageCode: '',
     activeLevel: null,
     modules: [],
     lessons: [],
@@ -105,6 +108,7 @@ export default function Home() {
           activities: activities,
           progressList: progressList,
           srsDueCards: srsDueCards,
+          languageCode: activeLang?.code ?? '',
           activeLevel: activeLevel,
           modules: modules,
           lessons: lessons,
@@ -166,7 +170,7 @@ export default function Home() {
     );
   }
 
-  const { profile, userInfo, activities, progressList, srsDueCards, activeLevel, modules, lessons } = data;
+  const { profile, userInfo, activities, progressList, srsDueCards, languageCode, activeLevel, modules, lessons } = data;
   const displayName = userInfo?.displayName || profile?.displayName || 'Learner';
   const currentStreak = profile?.currentStreak ?? 0;
   const totalXp = profile?.totalXp ?? 0;
@@ -307,7 +311,7 @@ export default function Home() {
             <Card variant="default" onClick={() => router.push(`/level/${activeLevel.id}`)}>
               <CardContent>
                 <div className="card-icon-row">
-                  <div className="card-icon-circle card-icon-secondary">🇯🇵</div>
+                  <div className="card-icon-circle card-icon-secondary">{courseCharacter(languageCode)}</div>
                   <Badge variant="primary">{activeLevel.code}</Badge>
                 </div>
                 <h3 className="card-title">{activeLevel.name || 'Level Track'}</h3>

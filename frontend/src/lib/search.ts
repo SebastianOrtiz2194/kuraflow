@@ -18,67 +18,11 @@ export interface SearchResultItem {
 
 let searchIndexRequest: Promise<SearchResultItem[]> | null = null;
 
-const FALLBACK_SEARCH_ITEMS: SearchResultItem[] = [
-  {
-    id: 'lsn-self-intro',
-    type: 'lesson',
-    title: 'Self-Introduction (Jikoshoukai)',
-    description: 'Learn to introduce yourself in Japanese using basic copula and particles.',
-    category: 'N5 • Grammar',
-    badgeText: '12 min',
-    href: '/lesson/a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-    meta: { estimatedMinutes: 12, xpReward: 15, levelCode: 'N5' },
-  },
-  {
-    id: 'lsn-questions',
-    type: 'lesson',
-    title: 'Questions with Ka (か)',
-    description: 'Form basic yes/no questions by adding the particle か.',
-    category: 'N5 • Grammar',
-    badgeText: '10 min',
-    href: '/lessons',
-    meta: { estimatedMinutes: 10, xpReward: 10, levelCode: 'N5' },
-  },
-  {
-    id: 'lsn-neg-sentences',
-    type: 'lesson',
-    title: 'Negative Sentences',
-    description: 'Learn to make negative sentences with don\'t and doesn\'t.',
-    category: 'A1 • Grammar',
-    badgeText: '10 min',
-    href: '/lessons',
-    meta: { estimatedMinutes: 10, xpReward: 10, levelCode: 'A1' },
-  },
-  {
-    id: 'deck-essentials',
-    type: 'flashcard',
-    title: 'Everyday Essentials Deck',
-    description: 'Essential vocabulary and daily expressions flashcard deck.',
-    category: 'N5 • Vocabulary',
-    badgeText: '20 cards',
-    href: '/flashcards',
-    meta: { cardCount: 20, levelCode: 'N5' },
-  },
-  {
-    id: 'deck-greetings',
-    type: 'flashcard',
-    title: 'Greetings & Introductions Deck',
-    description: 'Master conversational greetings and basic polite phrases.',
-    category: 'A1 • Vocabulary',
-    badgeText: '15 cards',
-    href: '/flashcards',
-    meta: { cardCount: 15, levelCode: 'A1' },
-  },
-];
-
 export function fetchSearchIndex(): Promise<SearchResultItem[]> {
   if (!searchIndexRequest) {
     searchIndexRequest = buildSearchIndex().then((items) => {
-      if (items.length > 0) {
-        return items;
-      }
-      searchIndexRequest = null;
-      return FALLBACK_SEARCH_ITEMS;
+      if (items.length === 0) searchIndexRequest = null;
+      return items;
     });
   }
   return searchIndexRequest;
@@ -120,7 +64,7 @@ async function buildSearchIndex(): Promise<SearchResultItem[]> {
               title: lsn.title,
               description: lsn.description || `Learn ${lsn.title}`,
               category: `${lvl.code} • ${mod.title}`,
-              badgeText: `${lsn.estimatedMinutes || 10} min`,
+              badgeText: `${lsn.estimatedMinutes} min`,
               href: `/lesson/${lsn.id}`,
               meta: {
                 estimatedMinutes: lsn.estimatedMinutes,
@@ -137,7 +81,7 @@ async function buildSearchIndex(): Promise<SearchResultItem[]> {
               title: dck.title,
               description: dck.description || `Spaced repetition flashcard deck for ${mod.title}`,
               category: `${lvl.code} • ${mod.title}`,
-              badgeText: `${dck.cardCount || 10} cards`,
+              badgeText: `${dck.cardCount} cards`,
               href: `/flashcards`,
               meta: {
                 cardCount: dck.cardCount,
