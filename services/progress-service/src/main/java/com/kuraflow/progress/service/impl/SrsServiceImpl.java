@@ -7,7 +7,7 @@ import com.kuraflow.progress.dto.SrsReviewRequest;
 import com.kuraflow.progress.dto.SrsStatsResponse;
 import com.kuraflow.progress.entity.SrsCard;
 import com.kuraflow.progress.repository.SrsCardRepository;
-import com.kuraflow.progress.service.KafkaEventPublisher;
+import com.kuraflow.progress.service.StudyEvents;
 import com.kuraflow.progress.service.SrsService;
 import com.kuraflow.shared.events.ReviewCompletedEvent;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +35,7 @@ public class SrsServiceImpl implements SrsService {
 
     private final SrsCardRepository srsCardRepository;
     private final FlashcardCatalog flashcardCatalog;
-    private final KafkaEventPublisher kafkaEventPublisher;
+    private final StudyEvents studyEvents;
     private final TransactionTemplate transaction;
 
     @Override
@@ -44,18 +44,14 @@ public class SrsServiceImpl implements SrsService {
             flashcardCatalog.requireCard(flashcardId);
         }
 
-        Review review;
         try {
-            review = recordReview(userId, flashcardId, request.getQuality());
+            return recordReview(userId, flashcardId, request.getQuality());
         } catch (DataIntegrityViolationException sameCardReviewedConcurrently) {
-            review = recordReview(userId, flashcardId, request.getQuality());
+            return recordReview(userId, flashcardId, request.getQuality());
         }
-
-        kafkaEventPublisher.publishReviewCompleted(review.event());
-        return review.card();
     }
 
-    private Review recordReview(UUID userId, UUID flashcardId, int quality) {
+    private SrsCard recordReview(UUID userId, UUID flashcardId, int quality) {
         return transaction.execute(status -> {
             OffsetDateTime now = OffsetDateTime.now();
             SrsCard card = srsCardRepository.findLockedByUserIdAndFlashcardId(userId, flashcardId)
@@ -68,16 +64,15 @@ public class SrsServiceImpl implements SrsService {
             long knownCards = saved.getIntervalDays() > KNOWN_AFTER_DAYS
                     ? srsCardRepository.countByUserIdAndIntervalDaysGreaterThan(userId, KNOWN_AFTER_DAYS) : 0;
 
-            return new Review(
-                    saved,
-                    ReviewCompletedEvent.builder()
-                            .userId(userId)
-                            .cardId(flashcardId)
-                            .quality(quality)
-                            .xpAwarded(xpAwarded)
-                            .knownCards(knownCards)
-                            .timestamp(now.toInstant())
-                            .build());
+            studyEvents.reviewCompleted(ReviewCompletedEvent.builder()
+                    .userId(userId)
+                    .cardId(flashcardId)
+                    .quality(quality)
+                    .xpAwarded(xpAwarded)
+                    .knownCards(knownCards)
+                    .timestamp(now.toInstant())
+                    .build());
+            return saved;
         });
     }
 
@@ -100,8 +95,6 @@ public class SrsServiceImpl implements SrsService {
     private static SrsCard newCard(UUID userId, UUID flashcardId) {
         return SrsCard.builder().userId(userId).flashcardId(flashcardId).nextReview(null).build();
     }
-
-    private record Review(SrsCard card, ReviewCompletedEvent event) {}
 
     @Override
     @Transactional(readOnly = true)

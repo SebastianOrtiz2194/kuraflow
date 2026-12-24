@@ -6,6 +6,8 @@ import com.kuraflow.gamification.entity.UserStreak;
 import com.kuraflow.gamification.repository.BadgeRepository;
 import com.kuraflow.gamification.repository.UserBadgeRepository;
 import com.kuraflow.gamification.repository.UserStreakRepository;
+import com.kuraflow.shared.event.BadgeEarnedEvent;
+import com.kuraflow.shared.outbox.Outbox;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,7 +15,6 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -31,7 +32,7 @@ import static org.mockito.Mockito.verify;
 
 /** With the badges that the migrations really create. */
 @DataJpaTest
-@Import(BadgeService.class)
+@Import({BadgeService.class, XpService.class})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers(disabledWithoutDocker = true)
 class BadgeServiceTest {
@@ -48,9 +49,7 @@ class BadgeServiceTest {
     }
 
     @MockitoBean
-    private LeaderboardService leaderboardService;
-    @MockitoBean
-    private KafkaTemplate<String, Object> kafkaTemplate;
+    private Outbox outbox;
 
     @Autowired
     private BadgeService badgeService;
@@ -108,8 +107,7 @@ class BadgeServiceTest {
 
         assertThat(earned()).containsExactly("MODULE_COMPLETE");
         assertThat(userStreakRepository.findByUserId(userId)).get().extracting(UserStreak::getTotalXp).isEqualTo(450);
-        verify(leaderboardService, times(1)).syncTotalXp(userId, 450);
-        verify(kafkaTemplate, times(1)).send(eq("badge.earned"), eq(userId.toString()), any());
+        verify(outbox, times(1)).add(eq("badge.earned"), eq(userId.toString()), eq(BadgeEarnedEvent.class.getName()), any());
     }
 
     private void givenTotals(int currentStreak, int totalXp, int lessons, int perfectScores) {

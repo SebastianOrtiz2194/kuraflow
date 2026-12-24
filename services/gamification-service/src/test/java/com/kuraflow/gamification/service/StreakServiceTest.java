@@ -3,13 +3,17 @@ package com.kuraflow.gamification.service;
 import com.kuraflow.gamification.dto.UserStreakDto;
 import com.kuraflow.gamification.dto.UserStreakDto;
 import com.kuraflow.gamification.entity.UserStreak;
+import com.kuraflow.gamification.entity.XpReason;
 import com.kuraflow.gamification.repository.UserStreakRepository;
+import com.kuraflow.gamification.repository.XpEntryRepository;
+import com.kuraflow.gamification.service.XpService.XpChanged;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -31,10 +35,18 @@ class StreakServiceTest {
     private BadgeService badgeService;
 
     @Mock
-    private LeaderboardService leaderboardService;
+    private XpEntryRepository xpEntryRepository;
 
-    @InjectMocks
+    @Mock
+    private ApplicationEventPublisher events;
+
     private StreakService streakService;
+
+    @BeforeEach
+    void setUp() {
+        streakService = new StreakService(userStreakRepository, badgeService, new XpService(xpEntryRepository, events));
+        lenient().when(xpEntryRepository.addOnce(any(), anyInt(), anyString(), anyString(), any())).thenReturn(1);
+    }
 
     @Test
     @DisplayName("processActivity: First time activity starts 1-day streak and emits event")
@@ -43,7 +55,7 @@ class StreakServiceTest {
         when(userStreakRepository.lockFor(userId)).thenReturn(UserStreak.builder().userId(userId).build());
         when(userStreakRepository.save(any(UserStreak.class))).thenAnswer(i -> i.getArgument(0));
 
-        streakService.processActivity(userId, Instant.now(), 20, true, true, BadgeFacts.NONE);
+        streakService.processActivity(userId, XpReason.LESSON, "lesson", 20, Instant.now(), true, true, BadgeFacts.NONE);
 
         verify(userStreakRepository).save(argThat(s ->
                 s.getCurrentStreak() == 1 &&
@@ -53,7 +65,8 @@ class StreakServiceTest {
                 s.getTotalPerfectScores() == 1
         ));
 
-        verify(leaderboardService).addXp(userId, 20);
+        verify(xpEntryRepository).addOnce(eq(userId), eq(20), eq("LESSON"), eq("lesson"), any());
+        verify(events).publishEvent(new XpChanged(userId));
         verify(badgeService).evaluateBadges(userId, BadgeFacts.NONE);
     }
 
@@ -73,7 +86,7 @@ class StreakServiceTest {
                 .build();
         when(userStreakRepository.lockFor(userId)).thenReturn(existing);
 
-        streakService.processActivity(userId, Instant.now(), 0, false, false, BadgeFacts.NONE);
+        streakService.processActivity(userId, XpReason.LESSON, "lesson", 0, Instant.now(), false, false, BadgeFacts.NONE);
 
         assertThat(existing.getTotalXp()).isEqualTo(65);
         assertThat(existing.getTotalLessonsCompleted()).isEqualTo(1);
@@ -95,7 +108,7 @@ class StreakServiceTest {
         when(userStreakRepository.lockFor(userId)).thenReturn(existing);
         when(userStreakRepository.save(any(UserStreak.class))).thenAnswer(i -> i.getArgument(0));
 
-        streakService.processActivity(userId, Instant.now(), 15, false, false, BadgeFacts.NONE);
+        streakService.processActivity(userId, XpReason.LESSON, "lesson", 15, Instant.now(), false, false, BadgeFacts.NONE);
 
         verify(userStreakRepository).save(argThat(s ->
                 s.getCurrentStreak() == 4 &&
@@ -115,10 +128,24 @@ class StreakServiceTest {
                 .build();
         when(userStreakRepository.lockFor(streak.getUserId())).thenReturn(streak);
 
-        streakService.processActivity(streak.getUserId(), Instant.now(), 5, false, false, BadgeFacts.NONE);
+        streakService.processActivity(streak.getUserId(), XpReason.LESSON, "lesson", 5, Instant.now(), false, false, BadgeFacts.NONE);
 
         assertThat(streak.getCurrentStreak()).isEqualTo(6);
         assertThat(streak.getStreakFreezes()).isZero();
+    }
+
+    @Test
+    @DisplayName("processActivity: the same source twice changes nothing")
+    void processActivity_CountsOnce() {
+        UserStreak streak = UserStreak.builder().userId(UUID.randomUUID()).currentStreak(5).totalXp(100).lastActivity(LocalDate.now(ZoneOffset.UTC).minusDays(1)).build();
+        when(userStreakRepository.lockFor(streak.getUserId())).thenReturn(streak);
+        when(xpEntryRepository.addOnce(any(), anyInt(), anyString(), anyString(), any())).thenReturn(0);
+
+        assertThat(streakService.processActivity(streak.getUserId(), XpReason.LESSON, "lesson", 20, Instant.now(), true, true, BadgeFacts.NONE)).isFalse();
+
+        assertThat(streak.getTotalXp()).isEqualTo(100);
+        assertThat(streak.getCurrentStreak()).isEqualTo(5);
+        verifyNoInteractions(badgeService, events);
     }
 
     @Test
@@ -138,7 +165,8 @@ class StreakServiceTest {
         assertThat(after.getTotalXp()).isEqualTo(150);
         assertThat(after.getStreakFreezes()).isEqualTo(1);
         verify(userStreakRepository).save(existing);
-        verify(leaderboardService).syncTotalXp(userId, 150);
+        verify(xpEntryRepository).addOnce(eq(userId), eq(-100), eq("FREEZE"), anyString(), any());
+        verify(events).publishEvent(new XpChanged(userId));
     }
 
     @Test

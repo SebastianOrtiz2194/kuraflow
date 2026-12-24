@@ -43,5 +43,8 @@ public interface UserStreakRepository extends JpaRepository<UserStreak, UUID> {
             """)
     int endStreaksWithoutFreezes(LocalDate today);
 
+    @Query("SELECT new com.kuraflow.gamification.repository.XpEntryRepository$Score(s.userId, CAST(s.totalXp AS long)) FROM UserStreak s WHERE s.totalXp > 0")
+    List<XpEntryRepository.Score> findAllScores();
+
     List<UserStreak> findAllByUserIdIn(Collection<UUID> userIds);
 }

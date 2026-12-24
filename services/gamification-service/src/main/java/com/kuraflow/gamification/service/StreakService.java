@@ -2,6 +2,7 @@ package com.kuraflow.gamification.service;
 
 import com.kuraflow.gamification.dto.UserStreakDto;
 import com.kuraflow.gamification.entity.UserStreak;
+import com.kuraflow.gamification.entity.XpReason;
 import com.kuraflow.gamification.repository.UserStreakRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,19 +24,22 @@ public class StreakService {
 
     private final UserStreakRepository userStreakRepository;
     private final BadgeService badgeService;
-    private final LeaderboardService leaderboardService;
+    private final XpService xpService;
 
     private ZoneId getUserZoneId(UUID userId) {
         return ZoneId.of("UTC");
     }
 
+    /** Counts one thing that a learner did. Returns false, and changes nothing, when it already counted. */
     @Transactional
-    public void processActivity(UUID userId, Instant activityTimestamp, int xpEarned,
-                                boolean newLessonCompleted, boolean newPerfectScore, BadgeFacts badgeFacts) {
+    public boolean processActivity(UUID userId, XpReason reason, String source, int xpEarned, Instant activityTimestamp,
+                                   boolean newLessonCompleted, boolean newPerfectScore, BadgeFacts badgeFacts) {
         UserStreak streak = userStreakRepository.lockFor(userId);
+        if (!xpService.add(streak, xpEarned, reason, source, activityTimestamp)) {
+            log.info("Already counted for user {}: {} {}", userId, reason, source);
+            return false;
+        }
 
-        streak.setTotalXp(streak.getTotalXp() + xpEarned);
-        
         if (newLessonCompleted) {
             streak.setTotalLessonsCompleted(streak.getTotalLessonsCompleted() + 1);
         }
@@ -84,17 +88,16 @@ public class StreakService {
         userStreakRepository.save(streak);
         log.info("Updated streak for user {}: current={}, totalXp={}", userId, streak.getCurrentStreak(), streak.getTotalXp());
         
-        leaderboardService.addXp(userId, xpEarned);
         badgeService.evaluateBadges(userId, badgeFacts);
+        return true;
     }
 
     /** XP that is not for studying, so the streak stays the same. Returns the new total. */
     @Transactional
-    public int addBonusXp(UUID userId, int xp) {
+    public int addBonusXp(UUID userId, int xp, XpReason reason, String source) {
         UserStreak streak = userStreakRepository.lockFor(userId);
-        streak.setTotalXp(streak.getTotalXp() + xp);
+        xpService.add(streak, xp, reason, source, Instant.now());
         userStreakRepository.save(streak);
-        leaderboardService.addXp(userId, xp);
         badgeService.evaluateBadges(userId, BadgeFacts.NONE);
         return streak.getTotalXp();
     }
@@ -125,10 +128,9 @@ public class StreakService {
             throw new IllegalStateException("Not enough XP for a streak freeze. It costs " + FREEZE_PRICE + " XP.");
         }
 
-        streak.setTotalXp(streak.getTotalXp() - FREEZE_PRICE);
+        xpService.add(streak, -FREEZE_PRICE, XpReason.FREEZE, UUID.randomUUID().toString(), Instant.now());
         streak.setStreakFreezes(streak.getStreakFreezes() + 1);
         userStreakRepository.save(streak);
-        leaderboardService.syncTotalXp(userId, streak.getTotalXp());
         log.info("User {} bought a streak freeze for {} XP", userId, FREEZE_PRICE);
         return convertToDto(streak);
     }

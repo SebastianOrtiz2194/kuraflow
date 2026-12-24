@@ -8,7 +8,7 @@ import com.kuraflow.progress.dto.SrsStatsResponse;
 import com.kuraflow.progress.entity.SrsCard;
 import com.kuraflow.progress.exception.FlashcardNotFoundException;
 import com.kuraflow.progress.repository.SrsCardRepository;
-import com.kuraflow.progress.service.KafkaEventPublisher;
+import com.kuraflow.progress.service.StudyEvents;
 import com.kuraflow.shared.events.ReviewCompletedEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -48,13 +48,13 @@ class SrsServiceImplTest {
     @Mock
     private FlashcardCatalog flashcardCatalog;
     @Mock
-    private KafkaEventPublisher kafkaEventPublisher;
+    private StudyEvents studyEvents;
 
     private SrsServiceImpl srsService;
 
     @BeforeEach
     void setUp() {
-        srsService = new SrsServiceImpl(srsCardRepository, flashcardCatalog, kafkaEventPublisher,
+        srsService = new SrsServiceImpl(srsCardRepository, flashcardCatalog, studyEvents,
                 new TransactionTemplate(mock(PlatformTransactionManager.class)));
     }
 
@@ -134,7 +134,7 @@ class SrsServiceImplTest {
         assertThatThrownBy(() -> review(5)).isInstanceOf(FlashcardNotFoundException.class);
 
         verify(srsCardRepository, never()).saveAndFlush(any());
-        verifyNoInteractions(kafkaEventPublisher);
+        verifyNoInteractions(studyEvents);
     }
 
     @Test
@@ -196,7 +196,7 @@ class SrsServiceImplTest {
 
     private ReviewCompletedEvent publishedEvent() {
         ArgumentCaptor<ReviewCompletedEvent> event = ArgumentCaptor.forClass(ReviewCompletedEvent.class);
-        verify(kafkaEventPublisher).publishReviewCompleted(event.capture());
+        verify(studyEvents).reviewCompleted(event.capture());
         return event.getValue();
     }
 

@@ -4,6 +4,7 @@ import com.kuraflow.gamification.dto.ClaimQuestResponse;
 import com.kuraflow.gamification.dto.DailyQuestDto;
 import com.kuraflow.gamification.entity.DailyQuest;
 import com.kuraflow.gamification.entity.QuestType;
+import com.kuraflow.gamification.entity.XpReason;
 import com.kuraflow.gamification.repository.DailyQuestRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +48,7 @@ public class DailyQuestService {
             throw new IllegalStateException("This quest is not finished, or its XP was already claimed");
         }
 
-        int totalXp = streakService.addBonusXp(userId, quest.getXpReward());
+        int totalXp = streakService.addBonusXp(userId, quest.getXpReward(), XpReason.QUEST, questId.toString());
         log.info("User {} claimed {} XP for quest {}", userId, quest.getXpReward(), quest.getQuestType());
         return new ClaimQuestResponse(questId, quest.getXpReward(), totalXp);
     }

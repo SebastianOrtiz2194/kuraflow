@@ -3,8 +3,11 @@ package com.kuraflow.gamification.service;
 import com.kuraflow.gamification.dto.DailyQuestDto;
 import com.kuraflow.gamification.entity.QuestType;
 import com.kuraflow.gamification.entity.UserStreak;
+import com.kuraflow.gamification.entity.XpReason;
 import com.kuraflow.gamification.repository.DailyQuestRepository;
 import com.kuraflow.gamification.repository.UserStreakRepository;
+import com.kuraflow.gamification.repository.XpEntryRepository;
+import com.kuraflow.shared.outbox.Outbox;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +15,6 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Propagation;
@@ -33,11 +35,9 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 
 @DataJpaTest
-@Import({DailyQuestService.class, StreakService.class, BadgeService.class})
+@Import({DailyQuestService.class, StreakService.class, BadgeService.class, XpService.class})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Testcontainers(disabledWithoutDocker = true)
@@ -57,9 +57,7 @@ class DailyQuestServiceTest {
     }
 
     @MockitoBean
-    private LeaderboardService leaderboardService;
-    @MockitoBean
-    private KafkaTemplate<String, Object> kafkaTemplate;
+    private Outbox outbox;
 
     @Autowired
     private DailyQuestService dailyQuestService;
@@ -69,6 +67,8 @@ class DailyQuestServiceTest {
     private DailyQuestRepository dailyQuestRepository;
     @Autowired
     private UserStreakRepository userStreakRepository;
+    @Autowired
+    private XpEntryRepository xpEntryRepository;
 
     private final UUID userId = UUID.randomUUID();
 
@@ -127,15 +127,16 @@ class DailyQuestServiceTest {
             assertThat(streak.getTotalXp()).isEqualTo(50);
             assertThat(streak.getCurrentStreak()).isZero();
         });
-        verify(leaderboardService, times(1)).addXp(userId, 50);
+        assertThat(xpEntryRepository.findAll()).filteredOn(entry -> entry.getUserId().equals(userId)).singleElement()
+                .satisfies(entry -> assertThat(entry.getReason()).isEqualTo(XpReason.QUEST));
     }
 
     @Test
     @DisplayName("Claims and lessons at the same time all add their XP")
     void keepsXpFromBoth() throws Exception {
         atOnce(() -> {
-            streakService.addBonusXp(userId, 10);
-            streakService.processActivity(userId, Instant.now(), 5, false, false, BadgeFacts.NONE);
+            streakService.addBonusXp(userId, 10, XpReason.QUEST, UUID.randomUUID().toString());
+            streakService.processActivity(userId, XpReason.REVIEW, UUID.randomUUID().toString(), 5, Instant.now(), false, false, BadgeFacts.NONE);
             return null;
         });
 

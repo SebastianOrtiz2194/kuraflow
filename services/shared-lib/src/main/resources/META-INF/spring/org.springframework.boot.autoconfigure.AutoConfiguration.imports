@@ -1,1 +1,2 @@
 com.kuraflow.shared.security.SharedSecurityConfig
+com.kuraflow.shared.outbox.OutboxAutoConfiguration
