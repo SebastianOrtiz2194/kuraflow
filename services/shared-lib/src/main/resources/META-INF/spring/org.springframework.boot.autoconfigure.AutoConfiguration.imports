@@ -1,2 +1,3 @@
 com.kuraflow.shared.security.SharedSecurityConfig
 com.kuraflow.shared.outbox.OutboxAutoConfiguration
+com.kuraflow.shared.kafka.EventListenerAutoConfiguration

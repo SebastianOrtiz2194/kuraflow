@@ -69,6 +69,7 @@ export function WideRoute({ course, progress }: { course: Course; progress: Cour
                     <li key={lesson.id} ref={state === 'current' ? current : undefined}>
                       <Link
                         href={`/lesson/${lesson.id}`}
+                        prefetch={false}
                         title={lesson.title}
                         className={`stop stop-${state}`}
                         aria-current={state === 'current' ? 'step' : undefined}

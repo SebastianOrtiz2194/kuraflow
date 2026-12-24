@@ -6,14 +6,17 @@ spring:
     username: ${DB_USERNAME:KuraFlow}
     password: ${DB_PASSWORD:}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      # Most of the time nobody needs a connection.
+      maximum-pool-size: 8
+      minimum-idle: 1
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: validate
-    show-sql: true
     properties:
       hibernate:
         default_schema: user_schema
-        format_sql: true
         jdbc:
           time_zone: UTC
   flyway:
@@ -40,12 +43,16 @@ spring:
           writetimeout: 10000
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
     consumer:
       group-id: user-service-group
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+      # A message that nobody can read is set aside, and does not stop the ones behind it.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
         # Only deserialize our own event classes (a wildcard lets a producer pick any class on the classpath).
         spring.json.trusted.packages: "com.kuraflow.shared.event"
 
@@ -71,6 +78,10 @@ management:
 
 server:
   port: 8082
+  tomcat:
+    threads:
+      max: 50
+      min-spare: 4
 
 jwt:
   secret: ${JWT_SECRET:}

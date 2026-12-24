@@ -9,11 +9,13 @@ import com.kuraflow.user.repository.UserRepository;
 import com.kuraflow.user.repository.UserSettingsRepository;
 import com.kuraflow.user.service.PushNotificationService.PushMessage;
 import lombok.RequiredArgsConstructor;
+import org.springframework.kafka.annotation.KafkaHandler;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
+@KafkaListener(topics = {"user.registered", "badge.earned", "streak.reminder"})
 public class UserGamificationEventListener {
 
     private final PushNotificationService pushNotificationService;
@@ -23,12 +25,12 @@ public class UserGamificationEventListener {
     private final UserSettingsRepository userSettingsRepository;
     private final UserService userService;
 
-    @KafkaListener(topics = "user.registered", groupId = "user-service-group")
+    @KafkaHandler
     public void handleUserRegistered(UserRegisteredEvent event) {
         userService.createProfile(event.getUserId(), event.getEmail(), event.getDisplayName(), event.getAuthProvider());
     }
 
-    @KafkaListener(topics = "badge.earned", groupId = "user-service-group")
+    @KafkaHandler
     public void handleBadgeEarned(BadgeEarnedEvent event) {
         String title = "New badge: " + event.getBadgeName();
         boolean isNew = notificationService.add(
@@ -38,7 +40,7 @@ public class UserGamificationEventListener {
         }
     }
 
-    @KafkaListener(topics = "streak.reminder", groupId = "user-service-group")
+    @KafkaHandler
     public void handleStreakReminder(StreakReminderEvent event) {
         pushNotificationService.send(event.getUserId(), new PushMessage(
                 "Your " + event.getCurrentStreak() + " day streak ends today",

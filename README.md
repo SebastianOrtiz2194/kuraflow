@@ -49,7 +49,7 @@ Solid lines are REST calls and dotted lines are Kafka events. The services share
 - **No XP is lost.** A lesson and its message are saved in one transaction, and the message is sent until Kafka has it. [Code](services/shared-lib/src/main/java/com/kuraflow/shared/outbox/OutboxRelay.java) · [Test](services/progress-service/src/test/java/com/kuraflow/progress/OutboxTest.java)
 - **No XP counts twice.** Every change is a line in a ledger with a unique source, and the leaderboards can be built again from it. [Code](services/gamification-service/src/main/java/com/kuraflow/gamification/service/XpService.java) · [Test](services/gamification-service/src/test/java/com/kuraflow/gamification/LessonToXpIntegrationTest.java)
 - **Password reset links work only once**, for 30 minutes. Redis keeps only a hash of each link, and a new password ends every session of the account. [Code](services/auth-service/src/main/java/com/kuraflow/auth/service/PasswordResetService.java) · [Test](services/auth-service/src/test/java/com/kuraflow/auth/service/RedisPasswordResetStoreTest.java)
-- **Failed events are retried** with growing delays, then moved to a dead-letter topic. [Code](services/gamification-service/src/main/java/com/kuraflow/gamification/consumer/KafkaEventConsumer.java)
+- **Failed events are retried** with growing delays, then moved to a dead-letter topic, so one bad message never stops the others. [Code](services/shared-lib/src/main/java/com/kuraflow/shared/kafka/EventListenerAutoConfiguration.java)
 - **Rate limits fit the request:** by address before sign-in, by user after it. The tests run against a real Redis. [Test](services/gateway-service/src/test/java/com/kuraflow/gateway/RateLimitTest.java)
 
 ## Run it
@@ -121,6 +121,19 @@ The content API is documented at <http://localhost:8083/swagger-ui.html>. The se
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | No | Web push keys and contact |
 
 The frontend reads `NEXT_PUBLIC_API_URL` from `frontend/.env.local`. The default is `http://localhost:8080/api`.
+
+</details>
+
+<details>
+<summary><b>Measure it</b></summary>
+
+<br>
+
+With the whole app running, this shows how much memory each part holds, and how fast the app answers 16 requests at a time:
+
+```bash
+node scripts/measure.mjs kuraflow
+```
 
 </details>
 
