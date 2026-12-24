@@ -62,11 +62,16 @@ function LevelLessons() {
                 <p>{doneCount} of {lessons.length} lessons done</p>
                 <ProgressBar value={(doneCount / lessons.length) * 100} />
               </div>
-              {next && (
-                <Link href={`/lesson/${next.id}`} className="btn btn-primary btn-lg">
-                  {doneCount === 0 ? 'Start with' : 'Continue with'} {next.shortTitle || next.title}
-                </Link>
-              )}
+              <div className="level-summary-actions">
+                {progress.finished.length > 0 && (
+                  <Link href={`/practice?course=${course.code}`} className={`btn btn-lg ${next ? 'btn-outline' : 'btn-primary'}`}>Practise</Link>
+                )}
+                {next && (
+                  <Link href={`/lesson/${next.id}`} className="btn btn-primary btn-lg">
+                    {doneCount === 0 ? 'Start with' : 'Continue with'} {next.shortTitle || next.title}
+                  </Link>
+                )}
+              </div>
             </section>
           )}
           {modules.filter(item => item.lessons.length > 0).map(item => (

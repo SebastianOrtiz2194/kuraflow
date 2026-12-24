@@ -6,6 +6,7 @@ import com.kuraflow.gamification.service.BadgeFacts;
 import com.kuraflow.gamification.service.DailyQuestService;
 import com.kuraflow.gamification.service.StreakService;
 import com.kuraflow.shared.events.LessonCompletedEvent;
+import com.kuraflow.shared.events.PracticeCompletedEvent;
 import com.kuraflow.shared.events.ReviewCompletedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -79,5 +80,18 @@ public class KafkaEventConsumer {
         } catch (Exception e) {
             log.error("Failed to update daily quests for user {}", event.getUserId(), e);
         }
+    }
+
+    @RetryableTopic(
+            attempts = "4",
+            backoff = @Backoff(delay = 1000, multiplier = 2.0),
+            topicSuffixingStrategy = TopicSuffixingStrategy.SUFFIX_WITH_INDEX_VALUE,
+            dltStrategy = org.springframework.kafka.retrytopic.DltStrategy.FAIL_ON_ERROR
+    )
+    @KafkaListener(topics = "${app.kafka.topics.practice-completed}", groupId = "gamification-group")
+    public void handlePracticeCompleted(PracticeCompletedEvent event) {
+        log.info("Received practice completed event: user={}", event.getUserId());
+        streakService.processActivity(event.getUserId(), event.getTimestamp(), 0, false, false, BadgeFacts.NONE);
+        activityHistoryService.recordActivity(event.getUserId(), "PRACTICE_COMPLETED", "Did a practice quiz", 0, event.getTimestamp());
     }
 }

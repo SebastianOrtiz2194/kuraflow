@@ -152,6 +152,8 @@ function answer(path: string, query: URLSearchParams): unknown {
   if (path.startsWith('/gamification/leaderboard/')) {
     return { type: 'weekly', entries: ranking, currentUser: ranking[1], totalParticipants: ranking.length };
   }
+  if (path === '/content/practice') return query.get('lessonIds') === 'wa' ? lesson.contents.filter(step => step.contentType.startsWith('QUIZ_')) : [];
+  if (path === '/progress/practice') return {};
   if (path === '/progress') return progress;
   if (path === '/progress/srs/cards/due') return dueCards;
   if (path === '/progress/srs/stats') return { started: 8, familiar: 11, known: 5, dueNow: 1, dueWithinADay: 3 };

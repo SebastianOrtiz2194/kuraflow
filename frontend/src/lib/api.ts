@@ -1,4 +1,4 @@
-import { LeaderboardResponse, UserProfile, ActivityItem, DailyQuest, CardSchedule, FlashcardDeckResponse, FlashcardResponse, Person, ReviewStats } from './types';
+import { LeaderboardResponse, UserProfile, ActivityItem, DailyQuest, ExerciseContent, CardSchedule, FlashcardDeckResponse, FlashcardResponse, Person, ReviewStats } from './types';
 import { API_BASE_URL, apiFetch } from './session';
 import type { ActivityDay } from './studyDays';
 
@@ -53,6 +53,18 @@ export async function saveLessonProgress(lessonId: string, data: SaveProgressReq
   });
   if (!response.ok) throw new Error('Failed to save lesson progress');
   return response.json();
+}
+
+/** Random exercises from these lessons, mixed with words of their decks. */
+export async function getPractice(lessonIds: string[], limit: number): Promise<ExerciseContent[]> {
+  const response = await apiFetch(`${API_BASE_URL}/content/practice?lessonIds=${lessonIds.join(',')}&limit=${limit}`);
+  if (!response.ok) throw new Error('Failed to load the practice');
+  return response.json();
+}
+
+export async function recordPractice(): Promise<void> {
+  const response = await apiFetch(`${API_BASE_URL}/progress/practice`, { method: 'POST' });
+  if (!response.ok) throw new Error('Failed to save the practice');
 }
 
 export async function getUserProgressList(): Promise<UserProgressItem[]> {

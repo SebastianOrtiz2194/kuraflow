@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { joinWords, mixedWords } from '@/lib/exercises';
 import type { ReorderBody } from '@/lib/types';
 import { useShortcuts } from '@/lib/useShortcuts';
-import type { ExerciseProps } from './LessonPlayer';
+import type { ExerciseProps } from './StepPlayer';
 
 /** Keys: the number of a word adds it, and Backspace takes the last one away. */
 export function OrderExercise({ body, title, isChecked, onAnswer }: ExerciseProps<ReorderBody>) {

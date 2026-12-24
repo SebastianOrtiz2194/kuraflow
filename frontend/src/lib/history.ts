@@ -15,6 +15,7 @@ export interface HistoryDay {
 const TEXTS: Record<string, [one: string, many: (count: number) => string]> = {
   'Completed lesson': ['Finished a lesson', count => `Finished ${count} lessons`],
   'Practiced a lesson again': ['Practised a lesson again', count => `Practised ${count} lessons again`],
+  'Did a practice quiz': ['Did a practice quiz', count => `Did ${count} practice quizzes`],
   'Reviewed a flashcard': ['Reviewed a flashcard', count => `Reviewed ${count} flashcards`],
   'Practised a flashcard early': ['Practised a flashcard early', count => `Practised ${count} flashcards early`],
 };

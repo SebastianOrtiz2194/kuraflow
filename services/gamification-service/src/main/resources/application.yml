@@ -26,7 +26,7 @@ spring:
       properties:
         # Only deserialize our own event classes (a wildcard lets a producer pick any class on the classpath).
         spring.json.trusted.packages: "com.kuraflow.shared.event,com.kuraflow.shared.events"
-        spring.json.type.mapping: lessonCompleted:com.kuraflow.shared.events.LessonCompletedEvent,reviewCompleted:com.kuraflow.shared.events.ReviewCompletedEvent
+        spring.json.type.mapping: lessonCompleted:com.kuraflow.shared.events.LessonCompletedEvent,reviewCompleted:com.kuraflow.shared.events.ReviewCompletedEvent,practiceCompleted:com.kuraflow.shared.events.PracticeCompletedEvent
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -44,6 +44,7 @@ app:
     topics:
       lesson-completed: lesson.completed
       review-completed: review.completed
+      practice-completed: practice.completed
       streak-updated: streak.updated
       badge-earned: badge.earned
   leaderboard:

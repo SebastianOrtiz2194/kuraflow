@@ -15,6 +15,9 @@ public class KafkaConfig {
     @Value("${app.kafka.topics.review-completed}")
     private String reviewCompletedTopic;
 
+    @Value("${app.kafka.topics.practice-completed}")
+    private String practiceCompletedTopic;
+
     @Bean
     public NewTopic lessonCompletedTopic() {
         return TopicBuilder.name(lessonCompletedTopic)
@@ -26,6 +29,14 @@ public class KafkaConfig {
     @Bean
     public NewTopic reviewCompletedTopic() {
         return TopicBuilder.name(reviewCompletedTopic)
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
+
+    @Bean
+    public NewTopic practiceCompletedTopic() {
+        return TopicBuilder.name(practiceCompletedTopic)
                 .partitions(3)
                 .replicas(1)
                 .build();
