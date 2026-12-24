@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # One file for the six services. SERVICE says which one, and Docker builds the code only once for all of them.
 
-FROM maven:3.9-eclipse-temurin-21-alpine AS build
+FROM maven:3.10.2-eclipse-temurin-27-alpine AS build
 WORKDIR /build
 COPY . .
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package
