@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { AuthError, AuthLayout } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { useUser } from '@/context/UserContext';
 import { signUp } from '@/lib/session';
 
 const ERRORS = {
@@ -16,6 +17,7 @@ const ERRORS = {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { refreshUser } = useUser();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,6 +30,7 @@ export default function RegisterPage() {
     setIsLoading(true);
     const result = await signUp(name, email, password);
     if (result === 'ok') {
+      refreshUser();
       router.push('/dashboard');
       return;
     }

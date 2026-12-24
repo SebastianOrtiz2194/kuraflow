@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { getSrsDueCards, getUserInfo, getUserProfile, type SrsDueCard } from '@/lib/api';
 import { forgetStoredTokens, isSignedIn, onSignedOutElsewhere, signOut } from '@/lib/session';
 import { savePreference } from '@/lib/preferences';
-import { unsubscribeFromPushNotifications } from '@/lib/push';
+import { stopNotificationsOfOthers, unsubscribeFromPushNotifications } from '@/lib/push';
 import type { UserInfo, UserProfile } from '@/lib/types';
 
 interface UserContextType {
@@ -46,7 +46,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         getSrsDueCards().catch(() => null),
       ]);
 
-      if (infoData) setUser(infoData);
+      if (infoData) {
+        setUser(infoData);
+        stopNotificationsOfOthers(infoData.id).catch(error => console.error('Failed to stop notifications:', error));
+      }
       if (profileData) setProfile(profileData);
       if (dueData) setDueCards(dueData);
     } catch (error) {

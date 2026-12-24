@@ -3,7 +3,8 @@ const KEYS = {
   course: 'kuraflow_learning_language',
   goal: 'kuraflow_daily_xp_goal',
   sounds: 'kuraflow_sound_effects',
-  notifications: 'kuraflow_push_enabled',
+  /** The id of the person who turned them on. */
+  notifications: 'kuraflow_push_owner',
 } as const;
 
 type Preference = keyof typeof KEYS;
@@ -41,4 +42,4 @@ export const soundsAreOn = () => readPreference('sounds') !== 'false';
 
 /** The browser can take the permission away after you turned them on. */
 export const notificationsAreOn = () =>
-  readPreference('notifications') === 'true' && 'Notification' in window && Notification.permission === 'granted';
+  readPreference('notifications') !== null && 'Notification' in window && Notification.permission === 'granted';

@@ -43,7 +43,7 @@ describe('preferences', () => {
 
   it.each([['granted', true], ['denied', false], ['default', false]])('with the permission %s, notifications on is %s', (permission, isOn) => {
     vi.stubGlobal('Notification', { permission });
-    savePreference('notifications', 'true');
+    savePreference('notifications', 'user-1');
     expect(notificationsAreOn()).toBe(isOn);
   });
 });

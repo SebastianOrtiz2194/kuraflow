@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { AuthError, AuthLayout } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { useUser } from '@/context/UserContext';
 import { pageAfterSignIn, signIn } from '@/lib/session';
 
 const ERRORS = {
@@ -16,6 +17,7 @@ const ERRORS = {
 
 export default function LoginPage() {
   const router = useRouter();
+  const { refreshUser } = useUser();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -27,6 +29,7 @@ export default function LoginPage() {
     setIsLoading(true);
     const result = await signIn(email, password);
     if (result === 'ok') {
+      refreshUser();
       router.push(pageAfterSignIn(window.location.search, window.location.origin));
       return;
     }

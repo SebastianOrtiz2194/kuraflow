@@ -1,3 +1,5 @@
+import { getUserInfo } from './api';
+import { readPreference, savePreference } from './preferences';
 import { API_BASE_URL, apiFetch } from './session';
 
 const NOTIFICATIONS_URL = `${API_BASE_URL}/users/notifications`;
@@ -30,6 +32,7 @@ export async function subscribeToPushNotifications() {
     throw new NotificationsBlockedError('Notifications are blocked.');
   }
 
+  const owner = await getUserInfo();
   const registration = await navigator.serviceWorker.ready;
   const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   
@@ -70,22 +73,31 @@ export async function subscribeToPushNotifications() {
   if (!response.ok) {
     throw new Error('Failed to save subscription on the server');
   }
-
-  return subscription;
+  savePreference('notifications', owner.id);
 }
 
-/** Stops notifications in this browser. It works offline too: the browser forgets the subscription first. */
-export async function unsubscribeFromPushNotifications() {
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
-
+async function currentSubscription() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
   const registration = await navigator.serviceWorker.getRegistration();
-  const subscription = await registration?.pushManager.getSubscription();
+  return registration?.pushManager.getSubscription();
+}
+
+/** Stops notifications in this browser. It works offline too: they are off as soon as the browser forgets the subscription. */
+export async function unsubscribeFromPushNotifications() {
+  const subscription = await currentSubscription();
+  await subscription?.unsubscribe();
+  savePreference('notifications', null);
   if (!subscription) return;
 
-  await subscription.unsubscribe();
   await apiFetch(`${NOTIFICATIONS_URL}/unsubscribe`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ endpoint: subscription.endpoint }),
-  });
+  }).catch(error => console.error('The server could not be told that notifications are off:', error));
+}
+
+/** On a shared browser, nobody gets the notifications of the person before. */
+export async function stopNotificationsOfOthers(userId: string) {
+  const owner = readPreference('notifications');
+  if (owner !== null && owner !== userId) await unsubscribeFromPushNotifications();
 }

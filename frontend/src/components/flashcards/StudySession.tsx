@@ -53,17 +53,21 @@ function StudyRound({ cards, schedules, onNextRound }: {
   const [isOpen, setIsOpen] = useState(false);
   const [known, setKnown] = useState(0);
   const [unsaved, setUnsaved] = useState<Review[]>([]);
-  const [isSaving, setIsSaving] = useState(false);
-  const pending = useRef<Promise<void>[]>([]);
+  const [busy, setBusy] = useState<'save' | 'more' | null>(null);
+  const pending = useRef<Promise<Review | null>[]>([]);
 
   const card = cards[index];
   const isDone = index === cards.length;
   const daysByQuality = schedules.find(schedule => schedule.flashcardId === card?.id)?.daysByQuality;
 
-  const save = (review: Review) =>
+  /** Returns the review when it was not saved. */
+  const save = (review: Review): Promise<Review | null> =>
     reviewSrsCard(review.cardId, review.quality).then(
-      () => undefined,
-      () => setUnsaved(before => [...before, review]),
+      () => null,
+      () => {
+        setUnsaved(before => [...before, review]);
+        return review;
+      },
     );
 
   const open = () => {
@@ -82,12 +86,19 @@ function StudyRound({ cards, schedules, onNextRound }: {
     Promise.all(pending.current).then(refreshUser);
   };
 
-  const saveAgain = async () => {
-    setIsSaving(true);
-    setUnsaved([]);
-    await Promise.all(unsaved.map(save));
-    setIsSaving(false);
-    refreshUser();
+  /** The next round asks the server which cards are due, so the server must have every review first. */
+  const finishSaving = async (then: 'save' | 'more') => {
+    setBusy(then);
+    const failed = (await Promise.all(pending.current)).filter(review => review !== null);
+    if (failed.length > 0) {
+      setUnsaved([]);
+      pending.current = failed.map(save);
+      const isSaved = (await Promise.all(pending.current)).every(review => review === null);
+      refreshUser();
+      if (!isSaved) return setBusy(null);
+    }
+    if (then === 'more') onNextRound();
+    else setBusy(null);
   };
 
   useShortcuts(event => {
@@ -109,8 +120,18 @@ function StudyRound({ cards, schedules, onNextRound }: {
         note={unsaved.length > 0 ? `${cardCount(unsaved.length)} not saved. Check your connection.` : undefined}
         actions={
           <>
-            {(unsaved.length > 0 || isSaving) && <Button size="lg" isLoading={isSaving} onClick={saveAgain}>Save again</Button>}
-            <Button size="lg" variant={unsaved.length > 0 ? 'outline' : 'primary'} onClick={onNextRound}>More cards</Button>
+            {(unsaved.length > 0 || busy === 'save') && (
+              <Button size="lg" isLoading={busy === 'save'} disabled={busy !== null} onClick={() => finishSaving('save')}>Save again</Button>
+            )}
+            <Button
+              size="lg"
+              variant={unsaved.length > 0 ? 'outline' : 'primary'}
+              isLoading={busy === 'more'}
+              disabled={busy !== null}
+              onClick={() => finishSaving('more')}
+            >
+              More cards
+            </Button>
             <Link href="/flashcards" className="btn btn-outline btn-lg">All decks</Link>
             <Link href="/dashboard" className="btn btn-ghost btn-lg">Back to the dashboard</Link>
           </>
