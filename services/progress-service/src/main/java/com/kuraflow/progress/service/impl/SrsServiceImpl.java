@@ -2,7 +2,7 @@ package com.kuraflow.progress.service.impl;
 
 import com.kuraflow.progress.client.FlashcardCatalog;
 import com.kuraflow.progress.dto.CardScheduleResponse;
-import com.kuraflow.progress.dto.SrsDeckSummaryResponse;
+import com.kuraflow.progress.dto.CardStages;
 import com.kuraflow.progress.dto.SrsReviewRequest;
 import com.kuraflow.progress.dto.SrsStatsResponse;
 import com.kuraflow.progress.entity.SrsCard;
@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.OffsetDateTime;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,6 +30,8 @@ public class SrsServiceImpl implements SrsService {
 
     static final int MAX_CARDS_PER_REQUEST = 100;
     static final int REVIEW_XP = 5;
+    static final int FAMILIAR_AFTER_DAYS = 7;
+    static final int KNOWN_AFTER_DAYS = 21;
 
     private final SrsCardRepository srsCardRepository;
     private final FlashcardCatalog flashcardCatalog;
@@ -82,7 +83,7 @@ public class SrsServiceImpl implements SrsService {
         card.setLastReviewed(now);
         card.setNextReview(schedule.nextReview());
 
-        if (schedule.intervalDays() > 21) {
+        if (schedule.intervalDays() > KNOWN_AFTER_DAYS) {
             card.setStatus("GRADUATED");
         } else if (schedule.intervalDays() > 0) {
             card.setStatus("REVIEW");
@@ -128,79 +129,10 @@ public class SrsServiceImpl implements SrsService {
     @Override
     @Transactional(readOnly = true)
     public SrsStatsResponse getSrsStats(UUID userId) {
-        List<SrsCard> cards = srsCardRepository.findByUserId(userId);
-        long totalCards = cards.size();
-
-        long learningCount = 0;
-        long reviewCount = 0;
-        long graduatedCount = 0;
-        int totalRepetitions = 0;
-        double sumEaseFactor = 0.0;
         OffsetDateTime now = OffsetDateTime.now();
-        OffsetDateTime tomorrow = now.plusDays(1);
-        long dueToday = 0;
-        long dueTomorrow = 0;
-
-        for (SrsCard card : cards) {
-            totalRepetitions += card.getRepetitions();
-            sumEaseFactor += card.getEaseFactor().doubleValue();
-
-            if ("GRADUATED".equalsIgnoreCase(card.getStatus())) {
-                graduatedCount++;
-            } else if ("REVIEW".equalsIgnoreCase(card.getStatus())) {
-                reviewCount++;
-            } else {
-                learningCount++;
-            }
-
-            if (card.getNextReview() != null) {
-                if (card.getNextReview().isBefore(now)) {
-                    dueToday++;
-                } else if (card.getNextReview().isBefore(tomorrow)) {
-                    dueTomorrow++;
-                }
-            }
-        }
-
-        double averageEaseFactor = totalCards > 0 ? (sumEaseFactor / totalCards) : 2.50;
-        double retentionRate = totalCards > 0 ? ((double) graduatedCount / totalCards) * 100.0 : 0.0;
-
-        Map<String, Long> distribution = new HashMap<>();
-        distribution.put("LEARNING", learningCount);
-        distribution.put("REVIEW", reviewCount);
-        distribution.put("GRADUATED", graduatedCount);
-
-        return SrsStatsResponse.builder()
-                .totalCards(totalCards)
-                .learningCount(learningCount)
-                .reviewCount(reviewCount)
-                .graduatedCount(graduatedCount)
-                .dueTodayCount(dueToday)
-                .dueTomorrowCount(dueTomorrow)
-                .retentionRate(Math.round(retentionRate * 10.0) / 10.0)
-                .averageEaseFactor(Math.round(averageEaseFactor * 100.0) / 100.0)
-                .totalRepetitions(totalRepetitions)
-                .statusDistribution(distribution)
-                .build();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public SrsDeckSummaryResponse getDeckSummary(UUID userId, UUID deckId) {
-        List<SrsCard> cards = srsCardRepository.findByUserId(userId);
-        long totalCards = cards.size();
-        long reviewedCards = cards.stream().filter(c -> c.getRepetitions() > 0).count();
-        long graduatedCards = cards.stream().filter(c -> "GRADUATED".equalsIgnoreCase(c.getStatus())).count();
-        double mastery = totalCards > 0 ? ((double) graduatedCards / totalCards) * 100.0 : 0.0;
-        long dueCards = cards.stream().filter(c -> c.getNextReview() != null && c.getNextReview().isBefore(OffsetDateTime.now())).count();
-
-        return SrsDeckSummaryResponse.builder()
-                .deckId(deckId)
-                .totalCards(totalCards)
-                .reviewedCards(reviewedCards)
-                .graduatedCards(graduatedCards)
-                .masteryPercentage(Math.round(mastery * 10.0) / 10.0)
-                .dueCards(dueCards)
-                .build();
+        CardStages stages = srsCardRepository.countStages(userId, FAMILIAR_AFTER_DAYS, KNOWN_AFTER_DAYS);
+        long dueNow = srsCardRepository.countByUserIdAndNextReviewLessThanEqual(userId, now);
+        long dueByTomorrow = srsCardRepository.countByUserIdAndNextReviewLessThanEqual(userId, now.plusDays(1));
+        return new SrsStatsResponse(stages.started(), stages.familiar(), stages.known(), dueNow, dueByTomorrow - dueNow);
     }
 }

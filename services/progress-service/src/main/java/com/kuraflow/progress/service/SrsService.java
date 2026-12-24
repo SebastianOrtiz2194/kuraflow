@@ -1,7 +1,6 @@
 package com.kuraflow.progress.service;
 
 import com.kuraflow.progress.dto.CardScheduleResponse;
-import com.kuraflow.progress.dto.SrsDeckSummaryResponse;
 import com.kuraflow.progress.dto.SrsReviewRequest;
 import com.kuraflow.progress.dto.SrsStatsResponse;
 import com.kuraflow.progress.entity.SrsCard;
@@ -14,5 +13,4 @@ public interface SrsService {
     List<SrsCard> getDueCards(UUID userId);
     List<CardScheduleResponse> getSchedules(UUID userId, List<UUID> flashcardIds);
     SrsStatsResponse getSrsStats(UUID userId);
-    SrsDeckSummaryResponse getDeckSummary(UUID userId, UUID deckId);
 }
