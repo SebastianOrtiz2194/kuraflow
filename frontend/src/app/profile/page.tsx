@@ -83,7 +83,7 @@ export default function ProfilePage() {
             <div>
               <h2>{name}</h2>
               <p>Learning since {longDate(user.createdAt)}</p>
-              <p>{user.followersCount ?? 0} followers, {user.followingCount ?? 0} following</p>
+              <p>{user.followersCount ?? 0} {user.followersCount === 1 ? 'follower' : 'followers'}, {user.followingCount ?? 0} following</p>
             </div>
           </div>
           <ul aria-label="Your numbers" className="profile-numbers">
