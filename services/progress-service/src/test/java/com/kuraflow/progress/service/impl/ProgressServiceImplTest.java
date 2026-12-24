@@ -1,6 +1,7 @@
 package com.kuraflow.progress.service.impl;
 
 import com.kuraflow.progress.client.LessonCatalog;
+import com.kuraflow.progress.client.LessonCatalog.LessonPlace;
 import com.kuraflow.progress.dto.LessonCompletionResponse;
 import com.kuraflow.progress.dto.SaveProgressRequest;
 import com.kuraflow.progress.entity.UserProgress;
@@ -19,11 +20,15 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -37,6 +42,8 @@ class ProgressServiceImplTest {
 
     private final UUID userId = UUID.randomUUID();
     private final UUID lessonId = UUID.randomUUID();
+    private final UUID sameModule = UUID.randomUUID();
+    private final UUID sameLevel = UUID.randomUUID();
 
     @Mock
     private UserProgressRepository userProgressRepository;
@@ -94,9 +101,29 @@ class ProgressServiceImplTest {
     }
 
     @Test
+    @DisplayName("Says when the module and the level are done")
+    void knowsWhenAModuleIsDone() {
+        givenLesson(Optional.empty());
+        when(userProgressRepository.findCompleted(eq(userId), anyCollection())).thenReturn(Set.of(lessonId));
+        complete(80);
+        assertThat(publishedEvent()).extracting(LessonCompletedEvent::isModuleComplete, LessonCompletedEvent::isLevelComplete).containsExactly(false, false);
+
+        clearInvocations(kafkaEventPublisher);
+        when(userProgressRepository.findCompleted(eq(userId), anyCollection())).thenReturn(Set.of(lessonId, sameModule));
+        complete(80);
+        assertThat(publishedEvent()).extracting(LessonCompletedEvent::isModuleComplete, LessonCompletedEvent::isLevelComplete).containsExactly(true, false);
+
+        clearInvocations(kafkaEventPublisher);
+        when(userProgressRepository.findCompleted(eq(userId), anyCollection())).thenReturn(Set.of(lessonId, sameModule, sameLevel));
+        complete(80);
+        assertThat(publishedEvent()).extracting(LessonCompletedEvent::isModuleComplete, LessonCompletedEvent::isLevelComplete).containsExactly(true, true);
+        assertThat(publishedEvent().getSeconds()).isEqualTo(200);
+    }
+
+    @Test
     @DisplayName("Unknown lesson: saves nothing and publishes nothing")
     void unknownLessonIsRejected() {
-        when(lessonCatalog.xpRewardOf(lessonId)).thenThrow(new LessonNotFoundException(lessonId));
+        when(lessonCatalog.placeOf(lessonId)).thenThrow(new LessonNotFoundException(lessonId));
 
         assertThatThrownBy(() -> complete(100)).isInstanceOf(LessonNotFoundException.class);
 
@@ -115,7 +142,7 @@ class ProgressServiceImplTest {
     }
 
     private void givenLesson(Optional<UserProgress> progress) {
-        when(lessonCatalog.xpRewardOf(lessonId)).thenReturn(XP_REWARD);
+        when(lessonCatalog.placeOf(lessonId)).thenReturn(new LessonPlace(XP_REWARD, List.of(lessonId, sameModule), List.of(lessonId, sameModule, sameLevel)));
         when(userProgressRepository.findByUserIdAndLessonId(userId, lessonId)).thenReturn(progress);
     }
 
@@ -133,6 +160,7 @@ class ProgressServiceImplTest {
     private LessonCompletionResponse complete(int score) {
         SaveProgressRequest request = new SaveProgressRequest();
         request.setScore(BigDecimal.valueOf(score));
+        request.setSeconds(200);
         return progressService.saveLessonProgress(userId, lessonId, request);
     }
 

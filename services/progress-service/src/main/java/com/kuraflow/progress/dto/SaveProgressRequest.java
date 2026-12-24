@@ -14,4 +14,8 @@ public class SaveProgressRequest {
     @Min(value = 0, message = "Score cannot be less than 0")
     @Max(value = 100, message = "Score cannot be greater than 100")
     private BigDecimal score;
+
+    /** How long the lesson took. Older versions of the app don't send it. */
+    @Min(value = 0, message = "Seconds cannot be less than 0")
+    private Integer seconds;
 }

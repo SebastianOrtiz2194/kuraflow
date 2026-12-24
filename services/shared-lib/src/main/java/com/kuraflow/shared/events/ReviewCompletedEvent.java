@@ -17,5 +17,7 @@ public class ReviewCompletedEvent {
     private UUID cardId;
     private Integer quality;
     private int xpAwarded;
+    /** How many cards the learner knows well. Only counted when this card is one of them. */
+    private long knownCards;
     private Instant timestamp;
 }

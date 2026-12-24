@@ -38,7 +38,7 @@ public class StreakService {
 
     @Transactional
     public void processActivity(UUID userId, Instant activityTimestamp, int xpEarned,
-                                boolean newLessonCompleted, boolean newPerfectScore) {
+                                boolean newLessonCompleted, boolean newPerfectScore, BadgeFacts badgeFacts) {
         UserStreak streak = userStreakRepository.lockFor(userId);
 
         streak.setTotalXp(streak.getTotalXp() + xpEarned);
@@ -116,9 +116,7 @@ public class StreakService {
         }
 
         leaderboardService.addXp(userId, xpEarned);
-        
-        String eventType = newLessonCompleted ? "LESSON_COMPLETED" : "ACTIVITY";
-        badgeService.evaluateBadges(userId, eventType, java.util.Map.of());
+        badgeService.evaluateBadges(userId, badgeFacts);
     }
 
     /** XP that is not for studying, so the streak stays the same. Returns the new total. */
@@ -128,7 +126,7 @@ public class StreakService {
         streak.setTotalXp(streak.getTotalXp() + xp);
         userStreakRepository.save(streak);
         leaderboardService.addXp(userId, xp);
-        badgeService.evaluateBadges(userId, "BONUS_XP", java.util.Map.of());
+        badgeService.evaluateBadges(userId, BadgeFacts.NONE);
         return streak.getTotalXp();
     }
 

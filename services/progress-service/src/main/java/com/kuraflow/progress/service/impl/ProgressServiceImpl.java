@@ -1,6 +1,7 @@
 package com.kuraflow.progress.service.impl;
 
 import com.kuraflow.progress.client.LessonCatalog;
+import com.kuraflow.progress.client.LessonCatalog.LessonPlace;
 import com.kuraflow.progress.dto.LessonCompletionResponse;
 import com.kuraflow.progress.dto.SaveProgressRequest;
 import com.kuraflow.progress.entity.UserProgress;
@@ -17,6 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -33,20 +35,21 @@ public class ProgressServiceImpl implements ProgressService {
 
     @Override
     public LessonCompletionResponse saveLessonProgress(UUID userId, UUID lessonId, SaveProgressRequest request) {
-        int xpReward = lessonCatalog.xpRewardOf(lessonId);
+        LessonPlace place = lessonCatalog.placeOf(lessonId);
 
         Completion completion;
         try {
-            completion = recordCompletion(userId, lessonId, request.getScore(), xpReward);
+            completion = recordCompletion(userId, lessonId, request, place);
         } catch (DataIntegrityViolationException sameLessonCompletedConcurrently) {
-            completion = recordCompletion(userId, lessonId, request.getScore(), xpReward);
+            completion = recordCompletion(userId, lessonId, request, place);
         }
 
         kafkaEventPublisher.publishLessonCompleted(completion.event());
         return completion.response();
     }
 
-    private Completion recordCompletion(UUID userId, UUID lessonId, BigDecimal score, int xpReward) {
+    private Completion recordCompletion(UUID userId, UUID lessonId, SaveProgressRequest request, LessonPlace place) {
+        BigDecimal score = request.getScore();
         return transaction.execute(status -> {
             UserProgress progress = userProgressRepository.findByUserIdAndLessonId(userId, lessonId)
                     .orElseGet(() -> UserProgress.builder()
@@ -57,7 +60,7 @@ public class ProgressServiceImpl implements ProgressService {
 
             boolean firstCompletion = !COMPLETED.equals(progress.getStatus());
             boolean firstPerfectScore = isPerfect(score) && !isPerfect(progress.getScore());
-            int xpAwarded = firstCompletion ? xpReward : 0;
+            int xpAwarded = firstCompletion ? place.xpReward() : 0;
             OffsetDateTime now = OffsetDateTime.now();
 
             progress.setScore(best(progress.getScore(), score));
@@ -67,6 +70,7 @@ public class ProgressServiceImpl implements ProgressService {
             progress.setCompletedAt(now);
             progress.setLastAccessed(now);
             userProgressRepository.saveAndFlush(progress);
+            Set<UUID> done = userProgressRepository.findCompleted(userId, place.levelLessonIds());
 
             return new Completion(
                     new LessonCompletionResponse(lessonId, progress.getScore(), progress.getAttempts(), xpAwarded),
@@ -77,6 +81,9 @@ public class ProgressServiceImpl implements ProgressService {
                             .xpAwarded(xpAwarded)
                             .firstCompletion(firstCompletion)
                             .firstPerfectScore(firstPerfectScore)
+                            .moduleComplete(done.containsAll(place.moduleLessonIds()))
+                            .levelComplete(done.containsAll(place.levelLessonIds()))
+                            .seconds(request.getSeconds())
                             .timestamp(now.toInstant())
                             .build());
         });

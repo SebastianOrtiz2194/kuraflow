@@ -1,6 +1,7 @@
 package com.kuraflow.content.controller;
 
 import com.kuraflow.content.dto.LessonDetailResponse;
+import com.kuraflow.content.dto.LessonPlaceResponse;
 import com.kuraflow.content.dto.LessonResponse;
 import com.kuraflow.content.dto.PagedResponse;
 import com.kuraflow.content.service.LessonService;
@@ -33,5 +34,11 @@ public class LessonController {
     @Operation(summary = "Get full lesson details with content items")
     public ResponseEntity<LessonDetailResponse> getLessonDetail(@PathVariable UUID id) {
         return ResponseEntity.ok(lessonService.getLessonDetail(id));
+    }
+
+    @GetMapping("/{id}/place")
+    @Operation(summary = "Get the XP of a lesson, and the lessons of its module and level")
+    public ResponseEntity<LessonPlaceResponse> getLessonPlace(@PathVariable UUID id) {
+        return ResponseEntity.ok(lessonService.getLessonPlace(id));
     }
 }
