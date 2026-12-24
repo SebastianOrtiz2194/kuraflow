@@ -3,6 +3,7 @@ package com.kuraflow.content.service;
 import com.kuraflow.content.dto.*;
 import com.kuraflow.content.entity.Lesson;
 import com.kuraflow.content.entity.LessonContent;
+import com.kuraflow.content.entity.Module;
 import com.kuraflow.content.exception.ResourceNotFoundException;
 import com.kuraflow.content.repository.LessonContentRepository;
 import com.kuraflow.content.repository.LessonRepository;
@@ -13,6 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -57,6 +59,18 @@ public class LessonService {
                 lesson.getXpReward(),
                 contents.stream().map(this::mapToContentResponse).toList()
         );
+    }
+
+    @Cacheable(value = "lesson-place", key = "#id")
+    @Transactional(readOnly = true)
+    public LessonPlaceResponse getLessonPlace(UUID id) {
+        Lesson lesson = lessonRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Lesson", "id", id));
+        Module module = lesson.getModule();
+        return new LessonPlaceResponse(
+                lesson.getXpReward() == null ? 0 : lesson.getXpReward(),
+                lessonRepository.findIdsByModule(module.getId()),
+                lessonRepository.findIdsByLevel(module.getLevel().getId()));
     }
 
     private LessonResponse mapToResponse(Lesson lesson) {

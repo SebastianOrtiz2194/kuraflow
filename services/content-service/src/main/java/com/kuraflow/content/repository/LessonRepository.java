@@ -4,6 +4,7 @@ import com.kuraflow.content.entity.Lesson;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -20,4 +21,10 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
     List<Lesson> findByModule_Level_IdAndSignIsNull(UUID levelId);
 
     List<Lesson> findByTitleContainingIgnoreCase(String title);
+
+    @Query("SELECT l.id FROM Lesson l WHERE l.module.id = :moduleId")
+    List<UUID> findIdsByModule(UUID moduleId);
+
+    @Query("SELECT l.id FROM Lesson l WHERE l.module.level.id = :levelId")
+    List<UUID> findIdsByLevel(UUID levelId);
 }
