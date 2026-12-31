@@ -16,8 +16,8 @@
   "dependencies": {
     "@serwist/build": "^9.6.0",
     "@serwist/next": "^9.6.0",
-    "@tanstack/react-query": "^5.108.9",
-    "lucide-react": "^1.94.0",
+    "@tanstack/react-query": "^5.109.0",
+    "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "openapi-fetch": "^0.17.0",
     "react": "19.3.1",
